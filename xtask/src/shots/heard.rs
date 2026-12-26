@@ -1,7 +1,7 @@
 //! What a screen reader finds in all the situations that there are pictures of.
 
 use super::{SHOTS, Shot, at_rest, looks, on_all_cores};
-use oriel_ui::spoken::Spoken;
+use barrette_ui::spoken::Spoken;
 
 /// Nothing is looked at, so a few steps will do, with few pixels.
 const STEP: f64 = 1.0;
@@ -27,7 +27,7 @@ fn heard(shot: &Shot) -> Spoken {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oriel_ui::spoken::Kind;
+    use barrette_ui::spoken::Kind;
     use std::collections::HashSet;
 
     /// What is wrong with what is found somewhere.

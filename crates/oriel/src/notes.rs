@@ -1,8 +1,8 @@
 //! The folder with the notes.
 
 use crate::{disk::Disk, files};
-use oriel_core::notes::{Note, Notes, is_note};
-use oriel_platform::{Message, Proxy, Trash};
+use barrette_core::notes::{Note, Notes, is_note};
+use barrette_platform::{Message, Proxy, Trash};
 use std::{
     cmp::Reverse,
     collections::HashMap,

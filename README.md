@@ -125,6 +125,6 @@ encrypted. What password managers mark as secret is not kept.
 [the architecture](docs/architecture.md) how it works.
 
 Oriel is under the [MIT license](LICENSE). Inter, which it draws text with, is under the
-[SIL Open Font License](crates/oriel-draw/assets/Inter-LICENSE.txt), and the icons from
+[SIL Open Font License](crates/barrette-draw/assets/Inter-LICENSE.txt), and the icons from
 [Phosphor](https://phosphoricons.com) are under the [MIT
-license](crates/oriel-draw/assets/Phosphor-LICENSE.txt).
+license](crates/barrette-draw/assets/Phosphor-LICENSE.txt).

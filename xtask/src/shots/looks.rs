@@ -5,7 +5,7 @@ use super::{
     TIMERS, TRANSLATE, WELCOME,
 };
 use crate::sample;
-use oriel_core::{
+use barrette_core::{
     calendar::{Access, Agenda},
     clipboard::ClipContent,
     counters::{self, Counters},
@@ -23,8 +23,8 @@ use oriel_core::{
     translate::{Answer, Problem, Question, Translated},
     versions::Search,
 };
-use oriel_draw::{Color, Picture, Pixmap, Point, Rect};
-use oriel_ui::{
+use barrette_draw::{Color, Picture, Pixmap, Point, Rect};
+use barrette_ui::{
     Button, Camera, Cover, Event, Forgotten, Key, Modifiers, News, Peek, Shell, State, Wishes,
 };
 use std::sync::Arc;

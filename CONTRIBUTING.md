@@ -51,12 +51,12 @@ cargo test --workspace
 - Make each commit one small idea that builds on its own, with an imperative subject such as
   "Add clipboard search".
 - Hold what can be seen against the [rules for look and movement](docs/design.md).
-- Put tests next to the code. [Bench and Desk](crates/oriel-ui/src/bench.rs) click, type and
+- Put tests next to the code. [Bench and Desk](crates/barrette-ui/src/bench.rs) click, type and
   let time pass without a window.
 - Update the documentation, and add a line to the [changelog](CHANGELOG.md).
 - Say what a new timer, measurement or movement costs. Nothing may run while it cannot be
   seen. [Performance](docs/performance.md) has the numbers of today.
-- A new setting needs a help text in `crates/oriel-core/src/settings.rs`. The page of
+- A new setting needs a help text in `crates/barrette-core/src/settings.rs`. The page of
   settings, the command line and the documentation follow from that.
 
 ## Make a release

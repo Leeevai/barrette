@@ -1,9 +1,9 @@
 //! Reads what the preview of a copy shows, on a thread that is there while it is needed.
 
-use oriel_core::clipboard::ClipContent;
-use oriel_draw::Picture;
-use oriel_platform::{Message, Proxy};
-use oriel_ui::Peek;
+use barrette_core::clipboard::ClipContent;
+use barrette_draw::Picture;
+use barrette_platform::{Message, Proxy};
+use barrette_ui::Peek;
 use std::{
     fs,
     path::Path,

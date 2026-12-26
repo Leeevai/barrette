@@ -16,8 +16,8 @@ mod updates;
 mod web;
 mod work;
 
+use barrette_platform::{Folders, Line};
 use command::Command;
-use oriel_platform::{Folders, Line};
 use std::{
     env,
     io::{ErrorKind, Write},
@@ -26,7 +26,7 @@ use std::{
 
 #[cfg(unix)]
 #[global_allocator]
-static ALLOCATOR: oriel_platform::Allocator = oriel_platform::Allocator;
+static ALLOCATOR: barrette_platform::Allocator = barrette_platform::Allocator;
 
 fn main() -> ExitCode {
     let words = env::args_os().skip(1);
@@ -35,7 +35,7 @@ fn main() -> ExitCode {
         .collect();
     // Whoever adds a word wants to read something.
     if !words.is_empty() {
-        oriel_platform::use_terminal();
+        barrette_platform::use_terminal();
     }
     match run(&words) {
         Ok(text) => {
@@ -63,7 +63,7 @@ fn run(words: &[String]) -> Result<String, String> {
     let folders = Folders::find();
     let here = env::current_dir().unwrap_or_default();
     // The one that runs already knows best.
-    if let Ok(said) = oriel_platform::ask(&folders, &Command::from_here(words, &here)) {
+    if let Ok(said) = barrette_platform::ask(&folders, &Command::from_here(words, &here)) {
         return match command {
             Command::Start { trace: true } => Err("it runs already, `oriel quit` ends it".into()),
             _ => said,
@@ -80,7 +80,7 @@ fn run(words: &[String]) -> Result<String, String> {
 #[cfg(target_os = "macos")]
 fn leave_link() {
     use std::{os::unix::process::CommandExt, process};
-    let Ok(program) = oriel_platform::program() else {
+    let Ok(program) = barrette_platform::program() else {
         return;
     };
     if env::current_exe().is_ok_and(|here| here != program) {
@@ -107,5 +107,5 @@ fn start(folders: Folders, trace: bool) -> Result<String, String> {
     };
     let mut app = app::App::new(folders);
     (app.trace, app.line) = (trace, line);
-    oriel_platform::run(app).map(|()| String::new())
+    barrette_platform::run(app).map(|()| String::new())
 }

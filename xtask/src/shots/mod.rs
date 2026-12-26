@@ -7,9 +7,9 @@ mod sheets;
 pub(crate) use looks::notch;
 
 use crate::sample;
-use oriel_core::settings::{Page, Settings};
-use oriel_draw::{Cache, Canvas, Color, Paint, Picture, Pixmap, Point, Radii, Ramp, Rect, Size};
-use oriel_ui::{Screen, Shell, State, View};
+use barrette_core::settings::{Page, Settings};
+use barrette_draw::{Cache, Canvas, Color, Paint, Picture, Pixmap, Point, Radii, Ramp, Rect, Size};
+use barrette_ui::{Screen, Shell, State, View};
 use std::{
     fs, io,
     num::NonZero,

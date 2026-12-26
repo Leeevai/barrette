@@ -4,15 +4,15 @@
 //! times a second. What a frame costs beyond that is up to the system.
 
 use crate::sample;
-use oriel_core::{
+use barrette_core::{
     clipboard::ClipContent,
     counters::Command,
     settings::{self, Closing, Kind, Opening, Page, Settings, Turning, Visualizer},
     timers::{self, Plan, Timers},
     translate::Question,
 };
-use oriel_draw::{Picture, Pixmap, Point};
-use oriel_ui::{Action, Button, Camera, Event, Key, Modifiers, News, Shell, State, View};
+use barrette_draw::{Picture, Pixmap, Point};
+use barrette_ui::{Action, Button, Camera, Event, Key, Modifiers, News, Shell, State, View};
 use std::{
     f32::consts::TAU,
     time::{Duration, Instant},

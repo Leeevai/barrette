@@ -4,8 +4,8 @@
 //! runs only while somebody translates. Or it is a server that the person chose.
 
 use crate::web;
-use oriel_core::translate::{self, Answer, Problem, Question};
-use oriel_platform::{Message, Proxy};
+use barrette_core::translate::{self, Answer, Problem, Question};
+use barrette_platform::{Message, Proxy};
 use std::{
     io::{self, BufRead as _, BufReader, Write as _},
     path::PathBuf,
@@ -48,7 +48,7 @@ impl Means {
 
 /// The program is next to this one, or in its bundle.
 fn find_program() -> Option<PathBuf> {
-    let program = oriel_platform::program().ok()?;
+    let program = barrette_platform::program().ok()?;
     let folder = program.parent()?;
     let places = [
         folder.join(PROGRAM),

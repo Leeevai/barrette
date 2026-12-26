@@ -1,6 +1,6 @@
 # Settings
 
-<!-- Written by `cargo xtask docs` from crates/oriel-core/src/settings.rs. -->
+<!-- Written by `cargo xtask docs` from crates/barrette-core/src/settings.rs. -->
 
 Change these on the settings page, with `oriel set KEY VALUE`, or in the settings
 file while Oriel is not running. `oriel path settings` prints where that file is.

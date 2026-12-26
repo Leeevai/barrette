@@ -12,11 +12,7 @@ use crate::{
     updates::{self, Updates},
     work::Work,
 };
-use jiff::{
-    SignedDuration,
-    civil::{Date, DateTime},
-};
-use oriel_core::{
+use barrette_core::{
     calendar::{self, Access, Event as Happening},
     clipboard::{ClipContent, ClipEntry, ClipboardHistory, Push},
     media::{MediaCommand, MediaState, NowPlaying},
@@ -28,13 +24,17 @@ use oriel_core::{
     versions::Search,
     when,
 };
-use oriel_draw::{Pixmap, Size};
-use oriel_platform::{
+use barrette_draw::{Pixmap, Size};
+use barrette_platform::{
     Answer, Clip, Display, Event, Folders, Found, Frame, Handler, Host, Lens, Line, Message,
     Request, Said, Sight, SystemEvent, Wanted,
 };
-use oriel_ui::{
+use barrette_ui::{
     Action, Camera, Cover, Forgotten, Keyboard, News, Peek, Screen, Shell, State, View, Wishes,
+};
+use jiff::{
+    SignedDuration,
+    civil::{Date, DateTime},
 };
 use std::{
     collections::VecDeque,
@@ -690,7 +690,7 @@ impl App {
                 }
             }
             Action::Media(command) => {
-                if let oriel_core::media::MediaCommand::Seek { position } = command {
+                if let barrette_core::media::MediaCommand::Seek { position } = command {
                     // Show it there right away. The player will say so too.
                     self.state.media.elapsed = Some(position);
                     self.state.media.timestamp = Some(self.state.unix);
@@ -1902,10 +1902,10 @@ fn look_at(path: String) -> (Found, bool) {
 mod tests {
     use super::*;
     use crate::files;
-    use oriel_core::{counters, settings::Motion, translate::Question};
-    use oriel_draw::{Picture, Pixmap, Point};
-    use oriel_platform::{Preferences, Proxy, Text, Trash};
-    use oriel_ui::{Button, Key, Modifiers};
+    use barrette_core::{counters, settings::Motion, translate::Question};
+    use barrette_draw::{Picture, Pixmap, Point};
+    use barrette_platform::{Preferences, Proxy, Text, Trash};
+    use barrette_ui::{Button, Key, Modifiers};
     use std::{
         path::{Path, PathBuf},
         sync::{
@@ -2002,7 +2002,7 @@ mod tests {
             self.listens
         }
 
-        fn read_out(&mut self, spoken: oriel_ui::spoken::Spoken) {
+        fn read_out(&mut self, spoken: barrette_ui::spoken::Spoken) {
             self.told = (self.told.0 + 1, spoken.to_string());
         }
 
@@ -2010,7 +2010,7 @@ mod tests {
             self.wake = time;
         }
 
-        fn show_pointer(&mut self, _pointer: oriel_platform::Pointer) {}
+        fn show_pointer(&mut self, _pointer: barrette_platform::Pointer) {}
 
         fn take_keys(&mut self, _needed: Keyboard) {}
 
@@ -2030,7 +2030,7 @@ mod tests {
             self.asked.push(format!("media {on}"));
         }
 
-        fn media(&mut self, _command: oriel_core::media::MediaCommand) {}
+        fn media(&mut self, _command: barrette_core::media::MediaCommand) {}
 
         fn find_apps(&mut self) {
             self.asked.push("apps".into());
@@ -2581,7 +2581,7 @@ mod tests {
         let (mut app, mut host, folder) = start("timers");
         for (name, length) in [("Long", 60_000), ("Short", 1)] {
             let name = name.into();
-            let command = oriel_core::timers::Command::Add { name, length };
+            let command = barrette_core::timers::Command::Add { name, length };
             app.perform(&mut host, Action::Timer(command));
         }
         assert!(app.next_wake(0.0).is_some_and(|at| at < 0.1));
@@ -4110,7 +4110,7 @@ mod tests {
             },
             Display {
                 name: "Built-in".into(),
-                screen: screen(Some(oriel_draw::Rect::new(400.0, 0.0, 200.0, 32.0))),
+                screen: screen(Some(barrette_draw::Rect::new(400.0, 0.0, 200.0, 32.0))),
                 main: false,
             },
         ]

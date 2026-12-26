@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Cuts the Inter typeface down to crates/oriel-draw/assets/Inter.ttf.
+"""Cuts the Inter typeface down to crates/barrette-draw/assets/Inter.ttf.
 
     pip install fonttools brotli
     npm pack inter-ui && tar xzf inter-ui-*.tgz
-    scripts/font.py package/variable/InterVariable.woff2 crates/oriel-draw/assets/Inter.ttf
+    scripts/font.py package/variable/InterVariable.woff2 crates/barrette-draw/assets/Inter.ttf
 
 The result has Latin, Greek and Cyrillic letters, punctuation, arrows and keyboard
 symbols, in weights from 400 to 700. Oriel takes all other characters from the system.

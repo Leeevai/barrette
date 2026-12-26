@@ -1,0 +1,114 @@
+[package]
+name = "barrette-platform"
+description = "What the window system does for Oriel, on every system"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+jiff = { workspace = true }
+barrette-core = { workspace = true }
+barrette-draw = { workspace = true }
+barrette-ui = { workspace = true }
+serde_json = { workspace = true }
+starship-battery = { workspace = true }
+sysinfo = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util = { workspace = true }
+image = { workspace = true }
+ksni = { workspace = true }
+md5 = { workspace = true }
+resvg = { workspace = true }
+rustix = { workspace = true }
+serde = { workspace = true }
+signal-hook = { workspace = true }
+wayland-client = { workspace = true }
+wayland-cursor = { workspace = true }
+wayland-protocols = { workspace = true }
+wayland-protocols-wlr = { workspace = true }
+x11rb = { workspace = true }
+xkbcommon-dl = { workspace = true }
+zbus = { workspace = true }
+zruntime = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+accesskit = { workspace = true }
+accesskit_macos = { workspace = true }
+block2 = { workspace = true }
+dispatch2 = { workspace = true }
+global-hotkey = { workspace = true }
+mach2 = { workspace = true }
+objc2 = { workspace = true }
+objc2-app-kit = { workspace = true }
+objc2-core-audio = { workspace = true }
+objc2-core-foundation = { workspace = true }
+objc2-core-graphics = { workspace = true }
+objc2-event-kit = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-io-kit = { workspace = true }
+objc2-io-surface = { workspace = true }
+objc2-quartz-core = { workspace = true }
+objc2-quick-look-thumbnailing = { workspace = true }
+unicode-segmentation = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+accesskit = { workspace = true }
+accesskit_windows = { workspace = true }
+unicode-segmentation = { workspace = true }
+windows = { workspace = true, features = [
+    "ApplicationModel_DataTransfer",
+    "Media_Control",
+    "Storage_Search",
+    "Storage_Streams",
+    "Wdk_Graphics_Direct3D",
+    "Win32_Devices_Display",
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_Media_MediaFoundation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Performance",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Accessibility",
+    "Win32_UI_ColorSystem",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-collections = { workspace = true }
+windows-core = { workspace = true }
+windows-future = { workspace = true }
+
+[target.'cfg(any(target_os = "macos", windows))'.dev-dependencies]
+accesskit_consumer = { workspace = true }

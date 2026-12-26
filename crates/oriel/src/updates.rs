@@ -4,8 +4,8 @@
 //! downloaded.
 
 use crate::{disk::Disk, web};
-use oriel_core::versions::{self, Lost};
-use oriel_platform::{Message, Proxy};
+use barrette_core::versions::{self, Lost};
+use barrette_platform::{Message, Proxy};
 use std::{fs, path::PathBuf};
 
 /// Where GitHub leads to the newest release.
@@ -136,7 +136,7 @@ pub fn command() -> Option<&'static str> {
     } else if cfg!(target_os = "linux") {
         // It only puts something there.
         let home = std::env::home_dir().map(|home| home.join(".local/bin/oriel"));
-        oriel_platform::program().is_ok_and(|program| Some(program) == home)
+        barrette_platform::program().is_ok_and(|program| Some(program) == home)
     } else {
         false
     };

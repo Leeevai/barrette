@@ -62,7 +62,7 @@ A click beside the open panel closes it and also reaches what is there. Some com
 labwc among them, only give the keyboard to a panel that keeps it for itself. There, the
 first click beside it only closes the panel.
 
-Everything in it is drawn by `oriel-draw` into shared memory, at the scale of the screen,
+Everything in it is drawn by `barrette-draw` into shared memory, at the scale of the screen,
 also in between whole numbers. Only what has changed is handed over. While something moves,
 frames come in step with the screen. Otherwise nothing runs.
 

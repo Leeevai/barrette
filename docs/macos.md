@@ -16,7 +16,7 @@ The panel closes once the pointer has left it. In rare cases, nothing that macOS
 Oriel so, and it would stay open. That is why Oriel also looks where the pointer is, twice a
 second and only while the panel is open.
 
-Everything in it is drawn by `oriel-draw` into memory that the window server shows without
+Everything in it is drawn by `barrette-draw` into memory that the window server shows without
 copying it. While something moves, a `CADisplayLink` asks for frames in step with the
 display, up to its highest rate. The window and its pixels change in one transaction. When
 the movement is over, the link stops and nothing runs any more.

@@ -1,13 +1,13 @@
 //! What can be asked for on a command line, such as `oriel toggle`.
 
 use crate::files;
-use oriel_core::{
+use barrette_core::{
     media::MediaCommand,
     settings::{self, Entry, Kind, Page, Settings},
     themes::{THEMES, Theme},
 };
-use oriel_platform::{Folders, Request};
-use oriel_ui::View;
+use barrette_platform::{Folders, Request};
+use barrette_ui::View;
 use serde_json::Value;
 use std::path::Path;
 

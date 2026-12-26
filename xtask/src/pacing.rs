@@ -4,8 +4,8 @@ use crate::{
     frames::{Desk, MOVEMENTS, Meanwhile},
     sample,
 };
-use oriel_core::settings::Settings;
-use oriel_platform::{Event, Frame, Handler, Host, Message};
+use barrette_core::settings::Settings;
+use barrette_platform::{Event, Frame, Handler, Host, Message};
 use std::time::{Duration, Instant};
 
 /// Seconds between two movements, to let everything come to rest.
@@ -19,7 +19,7 @@ pub fn run() -> Result<(), String> {
         "{:28} {:>7} {:>9} {:>9} {:>7} {:>9}",
         "", "frames", "mean ms", "worst ms", "missed", "work ms"
     );
-    oriel_platform::run(Pacing {
+    barrette_platform::run(Pacing {
         desk: Desk::new(sample::state(Settings::default(), 2.0)),
         next: 0,
         began: 0.0,

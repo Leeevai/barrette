@@ -4,9 +4,9 @@
 //! `ffmpeg -framerate 30 -i target/demo/%03d.png -loop 0 -q:v 80 docs/images/demo.webp`
 
 use crate::{sample, shots::on_desktop};
-use oriel_core::{media::MediaCommand, settings::Settings};
-use oriel_draw::{Cache, Canvas, Color, Path, Picture, Pixmap, Point, Rect, Size};
-use oriel_ui::{Action, Button, Event, Key, Modifiers, News, Shell, State};
+use barrette_core::{media::MediaCommand, settings::Settings};
+use barrette_draw::{Cache, Canvas, Color, Path, Picture, Pixmap, Point, Rect, Size};
+use barrette_ui::{Action, Button, Event, Key, Modifiers, News, Shell, State};
 use std::{fs, io, path::Path as FilePath};
 
 /// Frames of the film in a second.

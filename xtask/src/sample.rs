@@ -1,7 +1,6 @@
 //! A computer that does not exist, to have something to show.
 
-use jiff::SignedDuration;
-use oriel_core::{
+use barrette_core::{
     calendar::{Access, Event},
     clipboard::ClipContent,
     counters::{self, Amount, Command, What},
@@ -14,10 +13,11 @@ use oriel_core::{
         StatsSnapshot,
     },
 };
-use oriel_draw::{
+use barrette_draw::{
     Cache, Canvas, Color, Icon, IconStyle, Paint, Path, Picture, Pixmap, Point, Ramp, Rect, Size,
 };
-use oriel_ui::{Cover, Screen, State};
+use barrette_ui::{Cover, Screen, State};
+use jiff::SignedDuration;
 use std::sync::{Arc, LazyLock};
 
 const GB: u64 = 1 << 30;

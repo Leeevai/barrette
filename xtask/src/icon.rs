@@ -1,6 +1,8 @@
 //! The icon of the program: a notch in the light of the morning.
 
-use oriel_draw::{Cache, Canvas, Color, Paint, Path as Outline, Pixmap, Point, Ramp, Rect, Shape};
+use barrette_draw::{
+    Cache, Canvas, Color, Paint, Path as Outline, Pixmap, Point, Ramp, Rect, Shape,
+};
 use std::{fs, io, path::Path};
 
 /// The sizes that Windows shows, at its usual scales.

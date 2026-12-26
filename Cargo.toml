@@ -1,12 +1,12 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/oriel-core",
+    "crates/barrette-core",
     "crates/oriel",
-    "crates/oriel-draw",
-    "crates/oriel-nowplaying",
-    "crates/oriel-platform",
-    "crates/oriel-ui",
+    "crates/barrette-draw",
+    "crates/barrette-nowplaying",
+    "crates/barrette-platform",
+    "crates/barrette-ui",
     "xtask",
 ]
 
@@ -46,10 +46,10 @@ memchr = "2.8"
 jiff = { version = "1.1", default-features = false, features = ["std"] }
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 png = "0.18"
-oriel-core = { path = "crates/oriel-core" }
-oriel-draw = { path = "crates/oriel-draw" }
-oriel-platform = { path = "crates/oriel-platform" }
-oriel-ui = { path = "crates/oriel-ui" }
+barrette-core = { path = "crates/barrette-core" }
+barrette-draw = { path = "crates/barrette-draw" }
+barrette-platform = { path = "crates/barrette-platform" }
+barrette-ui = { path = "crates/barrette-ui" }
 resvg = { version = "0.51", default-features = false }
 rustix = { version = "1", features = ["event", "fs", "mm", "pipe", "process", "shm", "time"] }
 serde = { version = "1", features = ["derive"] }

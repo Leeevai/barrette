@@ -5,9 +5,9 @@
 //! programs could see it.
 
 use crate::{disk::Disk, files, web};
+use barrette_core::calendar::{self, Event};
+use barrette_platform::{Folders, Message, Proxy, offset_at};
 use jiff::civil::Date;
-use oriel_core::calendar::{self, Event};
-use oriel_platform::{Folders, Message, Proxy, offset_at};
 use std::{
     collections::{HashMap, HashSet},
     fs,

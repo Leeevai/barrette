@@ -37,7 +37,7 @@ cargo xtask NAME
 // The one of the program, so that everything takes as long as there.
 #[cfg(unix)]
 #[global_allocator]
-static ALLOCATOR: oriel_platform::Allocator = oriel_platform::Allocator;
+static ALLOCATOR: barrette_platform::Allocator = barrette_platform::Allocator;
 
 fn main() -> ExitCode {
     let result = match env::args().nth(1).as_deref() {
@@ -96,6 +96,6 @@ fn root() -> PathBuf {
 fn docs() -> io::Result<()> {
     fs::write(
         root().join("docs/settings.md"),
-        oriel_core::settings::reference(),
+        barrette_core::settings::reference(),
     )
 }

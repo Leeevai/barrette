@@ -31,11 +31,11 @@ Low memory is a hard requirement, so the interface is drawn natively.
 
 | Crate | What it does |
 | --- | --- |
-| `oriel-core` | Models and logic: settings, clipboard history, timers, counters, calendar, search, calculations. No files, no windows |
-| `oriel-draw` | Draws shapes, text, icons and pictures into a buffer of pixels |
-| `oriel-ui` | Widgets, pages, the panel and how it moves. It turns state and events into pixels and actions |
-| `oriel-platform` | Windows, clipboard, media, measurements and everything else that is different on each system |
-| `oriel-nowplaying` | The library that reads what plays on macOS |
+| `barrette-core` | Models and logic: settings, clipboard history, timers, counters, calendar, search, calculations. No files, no windows |
+| `barrette-draw` | Draws shapes, text, icons and pictures into a buffer of pixels |
+| `barrette-ui` | Widgets, pages, the panel and how it moves. It turns state and events into pixels and actions |
+| `barrette-platform` | Windows, clipboard, media, measurements and everything else that is different on each system |
+| `barrette-nowplaying` | The library that reads what plays on macOS |
 | `oriel` | The program that ties them together, with its files and commands |
 | `xtask` | Chores for people who work on Oriel: pictures, measurements, the page of settings |
 
@@ -45,13 +45,13 @@ ask macOS for translations.
 
 ## From something that happens to pixels
 
-`oriel-platform` has two sides. The program is a `Handler`, which is told what happens. The
+`barrette-platform` has two sides. The program is a `Handler`, which is told what happens. The
 system is a `Host`, which the program asks for things.
 
 1. The system says something: the pointer moved, a track changed, a measurement is there.
 2. `App` in `oriel` changes its `State`. That is the one place with everything that can be
    seen.
-3. `Shell` in `oriel-ui` gets the event and the state. It runs the page that is open once to
+3. `Shell` in `barrette-ui` gets the event and the state. It runs the page that is open once to
    find out what the event means. A click may change something in the page, or become an
    `Action`, such as copying something, which `App` then has done by the `Host`.
 4. If pixels are different now, those areas are painted again, and only they are handed to
@@ -84,7 +84,7 @@ when the panel closes.
 
 ## Drawing
 
-`oriel-draw` draws into a plain buffer of pixels. It is quick because it avoids work, and
+`barrette-draw` draws into a plain buffer of pixels. It is quick because it avoids work, and
 not because it uses the GPU, which would keep more memory in use and wake up more hardware
 than a small panel is worth.
 
@@ -113,7 +113,7 @@ like a click, a key or typed text. A test runs all pages and complains about wha
 reached with <kbd>Tab</kbd> and has no name, or the same id as something else. `cargo xtask
 heard` prints what a screen reader finds on each of them.
 
-`oriel-platform` translates `Spoken` for the system. On macOS and Windows,
+`barrette-platform` translates `Spoken` for the system. On macOS and Windows,
 [AccessKit](https://accesskit.dev) does the larger part of that. On Linux, the program
 speaks AT-SPI itself, over the library for D-Bus that it has anyway, because the adapter
 there would have made it a fifth larger.
@@ -155,7 +155,7 @@ which sleeps while there is nothing to do, and answers with a `Message`:
 
 macOS has not given ordinary programs any now-playing data since version 15.4. But it still
 gives it to programs that are part of the system. So Oriel starts `/usr/bin/perl`, and has
-it load a small library: `oriel-nowplaying`. This technique comes from
+it load a small library: `barrette-nowplaying`. This technique comes from
 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
 
 The library is told when something changes, so nothing is asked in between. It writes one

@@ -14,7 +14,7 @@ desktop, and in neither the taskbar nor <kbd>Alt</kbd><kbd>Tab</kbd>. A click do
 activate it, so whoever has the keyboard keeps it until a field in the panel is edited, and
 gets it back afterwards.
 
-Everything in it is drawn by `oriel-draw`. `UpdateLayeredWindowIndirect` takes the pixels,
+Everything in it is drawn by `barrette-draw`. `UpdateLayeredWindowIndirect` takes the pixels,
 the place and the size at once, and only the part that changed. Clicks go through wherever a
 pixel is transparent. The shadow counts as outside.
 

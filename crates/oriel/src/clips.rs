@@ -6,12 +6,12 @@
 //! formatting of text, named by the text.
 
 use crate::{disk::Disk, files};
-use oriel_core::{
+use barrette_core::{
     clipboard::{ClipContent, ClipEntry, ClipboardHistory},
     settings::Keep,
 };
-use oriel_draw::Picture;
-use oriel_platform::{Clip, Text};
+use barrette_draw::Picture;
+use barrette_platform::{Clip, Text};
 use std::{
     collections::HashSet,
     fs, io,
@@ -331,7 +331,7 @@ mod tests {
 
     /// Has a picture kept, which is different for every `side`.
     fn picture(store: &Store, side: u32) -> Receiver<Option<ClipContent>> {
-        let png = oriel_draw::Pixmap::new(side as usize, side as usize).to_png();
+        let png = barrette_draw::Pixmap::new(side as usize, side as usize).to_png();
         let (kept, sent) = channel();
         store.add_image(png, (side, side), move |content| {
             kept.send(content).unwrap();

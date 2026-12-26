@@ -5,9 +5,9 @@ use crate::{
     sample,
     shots::{notch, on_all_cores, on_wallpaper},
 };
-use oriel_core::settings::{Closing, Opening, Page, Settings, Shape, Turning};
-use oriel_draw::{Cache, Canvas, Color, Picture, Pixmap, Rect, Size};
-use oriel_ui::{State, View};
+use barrette_core::settings::{Closing, Opening, Page, Settings, Shape, Turning};
+use barrette_draw::{Cache, Canvas, Color, Picture, Pixmap, Rect, Size};
+use barrette_ui::{State, View};
 use std::{fs, io, path::Path};
 
 /// Frames of a movement beside each other and below each other.

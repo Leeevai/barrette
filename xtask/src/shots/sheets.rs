@@ -1,9 +1,9 @@
 //! Many small pictures of the panel beside each other, with their names.
 
 use super::{HOME, Shot, looks::LOOKS, picture};
-use oriel_core::themes::THEMES;
-use oriel_draw::{Align, Cache, Canvas, Color, Picture, Pixmap, Rect, Size, TextStyle};
-use oriel_ui::State;
+use barrette_core::themes::THEMES;
+use barrette_draw::{Align, Cache, Canvas, Color, Picture, Pixmap, Rect, Size, TextStyle};
+use barrette_ui::State;
 
 /// How much closer than usual everything is looked at.
 const SCALE: f32 = 2.0;

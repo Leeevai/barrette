@@ -9,9 +9,9 @@ rust-version.workspace = true
 
 [dependencies]
 jiff = { workspace = true }
-oriel-core = { workspace = true }
-oriel-draw = { workspace = true }
-oriel-platform = { workspace = true }
-oriel-ui = { workspace = true }
+barrette-core = { workspace = true }
+barrette-draw = { workspace = true }
+barrette-platform = { workspace = true }
+barrette-ui = { workspace = true }
 serde_json = { workspace = true }
 sys-locale = { workspace = true }

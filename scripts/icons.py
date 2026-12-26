@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Turns Phosphor icons into crates/oriel-draw/src/icons.rs.
+"""Turns Phosphor icons into crates/barrette-draw/src/icons.rs.
 
     npm pack @phosphor-icons/core && tar xzf phosphor-icons-core-*.tgz
-    scripts/icons.py package | rustfmt --edition 2024 > crates/oriel-draw/src/icons.rs
+    scripts/icons.py package | rustfmt --edition 2024 > crates/barrette-draw/src/icons.rs
 
 To add an icon, put its name from https://phosphoricons.com into ICONS.
 """

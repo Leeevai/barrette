@@ -57,7 +57,7 @@ Nothing may touch, overlap or leave the panel. `cargo xtask limits` draws all of
   *Bouncy* does.
 - **There are several ways, and they all follow the same rules.** How the panel opens and
   closes only depends on one number, the part of the way that is over
-  (`crates/oriel-ui/src/transition.rs`). So each of them can turn back at any time. Nothing
+  (`crates/barrette-ui/src/transition.rs`). So each of them can turn back at any time. Nothing
   is cut off where there is no room for it yet: it fades out at the edge.
 - **A size is chosen by looking at it.** While somebody changes one, the panel shows what it
   is about, and the setting stays under the pointer.

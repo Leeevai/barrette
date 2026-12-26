@@ -29,7 +29,7 @@ fn a_link_leads_to_everything_that_comes_with_the_program() {
     let real = bundle.join("MacOS/oriel");
     fs::copy(env!("CARGO_BIN_EXE_oriel"), &real).unwrap();
     // It is enough that it is there.
-    fs::write(bundle.join("Frameworks/liboriel_nowplaying.dylib"), "").unwrap();
+    fs::write(bundle.join("Frameworks/libbarrette_nowplaying.dylib"), "").unwrap();
     symlink("Oriel.app/Contents/MacOS/oriel", home.join("oriel")).unwrap();
 
     let oriel = |word: &str| {

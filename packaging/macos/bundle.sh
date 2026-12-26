@@ -24,9 +24,9 @@ rm -rf "$app" "$work"
 
 for kind in $kinds; do
     target="$(echo "$kind" | sed 's/arm64/aarch64/')-apple-darwin"
-    cargo build --release --locked --target "$target" -p oriel -p oriel-nowplaying
+    cargo build --release --locked --target "$target" -p oriel -p barrette-nowplaying
     mkdir -p "$work/$kind"
-    cp "target/$target/release/oriel" "target/$target/release/liboriel_nowplaying.dylib" "$work/$kind"
+    cp "target/$target/release/oriel" "target/$target/release/libbarrette_nowplaying.dylib" "$work/$kind"
     # Older systems do not have what it translates with. There, it says so.
     swiftc -parse-as-library -O -target "$kind-apple-macos$MACOSX_DEPLOYMENT_TARGET" \
         -Xlinker -weak_framework -Xlinker Translation \
@@ -53,7 +53,7 @@ place() {
     lipo -create "$work"/*/"$1" -output "$app/Contents/$2/$1"
     sign "$app/Contents/$2/$1"
 }
-place liboriel_nowplaying.dylib Frameworks
+place libbarrette_nowplaying.dylib Frameworks
 place oriel-translate Helpers
 place oriel MacOS
 mkdir -p "$app/Contents/Resources"
