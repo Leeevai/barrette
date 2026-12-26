@@ -94,11 +94,11 @@ fn entry(ui: &mut Ui, top: Rect, state: &State, panel: &mut Panel) {
         },
         hints: &[example, "Water 8 glasses", "Water 8", "New"],
         name: if changes {
-            "Change the counter"
+            "Edit the counter"
         } else {
             "New counter"
         },
-        verb: (if changes { "Change" } else { "Add" }, Icon::Check),
+        verb: (if changes { "Save" } else { "Add" }, Icon::Check),
     };
     let (title, more) = summary(state);
     let style = ui.look.bold(13.5);
@@ -343,7 +343,7 @@ fn card(ui: &mut Ui, id: Id, area: Rect, counter: &Counter, state: &State, panel
     let seen = ui.ease_bool(id.part("more seen"), response.hovered, more);
     top.w -= 14.0 * seen;
     let name = if counter.name.is_empty() {
-        "Without a name"
+        "Untitled"
     } else {
         &counter.name
     };
@@ -351,7 +351,7 @@ fn card(ui: &mut Ui, id: Id, area: Rect, counter: &Counter, state: &State, panel
     if seen > 0.0 {
         ui.faded(seen, |ui| {
             let dots = ui.icon_button(id.part("more"), more, Icon::DotsThree, 15.0, false);
-            ui.label(&dots, "What can be done");
+            ui.label(&dots, "More");
             // The same list as for the second button.
             response.secondary |= dots.clicked;
         });
@@ -426,20 +426,20 @@ fn things_to_do(
 ) -> Vec<(Icon, &'static str, Task)> {
     let id = counter.id;
     let obey = |icon, label, command| (icon, label, Task::Obey(command));
-    let mut list = vec![(Icon::PencilSimple, "Change", Task::Rewrite)];
+    let mut list = vec![(Icon::PencilSimple, "Edit", Task::Rewrite)];
     if matches!(counter.what, What::Tally(_)) {
         let again = Icon::ArrowCounterClockwise;
-        list.push(obey(again, "Start over", Command::Reset(id)));
+        list.push(obey(again, "Reset", Command::Reset(id)));
     }
     if !is_first {
         let to = Command::Move(id, -1);
-        list.push(obey(Icon::CaretLeft, "Move to the left", to));
+        list.push(obey(Icon::CaretLeft, "Move left", to));
     }
     if !is_last {
         let to = Command::Move(id, 1);
-        list.push(obey(Icon::CaretRight, "Move to the right", to));
+        list.push(obey(Icon::CaretRight, "Move right", to));
     }
-    list.push(obey(Icon::Trash, "Remove", Command::Remove(id)));
+    list.push(obey(Icon::Trash, "Delete", Command::Remove(id)));
     list
 }
 

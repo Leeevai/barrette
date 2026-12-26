@@ -85,7 +85,7 @@ impl Ui<'_> {
                 let mark = beside.centered(14.0, 14.0);
                 self.canvas
                     .icon(mark, Icon::Warning, look.icons, look.warning);
-                self.tip(&response, area, "Something else has these keys already");
+                self.tip(&response, area, "These keys are already in use");
             }
             return pressed;
         }

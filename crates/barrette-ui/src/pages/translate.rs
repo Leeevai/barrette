@@ -343,9 +343,9 @@ fn source(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let label = match (draft.from, detected) {
         (Some(from), _) => (name(from), ""),
         (None, Some(found)) => (found, "detected"),
-        (None, None) => ("Any language", ""),
+        (None, None) => ("Detect language", ""),
     };
-    let first = Some("Detect the language");
+    let first = Some("Detect language");
     let row = &mut card.language;
     if let Some(from) = language(ui, "from language", row, label, first, draft.from, state) {
         draft.from = from;
@@ -376,7 +376,7 @@ fn source(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         return;
     };
     let response = ui.icon_button("clear translation", place, Icon::X, 13.0, false);
-    ui.tip(&response, place, "Begin anew");
+    ui.tip(&response, place, "Clear");
     if response.clicked {
         draft.text.clear();
         ui.edit(TEXT, "");
@@ -541,8 +541,12 @@ fn explain_problem(ui: &mut Ui, area: Rect, problem: &Problem, state: &State, pa
             None,
         ),
         Problem::Missing { from, to } => (
-            format!("macOS has not loaded {} to {} yet.", name(from), name(to)),
-            Some("Get languages"),
+            format!(
+                "macOS has not downloaded {} to {} yet.",
+                name(from),
+                name(to)
+            ),
+            Some("Download languages"),
         ),
         Problem::Unsupported { from, to } => (
             format!(
@@ -606,7 +610,7 @@ fn swap_button(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let mut response = ui.interact(id, area);
     ui.focusable(id, area, &mut response);
     ui.point_with(&response, crate::Pointer::Hand);
-    ui.tip(&response, area, "Swap");
+    ui.tip(&response, area, "Swap languages");
     let lit = ui.ease_bool(id, response.hovered, area);
     let small = 1.0 - 0.08 * ui.pressed(id, &response, area);
     let round = area.centered(area.w * small, area.h * small);

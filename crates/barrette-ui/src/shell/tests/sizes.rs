@@ -266,7 +266,7 @@ fn between_the_shape_and_the_setting_there_is_nothing() {
 fn what_is_set_back_is_shown_too() {
     let mut desk = desk(|state| state.settings.panel.idle_width = 300.0);
     let at = desk.find("panel.idle_width");
-    let is_arrow = |part: &Part| part.more == "Set it back" || part.name == "Set it back";
+    let is_arrow = |part: &Part| part.more == "Reset" || part.name == "Reset";
     let arrow = desk.hears(is_arrow).expect("it has another value");
     assert!((arrow.center().y - at.y).abs() < 2.0, "{arrow:?}");
     desk.press(arrow.center());

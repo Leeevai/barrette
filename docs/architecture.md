@@ -105,7 +105,7 @@ its name, its value and where it is. The widgets write themselves down, and what
 is told when it rests on an icon is its name here, too. A page only adds what neither says:
 
 ```rust
-ui.about(id, |part| part.more = "Something is over".into());
+ui.about(id, |part| part.more = "A timer is over".into());
 ```
 
 What somebody does with a screen reader comes back as `Event::Wished`, which a widget takes

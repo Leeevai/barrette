@@ -264,7 +264,7 @@ pub(crate) fn draw(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let mut seen = Seen::default();
     if list.groups.is_empty() {
         let hint = "Try another word, such as colour.";
-        super::nothing(ui, area, Icon::MagnifyingGlass, "No such setting", hint);
+        super::nothing(ui, area, Icon::MagnifyingGlass, "Nothing found", hint);
     } else {
         // Another section comes in gently.
         let shown = ui.ease_from(list.id, 0.0, 1.0, 0.18, area.union(help));
@@ -778,7 +778,7 @@ fn reset(ui: &mut Ui, id: Id, area: Rect, entry: &Entry, value: &Value) -> Optio
     let place = area.centered(20.0, 20.0);
     let id = id.part("reset");
     let response = ui.icon_button(id, place, Icon::ArrowCounterClockwise, 12.0, false);
-    ui.tip(&response, place, "Set it back");
+    ui.tip(&response, place, "Reset");
     response.clicked.then(|| default.clone())
 }
 

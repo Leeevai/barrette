@@ -136,7 +136,7 @@ fn month(ui: &mut Ui, mut area: Rect, state: &State, shown: &mut Shown, today: D
     let mut top = area.cut_top(NAME);
     let arrows = [
         (Icon::CaretRight, "Next month", 1),
-        (Icon::CaretLeft, "Last month", -1),
+        (Icon::CaretLeft, "Previous month", -1),
     ];
     for (icon, tip, by) in arrows {
         let place = top.cut_right(24.0);
@@ -560,7 +560,7 @@ fn draw_event(
         }
     }
     let title = if event.title.is_empty() {
-        "Without a name"
+        "Untitled"
     } else {
         &event.title
     };

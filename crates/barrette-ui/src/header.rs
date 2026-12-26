@@ -27,7 +27,7 @@ const PILL: (f32, f32) = (30.0, 24.0);
 const BATTERY: f32 = 29.0;
 
 /// What a screen reader says about the dot.
-pub(crate) const WAITS: &str = "Something is over";
+pub(crate) const WAITS: &str = "A timer is over";
 /// Height of the row without a notch.
 const ROW: f32 = 36.0;
 /// So many icons should fit before the time and the battery are shown as well.
@@ -183,7 +183,7 @@ pub(crate) fn draw(
     }
     if state.versions.newer.is_some() {
         let id = Id::new(("tab", settings));
-        ui.about(id, |part| part.more = "There is a new version".into());
+        ui.about(id, |part| part.more = "Update available".into());
         let at = Point::new(corner.center().x + 8.0, corner.center().y - 7.0);
         ui.canvas.circle(at, 2.75, ui.look.accent);
     }

@@ -153,7 +153,7 @@ fn controls(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     )];
     buttons.extend(next.map(|name| {
         let action = Action::Set("mirror.camera", name.as_str().into());
-        (Icon::CameraRotate, "Another camera", action)
+        (Icon::CameraRotate, "Switch camera", action)
     }));
     buttons.push((Icon::Power, "Turn off", Action::Camera(false)));
     let row = Rect::new(

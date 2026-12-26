@@ -557,10 +557,10 @@ fn filter_menu(ui: &mut Ui, place: Rect, groups: &[Group], panel: &Panel) -> Opt
     let icon = chosen.map_or(Icon::SlidersHorizontal, group_icon);
     let id = Id::new("clip-filter-menu");
     let response = ui.icon_button(id, place, icon, 14.0, chosen.is_some());
-    ui.tip(&response, place, "Show only one kind");
+    ui.tip(&response, place, "Filter");
     if response.clicked {
         let labels = groups.iter().map(|group| group.label());
-        let labels: Vec<&str> = std::iter::once("Everything").chain(labels).collect();
+        let labels: Vec<&str> = std::iter::once("All").chain(labels).collect();
         let at = groups.iter().position(|group| Some(*group) == chosen);
         ui.open_menu(id, place, &labels, Some(at.map_or(0, |at| at + 1)))
             .line_after(1);
@@ -747,7 +747,7 @@ fn things_to_do(entry: &ClipEntry, state: &State) -> Vec<(Icon, &'static str, Ac
                 list.push((Icon::FolderOpen, files::REVEAL, reveal));
             }
             let shelve = Action::Shelve(paths.clone());
-            list.push((Icon::Tray, "Put on the shelf", shelve));
+            list.push((Icon::Tray, "Add to the shelf", shelve));
         }
         _ => {}
     }
@@ -966,8 +966,8 @@ fn empty(ui: &mut Ui, area: Rect, state: &State, query: &str) {
     let (icon, title, hint) = if !query.is_empty() {
         (
             Icon::MagnifyingGlass,
-            "Nothing like that",
-            "Try other words, or look at everything.",
+            "Nothing found",
+            "Try other words, or show all kinds.",
         )
     } else if state.settings.clipboard.enabled {
         (
@@ -1103,7 +1103,7 @@ mod tests {
             pinned: true,
             ..entries[1].clone()
         };
-        let expected = ["Copy", "Put on the shelf", "Unpin", "Delete"];
+        let expected = ["Copy", "Add to the shelf", "Unpin", "Delete"];
         assert_eq!(labels(&files), expected);
     }
 

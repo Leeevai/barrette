@@ -167,8 +167,8 @@ fn news(ui: &mut Ui, mut rows: Rect, newer: &str, command: Option<&str>, panel: 
     let look = ui.look;
     let mut line = rows.cut_top(ROW);
     let (label, tone) = match command {
-        Some(_) => ("News", Tone::Plain),
-        None => ("Get it", Tone::Accent),
+        Some(_) => ("What’s new", Tone::Plain),
+        None => ("Download", Tone::Accent),
     };
     let width = ui.button_width(label);
     let place = line.cut_right(width).centered(width, BUTTON);

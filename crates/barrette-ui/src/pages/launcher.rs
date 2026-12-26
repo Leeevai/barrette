@@ -279,15 +279,15 @@ fn words(hit: &Hit, state: &State) -> (Icon, String, String, &'static str) {
         }
         Hit::Page(page) => {
             let view = View::Page(*page);
-            (view.icon(), view.name().into(), "Page".into(), "Go there")
+            (view.icon(), view.name().into(), "Page".into(), "Open")
         }
         Hit::Settings(place) => {
             let (icon, title, note) = setting::name(place);
-            (icon, title.into(), note.into(), "Go there")
+            (icon, title.into(), note.into(), "Open")
         }
         Hit::Theme(theme) => {
             let is_on = theme.is_on(&state.settings.appearance);
-            let note = if is_on { "Your theme now" } else { "Theme" };
+            let note = if is_on { "Current theme" } else { "Theme" };
             (Icon::Palette, theme.name.into(), note.into(), "Use")
         }
         Hit::Hide => {
@@ -609,7 +609,7 @@ impl Grid {
             let style = look.dim(11.0).weight(550);
             let parts = [
                 (0, 0.0, "Often used"),
-                (self.often, self.split() - CAPTION, "All applications"),
+                (self.often, self.split() - CAPTION, "All apps"),
             ];
             self.draw_light(ui, full, panel.local.launcher_at);
             for (index, app) in self.cells.iter().enumerate() {

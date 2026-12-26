@@ -24,8 +24,10 @@ what was not right. Whoever adds something can hold it against them.
 
 ## The words
 
-- Short and plain. A button says what happens: *Set it back*, *Clear all that is not
+- Short and plain. A button says what happens: *Add to the shelf*, *Clear all that is not
   pinned*.
+- Where other apps have a word for something, Barrette has the same: *Reset*, *Resume*,
+  *Font*. Nobody looks for a word that only Barrette uses.
 - Names of settings have at most 24 letters. Their explanations are whole sentences.
 - Say what is missing, not only that something did not work: *Needs LocalSend or KDE
   Connect*.

@@ -41,7 +41,7 @@ pub(crate) enum Mode {
 /// How they are called, also where there is little room.
 const MODES: [(Mode, &str, &str); 3] = [
     (Mode::Countdowns, "Countdown", "Timer"),
-    (Mode::Stopwatch, "Stopwatch", "Watch"),
+    (Mode::Stopwatch, "Stopwatch", "Laps"),
     (Mode::Rounds, "Rounds", "Rounds"),
 ];
 
@@ -111,7 +111,7 @@ fn modes(ui: &mut Ui, area: Rect, panel: &mut Panel) {
     let all_fit = MODES.iter().all(|(_, name, _)| fits(name));
     let names = MODES.map(|(_, name, short)| if all_fit { name } else { short });
     let mode = panel.local.timers as usize;
-    let chosen = ui.named("What to do", "", |ui| {
+    let chosen = ui.named("Kind of timer", "", |ui| {
         ui.segments("timers", area, &names, mode)
     });
     if let Some(chosen) = chosen {
@@ -329,9 +329,9 @@ fn card(ui: &mut Ui, id: Id, area: Rect, countdown: &Countdown, state: &State, p
     };
     ui.text(rows.cut_top(15.0 * scale), &note, &look.dim(11.0).digits());
     let (icon, tip) = match (countdown.over, running) {
-        (true, _) => (Icon::ArrowCounterClockwise, "Start again"),
+        (true, _) => (Icon::ArrowCounterClockwise, "Restart"),
         (false, true) => (Icon::Pause, "Pause"),
-        (false, false) => (Icon::Play, "Go on"),
+        (false, false) => (Icon::Play, "Resume"),
     };
     let more = Command::Extend(countdown.id, 60_000);
     let choices = [
@@ -572,7 +572,7 @@ fn toggle(running: bool, elapsed: u64) -> ((&'static str, Icon), Tone) {
     match (running, elapsed) {
         (true, _) => (("Pause", Icon::Pause), Tone::Plain),
         (false, 0) => (("Start", Icon::Play), Tone::Accent),
-        (false, _) => (("Go on", Icon::Play), Tone::Accent),
+        (false, _) => (("Resume", Icon::Play), Tone::Accent),
     }
 }
 
@@ -873,11 +873,7 @@ fn rounds(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     row.cut_left(if is_narrow { 4.0 } else { GAP });
     let choices = [
         (Icon::SkipForward, "Skip", Command::Skip),
-        (
-            Icon::ArrowCounterClockwise,
-            "Start over",
-            Command::ResetRounds,
-        ),
+        (Icon::ArrowCounterClockwise, "Reset", Command::ResetRounds),
     ];
     for (icon, tip, command) in choices {
         let place = row.cut_left(28.0);

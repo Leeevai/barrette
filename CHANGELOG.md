@@ -14,6 +14,14 @@ Versioning](https://semver.org/).
   or the computer is locked. *Messages from programs* in the settings of the panel turns
   them off.
 
+### Changed
+
+- Buttons have the names that you know from other apps. *Set it back* is *Reset*, *Go on* is
+  *Resume*, *Start again* is *Restart*, *Begin anew* is *Clear*, *Show only one kind* is
+  *Filter*, *Another camera* is *Switch camera*, and *Get it*, beside a new version, is
+  *Download*. What you can do with a counter is behind *More*: *Edit*, *Reset*, *Move left*,
+  *Move right* and *Delete*.
+
 ### Fixed
 
 - On a Mac, a movement goes on even if the display does not ask for the next picture.
