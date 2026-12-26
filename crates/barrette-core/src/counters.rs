@@ -1,6 +1,6 @@
 //! Things that are counted, such as glasses of water, and the days until something.
 
-use crate::{calendar::month_name, dates, numbers, region::Region, units, when::Here};
+use crate::{calendar::month_name, dates, later, numbers, region::Region, units, when::Here};
 use jiff::civil;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -225,6 +225,7 @@ pub enum Command {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Counters {
+    #[serde(deserialize_with = "later::items")]
     pub list: Vec<Counter>,
     next_id: u64,
 }

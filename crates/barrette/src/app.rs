@@ -19,6 +19,7 @@ use barrette_core::{
     notes::Notes,
     sayings::{self, Saying, Sayings},
     settings::{Glance, Keep, Metric, Page, Settings, WORKED_ON},
+    shelf,
     sound::{self, Sound},
     stats::{BatteryInfo, BatteryState, LowBattery},
     timers::Plan,
@@ -218,18 +219,17 @@ impl App {
         let disk = Disk::default();
         let kept = |name: &str| Kept::new(folders.data.join(name), &disk);
         let mut settings_file = Kept::new(folders.settings_file(), &disk);
-        let known = settings_file.read();
-        let first = known.is_none();
-        if known.as_deref().is_some_and(Settings::are_all_in) {
+        let mut are_all_in = false;
+        let settings = settings_file.load_with(|text| {
+            are_all_in = Settings::are_all_in(text);
+            Settings::from_json(text)
+        });
+        if are_all_in {
             // From now on, it only has what was changed.
             settings_file.changed(0.0);
         }
-        let settings = known.map_or_else(Settings::default, |text| {
-            Settings::from_json(&text).unwrap_or_else(|error| {
-                settings_file.set_aside(&error);
-                Settings::default()
-            })
-        });
+        let first = settings.is_none() && !settings_file.is_unread();
+        let settings = settings.unwrap_or_default();
         // Until the window system says otherwise.
         let screen = Screen {
             size: Size {
@@ -811,6 +811,7 @@ impl App {
             }
             Action::ClearShelf => {
                 self.state.shelf.clear();
+                self.shelf_file.forget_rest();
                 self.shelf_changed(host.now());
             }
             Action::Share(paths) => {
@@ -916,7 +917,10 @@ impl App {
                 self.store.save(&self.state.clips);
                 self.store.tidy(&self.state.clips);
             }
-            "shelf.keep" => self.shelf_file.changed(host.now() + SAVE_DELAY),
+            "shelf.keep" => {
+                self.shelf_file.forget_rest();
+                self.shelf_file.changed(host.now() + SAVE_DELAY);
+            }
             "notes.folder" => {
                 // What was typed belongs into the folder it was typed for.
                 self.save_notes(host);
@@ -1613,20 +1617,14 @@ impl App {
             self.save_notes(host);
         }
         self.settings_file
-            .save(now, || self.state.settings.to_json());
-        self.timers_file.save(now, || {
-            serde_json::to_string(&self.state.timers).unwrap_or_default()
-        });
-        self.counters_file.save(now, || {
-            serde_json::to_string(&self.state.counters).unwrap_or_default()
-        });
-        self.uses_file.save(now, || {
-            serde_json::to_string(&self.state.uses).unwrap_or_default()
-        });
+            .save_text(now, || Ok(self.state.settings.to_json()));
+        self.timers_file.save(now, || &self.state.timers);
+        self.counters_file.save(now, || &self.state.counters);
+        self.uses_file.save(now, || &self.state.uses);
         self.shelf_file.save(now, || {
             let mut paths = self.state.shelf.paths();
             paths.retain(|_| self.state.settings.shelf.keep);
-            serde_json::to_string(&paths).unwrap_or_default()
+            shelf::Paths(paths)
         });
         if !self.state.forgotten.is_empty() {
             self.let_go(now);
@@ -1725,25 +1723,15 @@ impl Handler for App {
         self.state.clips.set_max_entries(limit);
         self.state.clips.take_dropped();
         self.store.tidy(&self.state.clips);
-        let timers = self.timers_file.read();
-        self.state.timers = timers
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+        self.state.timers = self.timers_file.load().unwrap_or_default();
         // What ended while Barrette did not run is shown, but it is too late to ring.
         let plan = Plan::new(&self.state.settings.timers);
         self.state.timers.tick(self.state.unix, &plan);
-        let counters = self.counters_file.read();
-        self.state.counters = counters
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+        self.state.counters = self.counters_file.load().unwrap_or_default();
         self.state.counters.begin(self.state.counting_day());
         self.counted = host.now();
-        let uses = self.uses_file.read();
-        self.state.uses = uses
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
-        if let Some(text) = self.shelf_file.read() {
-            let paths: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
+        self.state.uses = self.uses_file.load().unwrap_or_default();
+        if let Some(shelf::Paths(paths)) = self.shelf_file.load() {
             let files = paths.into_iter().map(look_at);
             let files = files.filter_map(|(file, is_there)| is_there.then_some(file));
             let files: Vec<_> = files.collect();
@@ -1761,7 +1749,10 @@ impl Handler for App {
         let opens = host.opens_at_login();
         if self.state.settings.general.launch_at_login != opens {
             self.state.settings.general.launch_at_login = opens;
-            self.settings_file.changed(host.now() + SAVE_DELAY);
+            // A mistake in the file can be repaired as long as it is where it was.
+            if !self.settings_file.is_unread() {
+                self.settings_file.changed(host.now() + SAVE_DELAY);
+            }
         }
         if let Some(line) = &mut self.line {
             line.listen(host.proxy());
@@ -1984,10 +1975,11 @@ fn look_at(path: String) -> (Found, bool) {
 mod tests {
     use super::*;
     use crate::files;
-    use barrette_core::{counters, settings::Motion, translate::Question};
+    use barrette_core::{counters, settings::Motion, timers, translate::Question};
     use barrette_draw::{Picture, Pixmap, Point};
     use barrette_platform::{Preferences, Proxy, Text, Trash};
     use barrette_ui::{Button, Key, Modifiers};
+    use serde_json::{Value, json};
     use std::{
         path::{Path, PathBuf},
         sync::{
@@ -2437,7 +2429,7 @@ mod tests {
         }
         // Whoever changes their mind does not wait for the next song.
         let mut ignore = |apps: &[&str]| {
-            let set = Action::Set("player.ignore_apps", serde_json::json!(apps));
+            let set = Action::Set("player.ignore_apps", json!(apps));
             app.perform(&mut host, set);
             (app.state.media.title.clone(), app.state.cover.clone())
         };
@@ -3224,14 +3216,14 @@ mod tests {
         assert!(asks(&host, "stats off"), "{:?}", host.asked);
         // The battery is read anyway.
         host.asked.clear();
-        let glances = Action::Set("panel.closed_right", serde_json::json!(["power"]));
+        let glances = Action::Set("panel.closed_right", json!(["power"]));
         app.perform(&mut host, glances);
         app.shell.handle(&app.state, None, host.now());
         app.wake(&mut host);
         let measures = |asked: &String| asked.starts_with("stats");
         assert!(!host.asked.iter().any(measures), "{:?}", host.asked);
         // On the closed shape, it takes its time.
-        let glances = Action::Set("panel.closed_right", serde_json::json!(["time", "cpu"]));
+        let glances = Action::Set("panel.closed_right", json!(["time", "cpu"]));
         app.perform(&mut host, glances);
         app.shell.handle(&app.state, None, host.now());
         app.wake(&mut host);
@@ -4156,6 +4148,174 @@ mod tests {
         fs::write(again.folders.settings_file(), "nonsense").unwrap();
         let again = App::new(Folders::under(&folder));
         assert_eq!(again.state.settings, Settings::default());
+        fs::remove_dir_all(folder).ok();
+    }
+
+    /// Everything that is kept as JSON next to the settings.
+    const KEPT: [&str; 4] = [
+        "timers.json",
+        "counters.json",
+        "launcher.json",
+        "shelf.json",
+    ];
+
+    /// Changes something in each of the files.
+    fn change_all(app: &mut App, host: &mut Recorder, file: &str) {
+        app.perform(host, Action::Set("panel.width", 700.into()));
+        let add = timers::Command::Add {
+            name: "Tea".into(),
+            length: 60_000,
+        };
+        app.perform(host, Action::Timer(add));
+        let add = counters::Command::Add {
+            name: "New year".into(),
+            what: counters::What::Date(counters::Date::Yearly(1, 1)),
+        };
+        app.perform(host, Action::Counter(add));
+        app.state.uses.count("/new.app", app.state.unix);
+        app.uses_file.changed(0.0);
+        shelve(app, host, &[file]);
+    }
+
+    /// The first thing in a file that is not in another one. An item is looked for by its
+    /// number.
+    fn lost(from: &Value, to: &Value) -> Option<String> {
+        match (from, to) {
+            (Value::Object(from), Value::Object(to)) => from.iter().find_map(|(name, from)| {
+                let to = to.get(name).unwrap_or(&Value::Null);
+                Some(format!("{name}, {}", lost(from, to)?))
+            }),
+            (Value::Array(from), Value::Array(to)) => from.iter().find_map(|from| {
+                let id = from.get("id");
+                let is_same = |to: &&Value| id.is_some() && to.get("id") == id;
+                match to.iter().find(is_same) {
+                    Some(to) => lost(from, to),
+                    None => (!to.contains(from)).then(|| from.to_string()),
+                }
+            }),
+            _ => (from != to).then(|| format!("{from} is {to}")),
+        }
+    }
+
+    #[test]
+    fn files_of_other_versions_survive_a_change() {
+        let (app, _, folder) = start("versions");
+        let folders = Folders::under(&folder);
+        let (here, new) = (folder.join("here.txt"), folder.join("new.txt"));
+        for file in [&here, &new] {
+            files::write(file, "text").unwrap();
+        }
+        let now = app.state.unix;
+        let earlier = [
+            json!({
+                "countdowns": [{
+                    "id": 3, "name": "Eggs", "length": 300_000,
+                    "watch": { "since": null, "before": 1000 }, "over": false,
+                }],
+                "stopwatch": { "watch": { "since": null, "before": 5000 }, "laps": [1000, 2000] },
+                "rounds": { "phase": "Pause", "watch": { "since": null, "before": 7 }, "done": 2 },
+                "next_id": 4,
+            }),
+            json!({
+                "list": [
+                    { "id": 1, "name": "Water", "what": { "tally": {
+                        "count": 3, "goal": 8, "unit": "glasses", "step": 1,
+                        "daily": false, "streak": 0, "day": "2026-12-24",
+                    }}},
+                    { "id": 2, "name": "", "what": { "date": { "once": "2027-06-01" } } },
+                    { "id": 5, "name": "Birthday", "what": { "date": { "yearly": [2, 29] } } },
+                ],
+                "next_id": 6,
+            }),
+            json!({ "/Applications/Safari.app": [2.5, now], "firefox": [1.0, now] }),
+            json!([here]),
+        ];
+        let mut later = earlier.clone();
+        let add = |list: &mut Value, item| list.as_array_mut().unwrap().push(item);
+        later[0]["countdowns"][0]["sound"] = json!("bell");
+        let sun = json!({ "id": 9, "name": "Sun", "until": "sunset" });
+        add(&mut later[0]["countdowns"], sun);
+        later[0]["stopwatch"]["name"] = json!("Run");
+        later[0]["alarms"] = json!([{ "id": 1, "at": "07:00" }]);
+        later[0]["next_id"] = json!(12);
+        later[1]["list"][0]["what"]["tally"]["color"] = json!("blue");
+        let runs = json!({ "id": 9, "name": "Runs", "what": { "chart": [1, 2] } });
+        add(&mut later[1]["list"], runs);
+        later[1]["next_id"] = json!(12);
+        later[2]["editor"] = json!({ "score": 4.5, "at": now, "with": "file.txt" });
+        let noted = json!({ "path": here, "note": "for Monday" });
+        add(&mut later[3], noted);
+
+        for files in [earlier, later] {
+            let paths = KEPT.map(|name| folders.data.join(name));
+            for (path, file) in paths.iter().zip(&files) {
+                files::write(path, &file.to_string()).unwrap();
+            }
+            let mut host = Recorder::default();
+            let mut app = App::new(Folders::under(&folder));
+            app.disk.finish();
+            app.elsewhere.finish();
+            app.start(&mut host);
+            assert_eq!(app.state.timers.countdowns[0].name, "Eggs");
+            assert_eq!(app.state.counters.list.len(), 3);
+            assert!(app.state.uses.score("firefox", now) > 0.9);
+            assert_eq!(app.state.shelf.len(), 1);
+            change_all(&mut app, &mut host, &new.to_string_lossy());
+            app.stop(&mut host);
+            for (path, mut file) in paths.iter().zip(files) {
+                let after: Value =
+                    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+                if let Some(next) = file.get("next_id").and_then(Value::as_u64) {
+                    // This is what the new one has.
+                    file["next_id"] = json!(next + 1);
+                }
+                assert_eq!(lost(&file, &after), None, "{after}");
+                assert!(
+                    lost(&after, &file).is_some(),
+                    "nothing has changed in {after}"
+                );
+                assert!(!path.with_extension("json.broken").exists());
+            }
+        }
+        fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn what_makes_no_sense_is_set_aside_once_something_changes() {
+        let (_, _, folder) = start("nonsense");
+        let folders = Folders::under(&folder);
+        let mut paths = vec![folders.settings_file()];
+        paths.extend(KEPT.map(|name| folders.data.join(name)));
+        let shelved = folder.join("shelved").to_string_lossy().into_owned();
+        for path in paths
+            .iter()
+            .map(PathBuf::as_path)
+            .chain([Path::new(&shelved)])
+        {
+            files::write(path, "{ \"mine\": ").unwrap();
+        }
+        let mut host = Recorder::default();
+        let mut begin = || {
+            let mut app = App::new(Folders::under(&folder));
+            app.disk.finish();
+            app.elsewhere.finish();
+            app.start(&mut host);
+            assert!(!app.shell.is_open(), "it is not the first time");
+            app
+        };
+        begin().save_if_due(&Recorder::default(), f64::INFINITY);
+        let text = |path: &Path| fs::read_to_string(path).unwrap();
+        for path in &paths {
+            assert_eq!(text(path), "{ \"mine\": ", "nobody has changed it");
+        }
+        let mut app = begin();
+        change_all(&mut app, &mut host, &shelved);
+        app.stop(&mut host);
+        for path in &paths {
+            let aside = path.with_extension("json.broken");
+            assert_eq!(text(&aside), "{ \"mine\": ", "{}", aside.display());
+            assert_ne!(text(path), "{ \"mine\": ", "{}", path.display());
+        }
         fs::remove_dir_all(folder).ok();
     }
 

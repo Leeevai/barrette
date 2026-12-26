@@ -65,6 +65,12 @@ Versioning](https://semver.org/).
   after half a minute, then less and less often, and once more when Barrette ends. That goes
   for the settings, timers, counters, the shelf and the clipboard history. Before, such a
   change was lost, unless something else changed later.
+- A file that cannot be read, or that makes no sense, is not written over any more. That was
+  so for timers, counters, the shelf and what you use most, which then began with nothing.
+  Now it stays as it is until something changes, and then goes to a file next to it that
+  ends in `.broken`.
+- What a later version wrote into these files stays in them too, and something that this one
+  does not know costs nothing else.
 
 ## [0.4.0] - 2026-12-26
 

@@ -3,6 +3,7 @@
 use crate::{
     calc, fuzzy,
     kind::{self, Kind},
+    later,
     region::Region,
     settings::{self, Engine, Page},
     themes::Theme,
@@ -371,7 +372,7 @@ const FORGOTTEN: f32 = 0.02;
 /// lately count more.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Uses(HashMap<String, (f32, u64)>);
+pub struct Uses(#[serde(deserialize_with = "later::entries")] HashMap<String, (f32, u64)>);
 
 impl Uses {
     /// Remembers that something was opened now.

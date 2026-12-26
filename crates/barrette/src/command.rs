@@ -137,10 +137,15 @@ impl Command {
     /// Does it without an Barrette that runs, as far as that is possible.
     pub fn alone(self, folders: &Folders) -> Result<String, String> {
         let file = folders.settings_file();
-        let read = files::read(&file).map_or_else(
-            || Ok(Settings::default()),
-            |text| Settings::from_json(&text),
-        );
+        let read = files::read(&file).map_err(|error| error.to_string());
+        let read = read.and_then(|bytes| {
+            let text = bytes.map(String::from_utf8).transpose();
+            let text = text.map_err(|error| error.to_string())?;
+            text.map_or_else(
+                || Ok(Settings::default()),
+                |text| Settings::from_json(&text),
+            )
+        });
         if let Self::Path(place) = self {
             return Ok(place.path(folders, &read.unwrap_or_default()));
         }

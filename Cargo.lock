@@ -99,6 +99,7 @@ dependencies = [
  "barrette-platform",
  "barrette-ui",
  "jiff",
+ "serde",
  "serde_json",
  "sys-locale",
 ]

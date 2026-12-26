@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::paths::file_name;
+use crate::{later, paths::file_name};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +16,11 @@ pub struct ShelfItem {
     /// Unix milliseconds when the file was dropped.
     pub added: u64,
 }
+
+/// What the file of the shelf says: where its files are, oldest first.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Paths(#[serde(deserialize_with = "later::items")] pub Vec<String>);
 
 /// Files on the shelf, oldest first.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

@@ -257,6 +257,18 @@ where
     Ok(items.into_iter().filter_map(Item::known).collect())
 }
 
+/// Reads those entries of a map that this version knows.
+pub fn entries<'de, D, T, M>(from: D) -> Result<M, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+    M: FromIterator<(String, T)>,
+{
+    let entries = BTreeMap::<String, Item<T>>::deserialize(from)?.into_iter();
+    let known = entries.filter_map(|(name, entry)| Some((name, entry.known()?)));
+    Ok(known.collect())
+}
+
 /// Reads a field that is as if it was not there when this version does not know what is in it.
 pub fn known<'de, D, T>(from: D) -> Result<T, D::Error>
 where
@@ -280,6 +292,8 @@ mod tests {
         size: u32,
         #[serde(deserialize_with = "items")]
         names: Vec<String>,
+        #[serde(deserialize_with = "entries")]
+        sizes: BTreeMap<String, u32>,
     }
 
     #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -313,6 +327,7 @@ mod tests {
             ],
             "size": 4,
             "names": ["a", { "name": "b" }, "c"],
+            "sizes": { "a": 1, "b": [2, "wide"], "c": 3 },
             "new": [true, null],
         });
         assert_eq!(changed(&file, |_| {}), file);
@@ -322,12 +337,14 @@ mod tests {
             list.items.insert(0, thing(12));
             list.items[1].name = "other".into();
             list.names.remove(0);
+            list.sizes.remove("a");
         });
         let ids: Vec<_> = (0..7).map(|at| after["items"][at]["id"].clone()).collect();
         assert_eq!(json!(ids), json!([12, 9, 3, 8, 7, 1, null]));
         assert_eq!(after["items"][2]["name"], "other");
         assert_eq!(after["items"][2]["more"], json!({ "deep": [1, 2] }));
         assert_eq!(after["names"], json!([{ "name": "b" }, "c"]));
+        assert_eq!(after["sizes"], json!({ "b": [2, "wide"], "c": 3 }));
         assert_eq!(after["new"], json!([true, null]));
     }
 

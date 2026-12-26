@@ -17,11 +17,17 @@ const DATA: [&str; 6] = [
 /// What is in the one that can be lost.
 const CACHE: [&str; 2] = ["calendars", "newest"];
 
+/// What is in a file, or nothing.
+fn text(path: &Path) -> String {
+    let bytes = files::read(path).ok().flatten().unwrap_or_default();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 /// Whether Oriel has kept something that nobody has taken over yet.
 pub fn has_left(from: &Folders, to: &Folders) -> bool {
+    let is_new = matches!(files::read(&to.settings_file()), Ok(None));
     // Other programs are called Oriel, too, and theirs stays where it is.
-    let is_own = || files::read(&from.settings_file()).is_some_and(|text| Settings::are_own(&text));
-    !to.settings_file().exists() && is_own()
+    is_new && Settings::are_own(&text(&from.settings_file()))
 }
 
 /// Moves everything that Oriel kept to where it is now. Returns whether there was something.
@@ -94,12 +100,11 @@ mod tests {
     fn everything_is_at_its_new_place_and_only_there() {
         let (root, from, to) = folders("all", r#"{"version": "0.3.1"}"#);
         assert!(has_left(&from, &to) && take_over(&from, &to));
-        let read = |path: PathBuf| files::read(&path).unwrap_or_default();
-        assert_eq!(read(to.data.join("notes/a.md")), "a note");
-        assert_eq!(read(to.data.join("clipboard/forever.json")), "[]");
-        assert_eq!(read(to.data.join("shelf.json")), "[\"/a\"]");
-        assert_eq!(read(to.cache.join("newest")), "1 0.3.1");
-        assert!(read(to.settings_file()).contains("0.3.1"));
+        assert_eq!(text(&to.data.join("notes/a.md")), "a note");
+        assert_eq!(text(&to.data.join("clipboard/forever.json")), "[]");
+        assert_eq!(text(&to.data.join("shelf.json")), "[\"/a\"]");
+        assert_eq!(text(&to.cache.join("newest")), "1 0.3.1");
+        assert!(text(&to.settings_file()).contains("0.3.1"));
         for folder in [&from.settings, &from.data, &from.cache] {
             assert!(!folder.exists(), "{}", folder.display());
         }
@@ -127,7 +132,7 @@ mod tests {
         let (root, from, to) = folders("both", "{}");
         files::write(&to.settings_file(), r#"{"panel": {"width": 612}}"#).unwrap();
         assert!(!take_over(&from, &to));
-        assert!(files::read(&to.settings_file()).unwrap().contains("612"));
+        assert!(text(&to.settings_file()).contains("612"));
         assert!(from.settings_file().exists());
         fs::remove_dir_all(root).unwrap();
     }
@@ -138,9 +143,9 @@ mod tests {
         // A folder cannot take the place of one that has something in it.
         files::write(&to.data.join("notes/b.md"), "another").unwrap();
         carry(&from.data.join("notes"), &to.data.join("notes")).unwrap();
-        let read = |name: &str| files::read(&to.data.join("notes").join(name));
-        assert_eq!(read("a.md").as_deref(), Some("a note"));
-        assert_eq!(read("b.md").as_deref(), Some("another"));
+        let read = |name: &str| text(&to.data.join("notes").join(name));
+        assert_eq!(read("a.md"), "a note");
+        assert_eq!(read("b.md"), "another");
         assert!(!from.data.join("notes").exists());
         fs::remove_dir_all(root).unwrap();
     }

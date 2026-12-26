@@ -186,7 +186,10 @@ People go back to an earlier version, or have another one on their other compute
 version writes is a promise to all the others:
 
 - What a version does not know in a file, it writes again when it changes that file: settings,
-  values of a setting, pages in a list. A value stays until somebody chooses another one.
+  values of a setting, items of a list, fields of an item. A value stays until somebody
+  chooses another one. `later.rs` does that.
+- What cannot be read, or makes no sense, is never written over. It goes to a file next to it
+  that ends in `.broken` once there is something to write.
 - A name in a file means the same for ever, and so does each of its values. What is to mean
   something else gets a new name.
 

@@ -4,7 +4,7 @@
 //! has passed follows from the time it is now. Times are in milliseconds since 1970,
 //! and lengths are in milliseconds.
 
-use crate::settings;
+use crate::{later, settings};
 use serde::{Deserialize, Serialize};
 
 /// Time that passes while it runs.
@@ -220,8 +220,11 @@ const LATE: u64 = 5 * 60_000;
 #[serde(default)]
 pub struct Timers {
     /// The newest one comes first, before it whatever is over since. See [`Self::in_order`].
+    #[serde(deserialize_with = "later::items")]
     pub countdowns: Vec<Countdown>,
+    #[serde(deserialize_with = "later::known")]
     pub stopwatch: Stopwatch,
+    #[serde(deserialize_with = "later::known")]
     pub rounds: Rounds,
     next_id: u64,
 }
