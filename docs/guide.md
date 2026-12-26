@@ -166,7 +166,7 @@ Press the shortcut and type. You do not have to open this page first.
 
 | Type | To get |
 | --- | --- |
-| `saf` | Applications whose names have these letters |
+| `saf` | Apps whose names have these letters |
 | `80 + 10%`, `20% off 80`, `sqrt(16) * 3`, `sin(90°)` | The result, ready to be copied |
 | `0x1f`, `255 in hex` | Numbers with another base, also in `binary` and `octal` |
 | `10 km in miles`, `72 °F`, `5 ft 11` | Other units |

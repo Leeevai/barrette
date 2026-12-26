@@ -22,11 +22,11 @@ Without a command, Barrette starts. If it runs already, its panel opens.
 
   toggle              Open the panel, or close it
   show [PAGE]         Open the panel, on a page such as clipboard or settings
-  hide                Take Barrette off the screen, or bring it back
-  quit                End Barrette
+  hide                Hide Barrette, or show it again
+  quit                Quit Barrette
 
-  play, pause         Go on with what plays, or stop it
-  play-pause          The one that makes sense
+  play, pause         Resume what plays, or pause it
+  play-pause          Switch between the two
   next, previous      Go to another track
 
   say TEXT            Show a message for a moment
@@ -34,19 +34,19 @@ Without a command, Barrette starts. If it runs already, its panel opens.
   timer TEXT          Start a countdown, such as `barrette timer tea 4 min`
   translate [TEXT]    Translate a text, or what was copied last
 
-  get [KEY]           Say what a setting is, or what all of them are
+  get [KEY]           Show the value of a setting, or of all of them
   set KEY VALUE       Change a setting
-  reset KEY           Give a setting its default
-  theme NAME          Put on a theme
-  path [NAME]         Say where the settings, data, cache or notes are
+  reset KEY           Reset a setting to its default
+  theme NAME          Use a theme
+  path [NAME]         Show where the settings, data, cache or notes are
 
-  help, version       Say this, or which version it is
+  help, version       Show this help, or the version
 
-What `barrette say` shows goes by itself. With --progress 40, it stays with a bar, until that
-is at 100 or something is said without it. --name NAME tells it from what others say, and
-with --open LINK-OR-FILE, a click goes there.
+What `barrette say` shows goes away by itself. With --progress 40, it stays with a bar until
+that is at 100 or something is said without it. --name NAME keeps messages of one program
+together, and with --open LINK-OR-FILE, a click opens that.
 
-With --trace, Barrette says on the error output what it hears and does.";
+With --trace, Barrette prints what it hears and does to the error output.";
 
 /// Something to do.
 #[derive(Clone, Debug, PartialEq)]
@@ -151,7 +151,7 @@ impl Command {
             // The system keeps the list of what opens at login, not the file.
             Self::Set(key, value) if key != "general.launch_at_login" => vec![(key, value)],
             Self::Theme(theme) => theme.changes(&settings),
-            _ => return Err("it does not run yet, `barrette` starts it".into()),
+            _ => return Err("Barrette is not running, `barrette` starts it".into()),
         };
         for (key, value) in changes {
             settings.set(key, &value);
@@ -465,7 +465,7 @@ mod tests {
             run("path"),
             Ok(folders.settings_file().display().to_string())
         );
-        assert!(run("next").unwrap_err().contains("does not run"));
+        assert!(run("next").unwrap_err().contains("not running"));
         assert!(run("set general.launch_at_login on").is_err());
         // Nothing overwrites a file that somebody has to repair.
         std::fs::write(folders.settings_file(), "{").unwrap();
@@ -550,7 +550,7 @@ mod tests {
         }
         let nobody = Folders::under(&std::env::temp_dir().join("barrette-nobody"));
         let said = read("say a").unwrap().alone(&nobody).unwrap_err();
-        assert!(said.contains("does not run"), "{said}");
+        assert!(said.contains("is not running"), "{said}");
     }
 
     #[test]

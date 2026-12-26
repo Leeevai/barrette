@@ -8,22 +8,22 @@ use it.
 | --- | --- |
 | `barrette toggle` | Open the panel, or close it |
 | `barrette show [PAGE]` | Open the panel, on a page such as `clipboard`, `stats` or `settings` |
-| `barrette hide` | Take Barrette off the screen, or bring it back |
-| `barrette quit` | End Barrette |
-| `barrette play`, `pause`, `play-pause` | Go on with what plays, or stop it |
+| `barrette hide` | Hide Barrette, or show it again |
+| `barrette quit` | Quit Barrette |
+| `barrette play`, `pause`, `play-pause` | Resume what plays, pause it, or switch between the two |
 | `barrette next`, `previous` | Go to another track |
 | `barrette say TEXT` | [Show a message](#messages), or how far something is |
 | `barrette add FILE...` | Put files on the shelf |
 | `barrette timer TEXT` | Start a countdown, such as `barrette timer tea 4 min`, and say when it ends |
 | `barrette translate [TEXT]` | Translate a text, or what was copied last |
-| `barrette get [KEY]` | Say what a [setting](settings.md) is, or what all of them are |
+| `barrette get [KEY]` | Show the value of a [setting](settings.md), or of all of them |
 | `barrette set KEY VALUE` | Change a setting |
-| `barrette reset KEY` | Give a setting its default |
-| `barrette theme NAME` | Put on a theme |
-| `barrette path [NAME]` | Say where the settings, data, cache or notes are |
-| `barrette help`, `version` | Say this, or which version it is |
+| `barrette reset KEY` | Reset a setting to its default |
+| `barrette theme NAME` | Use a theme |
+| `barrette path [NAME]` | Show where the settings, data, cache or notes are |
+| `barrette help`, `version` | Show the help, or the version |
 
-`get`, `set`, `reset`, `theme` and `path` also work while Barrette does not run.
+`get`, `set`, `reset`, `theme` and `path` also work while Barrette is not running.
 
 What cannot be done changes nothing. The command then says why on the error output, such as
 `panel.open_delay is a whole number from 0 to 1500`, and ends with 1 instead of 0.

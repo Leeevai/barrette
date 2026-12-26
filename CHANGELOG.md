@@ -47,6 +47,8 @@ Versioning](https://semver.org/).
   *colour*, and the settings find *Fahrenheit*, which one of them can be. A search for
   *theme* in the settings shows the themes, and one for *reset* shows all that you changed,
   with the arrow that resets it.
+- `barrette help` uses the same words as other commands: *Resume*, *Quit*, *Reset* and
+  *Show*.
 
 ### Fixed
 
