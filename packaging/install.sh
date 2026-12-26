@@ -21,6 +21,30 @@ fail() {
     exit 1
 }
 
+# Stops if there is a Barrette for everybody. One more beside it would never be the one that
+# the other way of installing brings up to date.
+look_for_others() {
+    if [ "$(uname -s)" = Darwin ]; then
+        [ -w /Applications ] || [ ! -d /Applications/Barrette.app ] ||
+            fail "there is one in /Applications, and only an administrator can change that"
+        return
+    fi
+    [ ! -e "$HOME/.local/bin/barrette" ] || return 0
+    for other in /usr/bin/barrette /usr/local/bin/barrette; do
+        case "$("$other" version 2> /dev/null || true)" in
+        "Barrette "*) ;;
+        *) continue ;;
+        esac
+        if [ "$other" = /usr/bin/barrette ]; then
+            how="Update the package with the new one from
+https://github.com/Leeevai/barrette/releases/latest"
+        else
+            how="Update it with the archive that it came from"
+        fi
+        fail "$other is here already. $how, or remove it first"
+    done
+}
+
 # Whether a file is a way to Barrette: a link to it, or what `add_command` writes.
 leads_to_barrette() {
     case "$(readlink "$1" || true)" in
@@ -109,6 +133,7 @@ main() {
     Linux) kind="linux-$(uname -m)\.tar\.gz" ;;
     *) fail "this script is for macOS and Linux" ;;
     esac
+    look_for_others
 
     # The list of checksums also says how the files of this release are called.
     get SHA256SUMS

@@ -137,6 +137,8 @@ Versioning](https://semver.org/).
   done. Before, the half that had arrived could end Barrette without starting a new one.
 - On Linux, the command that installs Barrette ends the one that runs and starts the new
   one, as it does on a Mac. Before, the old one went on until you quit it.
+- The command that installs Barrette does not put a second one beside a package. It says how
+  to update that instead.
 
 ## [0.4.0] - 2026-12-26
 

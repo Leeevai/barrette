@@ -96,6 +96,9 @@ To update, click on *Quit* below the general settings, or run `barrette quit`. T
 new file in the same way and start Barrette again. Otherwise, the old one goes on until you
 quit it. `sudo apt remove barrette` takes it away. Your settings and notes stay both times.
 
+Keep to one way. The command below puts no second Barrette beside the package, but the package
+does not know of one that is in your folder.
+
 ### Every other distribution
 
 ```bash
@@ -157,7 +160,8 @@ barrette quit; scoop update barrette; barrette
 
 Scoop does not touch a program that runs, so Barrette ends before that and starts again after
 it. `scoop uninstall barrette` ends Barrette and takes it away, also from what starts at login.
-Your settings and notes stay.
+Your settings and notes stay. If you have unpacked Barrette by hand before, remove that one
+first, or you have two.
 
 What Scoop downloads has no mark, so the blue window does not come. Scoop compares the
 checksum with the one [in this repository](../bucket/barrette.json). That finds a download that
