@@ -6,11 +6,10 @@
 # On macOS it goes into /Applications, with a command `barrette` where the shell finds it, and
 # on Linux below ~/.local. Nothing here needs root.
 # BARRETTE_FROM names another place that has the files of a release.
+#
+# Everything is in functions, and the last line calls them. So half of this file, from a
+# connection that broke off, does nothing.
 set -eu
-
-from="${BARRETTE_FROM:-https://github.com/Leeevai/barrette/releases/latest/download}"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
 
 get() {
     curl --fail --silent --show-error --location --proto-redir =https --retry 3 \
@@ -21,25 +20,6 @@ fail() {
     echo "barrette: $1" >&2
     exit 1
 }
-
-case "$(uname -s)" in
-Darwin) kind='macos\.dmg' ;;
-Linux) kind="linux-$(uname -m)\.tar\.gz" ;;
-*) fail "this script is for macOS and Linux" ;;
-esac
-
-# The list of checksums also says how the files of this release are called.
-get SHA256SUMS
-sum="$(grep "$kind\$" "$work/SHA256SUMS")" || fail "there is no release for this computer"
-file="${sum##* }"
-echo "Downloading $file"
-get "$file"
-cd "$work"
-if command -v sha256sum > /dev/null; then
-    echo "$sum" | sha256sum -c - > /dev/null || fail "$file is not what it should be"
-else
-    echo "$sum" | shasum -a 256 -c - > /dev/null || fail "$file is not what it should be"
-fi
 
 # Whether a file is a way to Barrette: a link to it, or what `add_command` writes.
 leads_to_barrette() {
@@ -108,27 +88,6 @@ remove_former_command() {
     rm -f "$place" 2> /dev/null || true
 }
 
-if [ "$(uname -s)" = Linux ]; then
-    tar -xzf "$file"
-    "./${file%.tar.gz}/install.sh"
-    exit
-fi
-
-folder=/Applications
-if [ ! -w "$folder" ]; then
-    folder="$HOME/Applications"
-    mkdir -p "$folder"
-fi
-app="$folder/Barrette.app"
-# What it was called until version 0.3.1. Another application has that name, too.
-former="$folder/Oriel.app"
-id="$(plutil -extract CFBundleIdentifier raw "$former/Contents/Info.plist" 2> /dev/null || true)"
-if [ "$id" != io.github.leeevai.Oriel ]; then
-    former=
-fi
-mkdir image
-hdiutil attach -quiet -nobrowse -readonly -mountpoint image "$file"
-trap 'hdiutil detach -quiet "$work/image" || true; rm -rf "$work"' EXIT
 # Ends the program $2 in the application $1, and removes that.
 remove() {
     # The one that runs writes what has changed before it ends.
@@ -139,17 +98,66 @@ remove() {
     done
     rm -rf "$1"
 }
-if [ -d "$app" ]; then
-    remove "$app" barrette
-fi
-ditto image/Barrette.app "$app"
-if [ "$former" ]; then
-    remove "$former" oriel
-fi
-open "$app"
-echo "Barrette is in $folder. Point at the top of your screen."
-if [ "$former" ]; then
-    echo "It takes the place of Oriel, as it was called before, and has all of its settings."
-    remove_former_command
-fi
-add_command "$app/Contents/MacOS/barrette"
+
+main() {
+    from="${BARRETTE_FROM:-https://github.com/Leeevai/barrette/releases/latest/download}"
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+
+    case "$(uname -s)" in
+    Darwin) kind='macos\.dmg' ;;
+    Linux) kind="linux-$(uname -m)\.tar\.gz" ;;
+    *) fail "this script is for macOS and Linux" ;;
+    esac
+
+    # The list of checksums also says how the files of this release are called.
+    get SHA256SUMS
+    sum="$(grep "$kind\$" "$work/SHA256SUMS")" || fail "there is no release for this computer"
+    file="${sum##* }"
+    echo "Downloading $file"
+    get "$file"
+    cd "$work"
+    if command -v sha256sum > /dev/null; then
+        echo "$sum" | sha256sum -c - > /dev/null || fail "$file is not what it should be"
+    else
+        echo "$sum" | shasum -a 256 -c - > /dev/null || fail "$file is not what it should be"
+    fi
+
+    if [ "$(uname -s)" = Linux ]; then
+        tar -xzf "$file"
+        "./${file%.tar.gz}/install.sh"
+        exit
+    fi
+
+    folder=/Applications
+    if [ ! -w "$folder" ]; then
+        folder="$HOME/Applications"
+        mkdir -p "$folder"
+    fi
+    app="$folder/Barrette.app"
+    # What it was called until version 0.3.1. Another application has that name, too.
+    former="$folder/Oriel.app"
+    id="$(plutil -extract CFBundleIdentifier raw "$former/Contents/Info.plist" 2> /dev/null || true)"
+    if [ "$id" != io.github.leeevai.Oriel ]; then
+        former=
+    fi
+    mkdir image
+    hdiutil attach -quiet -nobrowse -readonly -mountpoint image "$file"
+    trap 'hdiutil detach -quiet "$work/image" || true; rm -rf "$work"' EXIT
+    if [ -d "$app" ]; then
+        remove "$app" barrette
+    fi
+    ditto image/Barrette.app "$app"
+    if [ "$former" ]; then
+        remove "$former" oriel
+    fi
+    open "$app"
+    echo "Barrette is in $folder. Point at the top of your screen."
+    if [ "$former" ]; then
+        echo "It takes the place of Oriel, as it was called before, and has all of its settings."
+        remove_former_command
+    fi
+    add_command "$app/Contents/MacOS/barrette"
+}
+
+main

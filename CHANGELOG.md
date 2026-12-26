@@ -128,6 +128,8 @@ Versioning](https://semver.org/).
   again.
 - Reminders of events come right after a journey to the west as well. Before, those of the
   first hours there could be missing.
+- When the connection breaks while the command that installs Barrette is loaded, nothing is
+  done. Before, the half that had arrived could end Barrette without starting a new one.
 
 ## [0.4.0] - 2026-12-26
 
