@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Only what publishes may write.
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
