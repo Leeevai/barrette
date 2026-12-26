@@ -112,15 +112,29 @@ remove_former_command() {
     rm -f "$place" 2> /dev/null || true
 }
 
-# Ends the program $2 in the application $1, and removes that.
-remove() {
-    # The one that runs writes what has changed before it ends.
-    "$1/Contents/MacOS/$2" quit > /dev/null 2>&1 || true
+# Ends the program $2 in the application $1, and notes whether it ran.
+end() {
+    # It writes what has changed before it is gone.
+    if "$1/Contents/MacOS/$2" quit > /dev/null 2>&1; then
+        ended=yes
+    fi
     for _ in 1 2 3 4 5; do
         pgrep -qx "$2" || break
         sleep 1
     done
-    rm -rf "$1"
+}
+
+# Leaves nothing behind on a Mac. If something went wrong, the old Barrette is in its place
+# after this, and runs again if it did before.
+tidy() {
+    if [ -d "$aside/old.app" ] && [ ! -d "$app" ] && ! mv "$aside/old.app" "$app"; then
+        echo "barrette: the old one is in $aside, and could not be put back" >&2
+        aside=
+    elif [ "$ended" ] && [ -d "$aside/new.app" ]; then
+        open "$app" || true
+    fi
+    hdiutil detach -quiet "$work/image" || true
+    rm -rf "$work" ${aside:+"$aside"}
 }
 
 main() {
@@ -168,13 +182,20 @@ main() {
     fi
     mkdir image
     hdiutil attach -quiet -nobrowse -readonly -mountpoint image "$file"
-    trap 'hdiutil detach -quiet "$work/image" || true; rm -rf "$work"' EXIT
+    # Copying can fail, such as on a full disk. Until all of it is there, the old one runs on.
+    aside="$folder/.barrette-$$"
+    ended=
+    trap tidy EXIT
+    mkdir "$aside"
+    ditto image/Barrette.app "$aside/new.app"
     if [ -d "$app" ]; then
-        remove "$app" barrette
+        end "$app" barrette
+        mv "$app" "$aside/old.app"
     fi
-    ditto image/Barrette.app "$app"
+    mv "$aside/new.app" "$app"
     if [ "$former" ]; then
-        remove "$former" oriel
+        end "$former" oriel
+        rm -rf "$former"
     fi
     open "$app"
     echo "Barrette is in $folder. Point at the top of your screen."

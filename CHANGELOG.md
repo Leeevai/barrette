@@ -140,6 +140,8 @@ Versioning](https://semver.org/).
 - The command that installs Barrette does not put a second one beside a package. It says how
   to update that instead.
 - On Linux, `./install.sh remove` also takes away what starts Barrette at login.
+- On a Mac, the command that installs Barrette copies the new one completely before the old
+  one goes. Before, a full disk could leave you without any.
 
 ## [0.4.0] - 2026-12-26
 
