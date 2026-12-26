@@ -57,7 +57,8 @@ cargo test --workspace
 - Say what a new timer, measurement or movement costs. Nothing may run while it cannot be
   seen. [Performance](docs/performance.md) has the numbers of today.
 - A new setting needs a help text in `crates/barrette-core/src/settings.rs`. The page of
-  settings, the command line and the documentation follow from that.
+  settings, the command line and the documentation follow from that. If other apps have
+  another word for it, add that in `settings/words.rs`, so that the search finds it.
 
 ## Make a release
 

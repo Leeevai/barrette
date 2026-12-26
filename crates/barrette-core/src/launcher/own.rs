@@ -3,7 +3,10 @@
 use super::Hit;
 use crate::{
     fuzzy,
-    settings::{Page, SECTIONS},
+    settings::{
+        Page, SECTIONS,
+        words::{others, plain},
+    },
     themes::THEMES,
 };
 
@@ -15,8 +18,8 @@ const LETTERS: usize = 4;
 /// How much worse they are than an application that is called the same.
 const LESS: i32 = 60;
 
-/// Finds what is called `text`, with how well that fits. Every word has to begin one of the
-/// name, or one that says where it belongs, as in `theme snow`.
+/// Finds what is called `text`, also in other apps, with how well that fits. Every word has
+/// to begin one of the name, or one that says where it belongs, as in `theme snow`.
 pub(super) fn find(text: &str) -> Vec<(i32, Hit)> {
     let typed: Vec<String> = text.split_whitespace().map(plain).collect();
     let mut found: Vec<(i32, Hit)> = Vec::new();
@@ -33,9 +36,16 @@ pub(super) fn find(text: &str) -> Vec<(i32, Hit)> {
         ("Hide Barrette", "", Hit::Hide),
         ("Quit Barrette", "", Hit::Quit),
         ("Exit", "Barrette", Hit::Quit),
-        ("Themes", "Settings", Hit::Settings("appearance")),
     ] {
         add(name, belongs, hit);
+    }
+    for (place, belongs, hit) in [
+        ("themes", "Theme", "appearance"),
+        ("changed", "Settings", ""),
+    ] {
+        for (word, belongs) in also(place, belongs) {
+            add(word, &belongs, Hit::Settings(hit));
+        }
     }
     for theme in THEMES {
         add(theme.name, "Theme", Hit::Theme(theme));
@@ -46,6 +56,9 @@ pub(super) fn find(text: &str) -> Vec<(i32, Hit)> {
         let is_page = Page::ALL.iter().any(|page| page.label() == section.title);
         if !is_page || says("settings") {
             add(section.title, "Settings", Hit::Settings(section.id));
+            for (word, belongs) in also(section.id, "Settings") {
+                add(word, &belongs, Hit::Settings(section.id));
+            }
         }
         // There is a shortcut for nearly everything else in this list.
         if section.id == "shortcuts" && !says("shortcuts") {
@@ -56,12 +69,33 @@ pub(super) fn find(text: &str) -> Vec<(i32, Hit)> {
             // The first one of many sections is called the same.
             if entry.works_here() && entry.name() != section.title {
                 add(entry.name(), &belongs, Hit::Settings(entry.key));
+                let belongs = format!("{} {belongs}", entry.name());
+                for (word, belongs) in also(entry.key, &belongs) {
+                    add(word, &belongs, Hit::Settings(entry.key));
+                }
             }
         }
     }
     found.sort_by_key(|(score, _)| -score);
     found.truncate(MOST);
     found
+}
+
+/// How well another word for a page fits, such as `pomodoro` for the timers.
+pub(super) fn page(text: &str, page: Page) -> Option<i32> {
+    let section = SECTIONS
+        .iter()
+        .find(|section| section.title == page.label())?;
+    let typed: Vec<String> = text.split_whitespace().map(plain).collect();
+    let scores = also(section.id, "").filter_map(|(word, all)| score(&typed, word, &all));
+    scores.max().map(|score| score - LESS)
+}
+
+/// Each of the other words for something, with the rest of them and where it belongs.
+fn also(place: &str, belongs: &str) -> impl Iterator<Item = (&'static str, String)> {
+    let all = others(place);
+    all.split_whitespace()
+        .map(move |word| (word, format!("{all} {belongs}")))
 }
 
 fn score(typed: &[String], name: &str, belongs: &str) -> Option<i32> {
@@ -79,11 +113,6 @@ fn score(typed: &[String], name: &str, belongs: &str) -> Option<i32> {
     }
     // In another order, the words have no score together.
     fuzzy::score(&own.concat(), &name).or_else(|| fuzzy::score(first, &name))
-}
-
-/// Small letters, and the same ones for people who write *color*.
-fn plain(text: &str) -> String {
-    text.to_lowercase().replace("colour", "color")
 }
 
 #[cfg(test)]
@@ -119,6 +148,44 @@ mod tests {
             ("cpu", "stats.cpu_color"),
         ] {
             assert_eq!(found(text).first(), Some(&first), "{text}");
+        }
+    }
+
+    #[test]
+    fn settings_are_found_by_the_words_of_other_apps() {
+        for (text, place) in [
+            ("color", "appearance.artwork_strength"),
+            ("font", "appearance.font"),
+            ("font size", "appearance.font_size"),
+            ("theme", "appearance"),
+            ("dark mode", "appearance"),
+            ("startup", "general.launch_at_login"),
+            ("clock", "general.clock"),
+            ("hotkey", "shortcuts"),
+            ("keyboard", "shortcuts"),
+            ("animation", "appearance.motion"),
+            ("monitor", "panel.screen"),
+            ("transparency", "appearance.opacity"),
+            ("zoom", "mirror.zoom"),
+            ("text zoom", "appearance.font_size"),
+            ("reset", ""),
+            ("reset settings", ""),
+            ("pomodoro settings", "timers"),
+        ] {
+            assert!(found(text).contains(&place), "{text}: {:?}", found(text));
+        }
+    }
+
+    #[test]
+    fn pages_are_found_by_the_words_of_other_apps() {
+        assert!(page("pomodoro", Page::Timers).is_some());
+        assert!(page("webcam", Page::Mirror).is_some());
+        for (text, meant) in [
+            ("pom", Page::Timers),
+            ("webcam", Page::Notes),
+            ("", Page::Notes),
+        ] {
+            assert_eq!(page(text, meant), None, "{text}");
         }
     }
 

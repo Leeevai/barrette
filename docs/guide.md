@@ -291,7 +291,8 @@ automatically* saves the click.
 ![The settings](images/settings.webp)
 
 The gear at the top right leads to more than 150 [settings](settings.md). Type there to find
-one by what it does. Every change can be seen right away, and the arrow beside it resets it.
+one by what it does, or by the word that another app has for it. *Reset* finds all that you
+changed. Every change can be seen right away, and the arrow beside it resets it.
 
 Is the panel too wide for you, or the closed shape? *Width* goes down to about half of what
 it is at first, and *Closed width* to little more than a dot. While you change one of them,

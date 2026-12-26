@@ -5,6 +5,8 @@
 //! The settings page, the command line and the reference in `docs/settings.md`
 //! are made from it, so a new setting cannot be missing from one of them.
 
+pub(crate) mod words;
+
 use crate::{keys::Chord, kind, themes::THEMES, translate};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -403,15 +405,22 @@ impl Values {
     }
 }
 
-/// Finds settings of this system by what they are called and what they do, with
-/// the sections they are in. Every word has to be somewhere.
+/// Finds settings of this system by what they are called, what they do, what they can be and
+/// how else people call them, with the sections they are in. Every word has to be somewhere.
 pub fn search(query: &str) -> Vec<(&'static Section, Vec<&'static Entry>)> {
-    let query = query.to_lowercase();
+    let query = words::plain(query);
     let words: Vec<&str> = query.split_whitespace().collect();
     let found = SECTIONS.iter().map(|section| {
+        let title = format!("{} {}", section.title, words::others(section.id));
         let matches = |entry: &&Entry| {
-            let text = format!("{} {} {}", section.title, entry.name(), entry.help);
-            let text = text.to_lowercase();
+            let others = words::others(entry.key);
+            let mut text = format!("{title} {} {} {others}", entry.name(), entry.help);
+            if let Kind::Choice(options) | Kind::Order(options) = entry.kind {
+                for (_, label) in options {
+                    text.extend([" ", label]);
+                }
+            }
+            let text = words::plain(&text);
             entry.works_here() && words.iter().all(|word| text.contains(word))
         };
         (section, section.entries.iter().filter(matches).collect())
@@ -419,6 +428,16 @@ pub fn search(query: &str) -> Vec<(&'static Section, Vec<&'static Entry>)> {
     found
         .filter(|(_, entries): &(_, Vec<_>)| !entries.is_empty())
         .collect()
+}
+
+/// Whether somebody looks for the themes, which are no setting.
+pub fn means_themes(query: &str) -> bool {
+    words::mean(query, "themes")
+}
+
+/// Whether somebody looks for what they changed, to reset it.
+pub fn means_changed(query: &str) -> bool {
+    words::mean(query, "changed")
 }
 
 impl Settings {
@@ -1559,9 +1578,44 @@ mod tests {
                 .collect()
         };
         assert_eq!(keys("cpu colour"), ["stats.cpu_color"]);
+        assert_eq!(keys("CPU color"), ["stats.cpu_color"]);
+        assert_eq!(keys("fahrenheit"), ["stats.temperature"], "it can be that");
         assert!(keys("Shelf").iter().all(|key| !key.is_empty()));
         assert!(keys("shelf").contains(&"shelf.limit"), "the section counts");
         assert!(keys("no such thing").is_empty());
+    }
+
+    #[test]
+    fn settings_are_found_by_the_words_of_other_apps() {
+        for (query, key) in [
+            ("color", "appearance.accent"),
+            ("font", "appearance.font"),
+            ("font size", "appearance.font_size"),
+            ("typeface", "appearance.font"),
+            ("startup", "general.launch_at_login"),
+            ("autostart", "general.launch_at_login"),
+            ("clock", "general.clock"),
+            ("hotkey", "shortcuts.toggle"),
+            ("keyboard", "shortcuts.clipboard"),
+            ("animation", "appearance.motion"),
+            ("animations", "appearance.opening"),
+            ("monitor", "panel.screen"),
+            ("display", "panel.screen"),
+            ("transparency", "appearance.opacity"),
+            ("zoom", "appearance.font_size"),
+            ("zoom", "mirror.zoom"),
+            ("pomodoro", "timers.work"),
+            ("pomodoro break", "timers.pause"),
+            ("notifications", "calendar.remind"),
+            ("processes", "stats.processes"),
+            ("skip", "player.seek_buttons"),
+            ("webcam", "mirror.camera"),
+            ("island", "panel.shape"),
+        ] {
+            let found = search(query);
+            let mut keys = found.iter().flat_map(|(_, entries)| entries);
+            assert!(keys.any(|entry| entry.key == key), "{query}");
+        }
     }
 
     #[test]

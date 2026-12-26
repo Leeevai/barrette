@@ -59,6 +59,9 @@ pub(crate) struct Local {
     pub section: usize,
     /// What is looked for in the settings.
     pub settings_search: String,
+    /// What was changed when somebody looked for that. A setting stays in this list after it
+    /// was reset, so that a second click does not reset the next one.
+    pub changed: Vec<&'static str>,
     /// The section or the setting that somebody was just led to from elsewhere.
     pub sought: Option<&'static str>,
     /// The setting that the pointer is at.

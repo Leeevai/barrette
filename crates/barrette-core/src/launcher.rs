@@ -148,7 +148,8 @@ impl Choice<'_> {
             }
         }
         for page in self.pages {
-            if let Some(score) = fuzzy::score(text, page.label()) {
+            let score = fuzzy::score(text, page.label()).or_else(|| own::page(text, *page));
+            if let Some(score) = score {
                 // An application with such a name is meant more often.
                 found.push((score - 12, Hit::Page(*page)));
             }

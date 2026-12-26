@@ -42,6 +42,11 @@ Versioning](https://semver.org/).
 - *Hide when idle* is on by default on Windows and Linux, where every first start switched
   it on already. So resetting it, `barrette reset` and the reference agree now. If you
   switched it off, it stays off.
+- The settings and the launcher find things by the words of other apps, too: *startup*,
+  *hotkey*, *monitor*, *transparency*, *zoom* or *pomodoro*. *Color* finds the same as
+  *colour*, and the settings find *Fahrenheit*, which one of them can be. A search for
+  *theme* in the settings shows the themes, and one for *reset* shows all that you changed,
+  with the arrow that resets it.
 
 ### Fixed
 

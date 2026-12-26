@@ -1099,6 +1099,14 @@ pub(super) const LOOKS: &[Shot] = &[
             shell.handle(state, Some(Event::Typed("meas".into())), now);
             move_to(shell, state, (300.0, 140.0), now);
         }),
+    Shot::new("settings-reset", 360.0, SETTINGS)
+        .with(|state| {
+            state.settings.panel.height = 120.0;
+            state.settings.stats.interval = 5.0;
+        })
+        .then(|shell, state, now| type_in(shell, state, "reset", now)),
+    Shot::new("settings-theme", 360.0, SETTINGS)
+        .then(|shell, state, now| type_in(shell, state, "theme", now)),
     Shot::new("settings-newer", 360.0, SETTINGS).with(|state| newer(state, Some(INSTALLER))),
     Shot::new("settings-newer-light", 360.0, SETTINGS).with(|state| {
         light(state);

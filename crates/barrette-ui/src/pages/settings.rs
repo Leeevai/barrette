@@ -138,14 +138,31 @@ struct List {
 impl List {
     fn new(state: &State, local: &Local, frame: &Frame) -> Self {
         let section = section(local);
-        let looks = !local.settings_search.is_empty();
-        let found = if looks {
-            settings::search(&local.settings_search)
+        let query = &local.settings_search;
+        let looks = !query.is_empty();
+        let found = if settings::means_changed(query) {
+            of_sections(|entry| local.changed.contains(&entry.key))
+        } else if looks {
+            settings::search(query)
         } else {
             let entries = section.entries.iter().filter(|entry| entry.works_here());
             vec![(section, entries.collect())]
         };
         let mut groups = Vec::new();
+        if looks && about::is_meant(query) {
+            groups.push(Group {
+                title: Some("Barrette"),
+                about: true,
+                ..Group::default()
+            });
+        }
+        if settings::means_themes(query) {
+            groups.push(Group {
+                title: Some("Themes"),
+                themes: true,
+                ..Group::default()
+            });
+        }
         for (section, entries) in found {
             let mut group = Group {
                 title: (looks || !frame.named).then_some(section.title),
@@ -165,13 +182,6 @@ impl List {
                 group.entries.push(entry);
             }
             groups.push(group);
-        }
-        if looks && about::is_meant(&local.settings_search) {
-            groups.push(Group {
-                title: Some("Barrette"),
-                about: true,
-                ..Group::default()
-            });
         }
         Self {
             id: Id::new(("entries", looks, local.section, frame.about.is_some())),
@@ -244,6 +254,27 @@ enum Part {
     About,
 }
 
+/// The settings of all sections that are meant.
+fn of_sections(is_meant: impl Fn(&Entry) -> bool) -> Vec<(&'static Section, Vec<&'static Entry>)> {
+    let entries = |section: &'static Section| section.entries.iter();
+    let all = SECTIONS.iter().map(|section| {
+        let entries = entries(section).filter(|entry| is_meant(entry));
+        (section, entries.collect::<Vec<_>>())
+    });
+    all.filter(|(_, entries)| !entries.is_empty()).collect()
+}
+
+/// The settings that can be reset, as they do not have their default.
+fn changed(settings: &Settings) -> Vec<&'static str> {
+    let (values, defaults) = (settings.values(), Settings::defaults());
+    let is_changed = |entry: &&Entry| {
+        let both = values.get(entry.key).zip(defaults.get(entry.key));
+        entry.works_here() && both.is_some_and(|(value, default)| !same(default, value))
+    };
+    let changed = settings::entries().filter(is_changed);
+    changed.map(|entry| entry.key).collect()
+}
+
 /// The section that was chosen.
 fn section(local: &Local) -> &'static Section {
     &SECTIONS[local.section.min(SECTIONS.len() - 1)]
@@ -257,14 +288,18 @@ fn is_general(local: &Local) -> bool {
 pub(crate) fn draw(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     ui.leave_picker();
     let frame = Frame::new(area, ui.look.room, panel, state);
-    search(ui, frame.search, panel);
+    search(ui, frame.search, state, panel);
     sections(ui, frame.sections, frame.named, panel);
     let (area, mut help) = (frame.list, frame.help);
     let list = List::new(state, &panel.local, &frame);
     let mut seen = Seen::default();
     if list.groups.is_empty() {
-        let hint = "Try another word, such as colour.";
-        super::nothing(ui, area, Icon::MagnifyingGlass, "Nothing found", hint);
+        let (title, hint) = if settings::means_changed(&panel.local.settings_search) {
+            ("Nothing to reset", "Every setting has its default.")
+        } else {
+            ("Nothing found", "Try another word, such as colour.")
+        };
+        super::nothing(ui, area, Icon::MagnifyingGlass, title, hint);
     } else {
         // Another section comes in gently.
         let shown = ui.ease_from(list.id, 0.0, 1.0, 0.18, area.union(help));
@@ -373,7 +408,7 @@ fn title(
 }
 
 /// The field to find a setting with.
-fn search(ui: &mut Ui, area: Rect, panel: &mut Panel) {
+fn search(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let local = &mut panel.local;
     match &ui.event {
         Some(Event::Key { key, held }) if *key == Key::Character('f') && held.shortcut() => {
@@ -401,6 +436,9 @@ fn search(ui: &mut Ui, area: Rect, panel: &mut Panel) {
     };
     let edited = ui.field(SEARCH, area, &local.settings_search, field);
     if let Some(text) = edited.text {
+        if settings::means_changed(&text) {
+            local.changed = changed(&state.settings);
+        }
         local.settings_search = text;
         ui.redraw_everything();
     }
@@ -1252,17 +1290,8 @@ mod tests {
         let (mut state, mut panel) = fresh();
         let mut bench = Bench::new(500, 290);
         panel.local.settings_search = "version".into();
-        let top = |state: &State| TITLE + about::height(state);
-        let area = |state: &State| {
-            let entries = settings::search("version");
-            let titles = entries.len() as f32 * TITLE;
-            let rows = entries
-                .iter()
-                .map(|(_, entries)| entries.len())
-                .sum::<usize>();
-            titles + rows as f32 * (ROW) + entries.len() as f32 * 10.0 + top(state)
-        };
-        let row = |state: &State, above: f32| area(state) - 5.0 - 31.0 * (above + 0.5);
+        let row =
+            |state: &State, above: f32| TITLE + about::height(state) - 5.0 - 31.0 * (above + 0.5);
         let y = row(&state, 0.0);
         bench.click(500.0 - 140.0, y, |ui| draw(ui, AREA, &state, &mut panel));
         assert_eq!(panel.actions, [Action::LookForUpdates]);
@@ -1411,6 +1440,38 @@ mod tests {
             bench.send(event, |ui| draw(ui, AREA, &state, &mut panel));
         }
         assert_eq!(panel.local.settings_search, "acc");
+    }
+
+    #[test]
+    fn a_search_for_reset_shows_what_was_changed() {
+        let (mut state, mut panel) = fresh();
+        let mut bench = Bench::new(500, 290);
+        let says = |bench: &mut Bench, state: &State, panel: &mut Panel| {
+            let spoken = bench.describe(|ui| draw(ui, AREA, state, panel));
+            spoken.to_string()
+        };
+        let mut look_for = |text: &str, bench: &mut Bench, state: &State| {
+            panel.local.settings_search.clear();
+            bench.paint(|ui| ui.edit(SEARCH, ""));
+            bench.send(Event::Typed(text.into()), |ui| {
+                draw(ui, AREA, state, &mut panel)
+            });
+            says(bench, state, &mut panel)
+        };
+        assert!(look_for("reset", &mut bench, &state).contains("Nothing to reset"));
+        assert!(look_for("theme", &mut bench, &state).contains("Midnight"));
+        state.settings.panel.width = 600.0;
+        let found = look_for("reset", &mut bench, &state);
+        assert!(
+            found.contains("Width") && !found.contains("Height"),
+            "{found}"
+        );
+        state.settings.panel.width = Settings::default().panel.width;
+        let found = says(&mut bench, &state, &mut panel);
+        assert!(
+            found.contains("Width"),
+            "no other one comes under the pointer"
+        );
     }
 
     #[test]
