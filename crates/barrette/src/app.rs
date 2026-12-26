@@ -150,6 +150,8 @@ pub struct App {
     pub trace: bool,
     /// Where another Barrette asks for something.
     pub line: Option<Line>,
+    /// Whether it has just taken over from the program by its former name.
+    pub took_over: bool,
     playing: NowPlaying<Arc<Cover>>,
     watching: Watching,
     /// Whether the computer is plugged in, once its battery has said so.
@@ -250,6 +252,7 @@ impl App {
             state,
             trace: false,
             line: None,
+            took_over: false,
             playing: NowPlaying::default(),
             watching: Watching::default(),
             plugged_in: None,
@@ -1681,6 +1684,12 @@ impl Handler for App {
         }
         host.show_tray(self.state.settings.general.tray_icon);
         self.register_shortcuts(host);
+        if self.took_over && self.state.settings.general.launch_at_login {
+            // The system only knows it by its former name.
+            if let Err(error) = host.open_at_login(true) {
+                eprintln!("barrette: could not change opening at login: {error}");
+            }
+        }
         // The list of login items is the system's, and may have been changed there.
         let opens = host.opens_at_login();
         if self.state.settings.general.launch_at_login != opens {
@@ -3893,6 +3902,20 @@ mod tests {
         );
         assert!(host.asked.contains(&"login true".to_string()));
         fs::remove_dir_all(&folder).ok();
+    }
+
+    #[test]
+    fn it_opens_at_login_if_it_did_so_by_its_former_name() {
+        for (wanted, asked) in [(true, vec!["login true"]), (false, vec![])] {
+            let (_, mut host, folder) = start("former-login");
+            let mut app = App::new(Folders::under(&folder));
+            app.took_over = true;
+            app.state.settings.general.launch_at_login = wanted;
+            app.start(&mut host);
+            let logins = host.asked.iter().filter(|asked| asked.starts_with("login"));
+            assert_eq!(logins.collect::<Vec<_>>(), asked);
+            fs::remove_dir_all(&folder).ok();
+        }
     }
 
     #[test]

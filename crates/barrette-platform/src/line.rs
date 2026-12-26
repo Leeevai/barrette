@@ -1,6 +1,6 @@
 //! How a command such as `barrette next` gets to the Barrette that runs already.
 
-use crate::{Folders, Message, Proxy};
+use crate::{Folders, Message, Proxy, paths::NAME};
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     path::Path,
@@ -28,7 +28,12 @@ pub type Said = Result<String, String>;
 
 /// Asks the Barrette that runs. The error says that there is none.
 pub fn ask(folders: &Folders, words: &[String]) -> io::Result<Said> {
-    let mut stream = connect(&folders.runtime)?;
+    say(NAME, folders, words)
+}
+
+/// Asks the program with this name.
+pub(crate) fn say(name: &str, folders: &Folders, words: &[String]) -> io::Result<Said> {
+    let mut stream = connect(name, &folders.runtime)?;
     let mut question = serde_json::to_vec(words)?;
     question.push(b'\n');
     stream.write_all(&question)?;
@@ -41,9 +46,10 @@ pub fn ask(folders: &Folders, words: &[String]) -> io::Result<Said> {
     Ok(serde_json::from_str(&answer)?)
 }
 
+/// Reaches the program with this name, if it runs.
 #[cfg(unix)]
-fn connect(folder: &Path) -> io::Result<impl Read + Write> {
-    crate::socket::connect(folder)
+pub(crate) fn connect(name: &str, folder: &Path) -> io::Result<impl Read + Write + use<>> {
+    crate::socket::connect(name, folder)
 }
 
 #[cfg(unix)]
@@ -53,8 +59,8 @@ fn listener(folder: &Path) -> io::Result<Listener> {
 
 /// Pipes are not in a folder. The system has one place for all of them.
 #[cfg(windows)]
-fn connect(_: &Path) -> io::Result<impl Read + Write> {
-    crate::windows::pipe::connect()
+pub(crate) fn connect(name: &str, _: &Path) -> io::Result<impl Read + Write + use<>> {
+    crate::windows::pipe::connect(name)
 }
 
 #[cfg(windows)]

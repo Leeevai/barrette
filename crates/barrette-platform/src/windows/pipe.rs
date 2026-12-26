@@ -1,6 +1,7 @@
 //! How one Barrette reaches the other that runs already: through a pipe that only the
 //! same person can open.
 
+use crate::paths::NAME;
 use std::{
     ffi::c_void,
     fs::{File, OpenOptions},
@@ -42,8 +43,8 @@ const PATIENCE: u32 = 2000;
 const ROOM: u32 = 4096;
 
 /// Reaches the Barrette that runs. If there is none, it is not found.
-pub(crate) fn connect() -> io::Result<File> {
-    reach(&path(&person()?))
+pub(crate) fn connect(name: &str) -> io::Result<File> {
+    reach(&path(name, &person()?))
 }
 
 fn reach(path: &str) -> io::Result<File> {
@@ -77,7 +78,7 @@ impl Listener {
     /// Makes the pipe. This fails if there is one already.
     pub fn new() -> io::Result<Self> {
         let person = person()?;
-        Self::open(&path(&person), &person)
+        Self::open(&path(NAME, &person), &person)
     }
 
     fn open(path: &str, person: &str) -> io::Result<Self> {
@@ -144,9 +145,9 @@ impl Listener {
     }
 }
 
-/// Where the pipe of a person is.
-fn path(person: &str) -> String {
-    format!(r"\\.\pipe\Barrette-{person}")
+/// Where a program has its pipe for a person.
+fn path(name: &str, person: &str) -> String {
+    format!(r"\\.\pipe\{name}-{person}")
 }
 
 /// The number by which the system knows whoever runs this program.
@@ -177,7 +178,7 @@ mod tests {
     };
 
     fn somewhere(what: &str) -> String {
-        path(&format!("{what}-{}", std::process::id()))
+        path(NAME, &format!("{what}-{}", std::process::id()))
     }
 
     #[test]

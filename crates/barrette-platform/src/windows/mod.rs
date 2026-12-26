@@ -13,7 +13,7 @@ mod files;
 mod frames;
 pub(crate) mod gpu;
 mod keys;
-mod login;
+pub(crate) mod login;
 mod media;
 mod pictures;
 pub(crate) mod pipe;

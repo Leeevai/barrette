@@ -1,7 +1,8 @@
 //! Starting when the person logs in.
 
 use super::registry;
-use windows::core::{PCWSTR, w};
+use crate::paths::FORMER;
+use windows::core::{HSTRING, PCWSTR, w};
 
 /// What the system starts for the person.
 const STARTS: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
@@ -29,6 +30,16 @@ pub(crate) fn set(name: PCWSTR, on: bool) -> Result<(), String> {
     // What was switched off before would stay off.
     done.and_then(|()| registry::remove(SWITCHES, name))
         .map_err(|error| error.message())
+}
+
+/// Has the system no longer start the program by its former name. Others have that name,
+/// too, but their file is called differently.
+pub(crate) fn leave_former() {
+    let name = &HSTRING::from(FORMER);
+    let name = PCWSTR(name.as_ptr());
+    if registry::text(STARTS, name).is_some_and(|starts| starts.ends_with("\\oriel.exe\"")) {
+        set(name, false).ok();
+    }
 }
 
 /// What the system has to run. The quotes are for spaces in the path.

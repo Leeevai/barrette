@@ -28,6 +28,12 @@ fn without_mark(path: PathBuf) -> PathBuf {
     }
 }
 
+/// What the program is called. Its folders, and the way to the one that runs, are called
+/// like this, too.
+pub(crate) const NAME: &str = "Barrette";
+/// What it was called until version 0.3.1.
+pub(crate) const FORMER: &str = "Oriel";
+
 /// The folders that belong to the program.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Folders {
@@ -44,6 +50,17 @@ pub struct Folders {
 impl Folders {
     /// The folders on this system.
     pub fn find() -> Self {
+        Self::of(NAME)
+    }
+
+    /// The folders on this system from when the program had another name.
+    pub fn former() -> Self {
+        Self::of(FORMER)
+    }
+
+    fn of(name: &str) -> Self {
+        // On Linux, folders are in small letters.
+        let small = &*name.to_lowercase();
         let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
         let home = var("HOME").or_else(|| var("USERPROFILE"));
         let under = |name: &str, fallback: &[&str]| {
@@ -54,26 +71,27 @@ impl Folders {
             })
         };
         if cfg!(target_os = "macos") {
-            let support = under("", &["Library", "Application Support"]).join("Barrette");
+            let support = under("", &["Library", "Application Support"]).join(name);
             Self {
                 settings: support.clone(),
                 data: support,
-                cache: under("", &["Library", "Caches"]).join("Barrette"),
-                runtime: under("", &["Library", "Caches"]).join("Barrette"),
+                cache: under("", &["Library", "Caches"]).join(name),
+                runtime: under("", &["Library", "Caches"]).join(name),
             }
         } else if cfg!(windows) {
+            let local = under("LOCALAPPDATA", &["AppData", "Local"]).join(name);
             Self {
-                settings: under("APPDATA", &["AppData", "Roaming"]).join("Barrette"),
-                data: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette"),
-                cache: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette/cache"),
-                runtime: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette/cache"),
+                settings: under("APPDATA", &["AppData", "Roaming"]).join(name),
+                data: local.clone(),
+                cache: local.join("cache"),
+                runtime: local.join("cache"),
             }
         } else {
             Self {
-                settings: under("XDG_CONFIG_HOME", &[".config"]).join("barrette"),
-                data: under("XDG_DATA_HOME", &[".local", "share"]).join("barrette"),
-                cache: under("XDG_CACHE_HOME", &[".cache"]).join("barrette"),
-                runtime: under("XDG_RUNTIME_DIR", &[".cache", "barrette"]),
+                settings: under("XDG_CONFIG_HOME", &[".config"]).join(small),
+                data: under("XDG_DATA_HOME", &[".local", "share"]).join(small),
+                cache: under("XDG_CACHE_HOME", &[".cache"]).join(small),
+                runtime: under("XDG_RUNTIME_DIR", &[".cache", small]),
             }
         }
     }
@@ -120,10 +138,11 @@ mod tests {
 
     #[test]
     fn folders_are_named_after_the_program() {
-        let folders = Folders::find();
-        for folder in [&folders.settings, &folders.data, &folders.cache] {
-            let name = folder.to_string_lossy().to_lowercase();
-            assert!(name.contains("barrette"), "{name}");
+        for (folders, wanted) in [(Folders::find(), "barrette"), (Folders::former(), "oriel")] {
+            for folder in [&folders.settings, &folders.data, &folders.cache] {
+                let name = folder.to_string_lossy().to_lowercase();
+                assert!(name.contains(wanted), "{name}");
+            }
         }
     }
 

@@ -503,6 +503,18 @@ impl Settings {
         parse(text).is_ok_and(|file| has_all(&file))
     }
 
+    /// Whether this can be a settings file of this program, and not one of another that has
+    /// the same name.
+    pub fn are_own(text: &str) -> bool {
+        let known = |name: &str| {
+            let mut sections = entries().filter_map(|entry| entry.key.split_once('.'));
+            name == "version" || sections.any(|(section, _)| section == name)
+        };
+        let file = parse(text).ok();
+        let file = file.as_ref().and_then(Value::as_object);
+        file.is_some_and(|file| file.keys().all(|name| known(name)))
+    }
+
     /// Writes a settings file, with what somebody changed and the version that wrote it.
     /// Everything else gets the defaults of the version that reads it.
     pub fn to_json(&self) -> String {
@@ -1461,6 +1473,23 @@ pub fn reference() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_settings_file_of_another_program_is_told_apart() {
+        let mut settings = Settings::default();
+        assert!(Settings::are_own(&settings.to_json()));
+        assert!(settings.set("panel.width", &json!(612)));
+        assert!(Settings::are_own(&settings.to_json()));
+        assert!(Settings::are_own("{}"), "nobody has changed anything");
+        for other in [
+            r#"{"version": "2.0", "windowBounds": {"x": 1}}"#,
+            r#"["panel"]"#,
+            "{\"panel\"",
+            "",
+        ] {
+            assert!(!Settings::are_own(other), "{other}");
+        }
+    }
 
     #[test]
     fn options_line_up_with_their_names() {

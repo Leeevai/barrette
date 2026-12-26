@@ -9,6 +9,7 @@ mod command;
 mod disk;
 mod feeds;
 mod files;
+mod former;
 mod notes;
 mod peeks;
 mod translator;
@@ -73,6 +74,9 @@ fn run(words: &[String]) -> Result<String, String> {
     }
     match command {
         Command::Start { trace } => start(folders, trace),
+        _ if former::has_left(&Folders::former(), &folders) => {
+            Err("start `barrette` once, so that it takes over the settings of Oriel".into())
+        }
         command => command.alone(&folders),
     }
 }
@@ -107,7 +111,12 @@ fn start(folders: Folders, trace: bool) -> Result<String, String> {
             None
         }
     };
+    barrette_platform::former::end();
+    let took_over = former::take_over(&Folders::former(), &folders);
+    if took_over {
+        barrette_platform::former::leave_login();
+    }
     let mut app = app::App::new(folders);
-    (app.trace, app.line) = (trace, line);
+    (app.trace, app.line, app.took_over) = (trace, line, took_over);
     barrette_platform::run(app).map(|()| String::new())
 }

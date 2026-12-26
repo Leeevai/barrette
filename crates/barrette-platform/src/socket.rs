@@ -1,6 +1,7 @@
 //! How one Barrette reaches the other that runs already on macOS and Linux: through a
 //! socket in a folder that only the same person can open.
 
+use crate::paths::NAME;
 use std::{
     fs::{self, DirBuilder, Permissions},
     io::{self, ErrorKind},
@@ -16,8 +17,8 @@ use std::{
 const PATIENCE: Duration = Duration::from_secs(3);
 
 /// Reaches the Barrette that runs. If there is none, that fails.
-pub(crate) fn connect(folder: &Path) -> io::Result<UnixStream> {
-    patient(UnixStream::connect(path(folder))?)
+pub(crate) fn connect(name: &str, folder: &Path) -> io::Result<UnixStream> {
+    patient(UnixStream::connect(path(name, folder))?)
 }
 
 /// Waits for those who connect.
@@ -28,7 +29,7 @@ pub(crate) struct Listener {
 impl Listener {
     /// Makes the socket. This fails if somebody answers there already.
     pub fn new(folder: &Path) -> io::Result<Self> {
-        if connect(folder).is_ok() {
+        if connect(NAME, folder).is_ok() {
             return Err(ErrorKind::AddrInUse.into());
         }
         // One that nobody answers was left behind by a program that was killed.
@@ -37,7 +38,7 @@ impl Listener {
             .recursive(true)
             .mode(0o700)
             .create(folder)?;
-        let path = path(folder);
+        let path = path(NAME, folder);
         let socket = UnixListener::bind(&path)?;
         fs::set_permissions(&path, Permissions::from_mode(0o600))?;
         Ok(Self { socket })
@@ -52,7 +53,7 @@ impl Listener {
 
 /// Takes the socket away, so that nobody tries to connect to it.
 pub(crate) fn close(folder: &Path) {
-    fs::remove_file(path(folder)).ok();
+    fs::remove_file(path(NAME, folder)).ok();
 }
 
 fn patient(stream: UnixStream) -> io::Result<UnixStream> {
@@ -61,8 +62,8 @@ fn patient(stream: UnixStream) -> io::Result<UnixStream> {
     Ok(stream)
 }
 
-fn path(folder: &Path) -> PathBuf {
-    folder.join("barrette.sock")
+fn path(name: &str, folder: &Path) -> PathBuf {
+    folder.join(format!("{}.sock", name.to_lowercase()))
 }
 
 #[cfg(test)]
@@ -73,23 +74,29 @@ mod tests {
     fn only_one_listens() {
         // The whole path of a socket has to fit into about a hundred letters.
         let folder = PathBuf::from(format!("/tmp/barrette-socket-{}", std::process::id()));
-        assert!(connect(&folder).is_err());
+        assert!(connect(NAME, &folder).is_err());
         let first = Listener::new(&folder).unwrap();
-        let mode = fs::metadata(path(&folder)).unwrap().permissions().mode();
+        let mode = fs::metadata(path(NAME, &folder))
+            .unwrap()
+            .permissions()
+            .mode();
         assert_eq!(mode & 0o777, 0o600);
         let second = Listener::new(&folder).err().map(|error| error.kind());
         assert_eq!(second, Some(ErrorKind::AddrInUse));
         drop(first);
-        assert!(path(&folder).exists(), "it stays when a program is killed");
+        assert!(
+            path(NAME, &folder).exists(),
+            "it stays when a program is killed"
+        );
         // A program that another test starts has it open too, until it really runs.
         let mut tries = 0..500;
-        while connect(&folder).is_ok() && tries.next().is_some() {
+        while connect(NAME, &folder).is_ok() && tries.next().is_some() {
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(connect(&folder).is_err());
+        assert!(connect(NAME, &folder).is_err());
         assert!(Listener::new(&folder).is_ok());
         close(&folder);
-        assert!(!path(&folder).exists());
+        assert!(!path(NAME, &folder).exists());
         fs::remove_dir(&folder).unwrap();
     }
 }

@@ -12,7 +12,7 @@ mod formats;
 mod icons;
 mod keyboard;
 mod locale;
-mod login;
+pub(crate) mod login;
 mod mail;
 mod memory;
 mod pictures;

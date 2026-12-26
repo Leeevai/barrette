@@ -3,20 +3,23 @@
 use super::ID;
 use std::{env, fs, io, path::PathBuf};
 
-fn file() -> Option<PathBuf> {
+/// What the program had as its [`ID`] until version 0.3.1.
+const FORMER_ID: &str = "io.github.leeevai.Oriel";
+
+fn file(id: &str) -> Option<PathBuf> {
     let settings = env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     let settings = settings.or_else(|| Some(env::home_dir()?.join(".config")))?;
-    Some(settings.join(format!("autostart/{ID}.desktop")))
+    Some(settings.join(format!("autostart/{id}.desktop")))
 }
 
 /// Whether the program starts with the session.
 pub(crate) fn is_on() -> bool {
-    file().is_some_and(|file| file.is_file())
+    file(ID).is_some_and(|file| file.is_file())
 }
 
 /// Puts the file there, or takes it away.
 pub(crate) fn set(on: bool) -> Result<(), String> {
-    let file = file().ok_or("there is no home folder")?;
+    let file = file(ID).ok_or("there is no home folder")?;
     let done = if on {
         let program = crate::program().map_err(|error| error.to_string())?;
         write(&file, &program.to_string_lossy())
@@ -27,6 +30,13 @@ pub(crate) fn set(on: bool) -> Result<(), String> {
         })
     };
     done.map_err(|error| error.to_string())
+}
+
+/// Takes away the file that starts the program by its former name.
+pub(crate) fn leave_former() {
+    if let Some(file) = file(FORMER_ID) {
+        fs::remove_file(file).ok();
+    }
 }
 
 fn write(file: &PathBuf, program: &str) -> io::Result<()> {
