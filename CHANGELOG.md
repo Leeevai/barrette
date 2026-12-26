@@ -130,6 +130,8 @@ Versioning](https://semver.org/).
   first hours there could be missing.
 - When the connection breaks while the command that installs Barrette is loaded, nothing is
   done. Before, the half that had arrived could end Barrette without starting a new one.
+- On Linux, the command that installs Barrette ends the one that runs and starts the new
+  one, as it does on a Mac. Before, the old one went on until you quit it.
 
 ## [0.4.0] - 2026-12-26
 
