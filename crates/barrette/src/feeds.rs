@@ -260,16 +260,16 @@ fn read_file(path: &Path, days: &Range<Date>) -> Result<Vec<Event>, String> {
     Ok(calendar::read(&text, days, &offset_at))
 }
 
-/// Has something fetched into a file.
+/// Fetches something into a file.
 fn fetch(address: &str, to: &Path) -> Result<(), String> {
-    let mut options = web::option("url", address) + &web::option("output", &to.to_string_lossy());
+    let mut options = web::option("url", address);
     options += "fail\nlocation\nproto-redir = \"=https\"\n";
-    options += &format!("max-filesize = {LARGEST}\n");
     // The one that comes with Windows cannot unpack anything.
     if !cfg!(windows) {
         options += "compressed\n";
     }
-    web::curl(&options).map(drop)
+    let answer = web::curl(&options, LARGEST)?;
+    fs::write(to, answer).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

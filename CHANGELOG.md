@@ -118,6 +118,9 @@ Versioning](https://semver.org/).
   and it has its shadow when one starts after Barrette.
 - The panel closes again when the program that drags files over it crashes. Before, it could
   stay open until you closed it yourself, on X11 above all.
+- A server that sends far too much for a translation, a calendar link or an artwork is cut
+  off at a limit. With `wget` and older versions of `curl`, that could fill the memory
+  before.
 
 ## [0.4.0] - 2026-12-26
 

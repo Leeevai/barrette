@@ -5,7 +5,7 @@
 //! another way.
 
 use std::{
-    io::{self, Write as _},
+    io::{self, Read as _, Write as _},
     process::{Command, Stdio},
 };
 
@@ -14,8 +14,8 @@ const ALWAYS: &str = "silent\nshow-error\ngloboff\nconnect-timeout = 15\nmax-tim
                       proto = \"=http,https\"\n";
 
 /// Runs `curl` with the options that a configuration file can have. Returns what it
-/// says, or for people why it did not work.
-pub fn curl(options: &str) -> Result<Vec<u8>, String> {
+/// says, which may have `most` bytes, or for people why it did not work.
+pub fn curl(options: &str, most: u64) -> Result<Vec<u8>, String> {
     let mut curl = Command::new("curl");
     curl.args(["--disable", "--config", "-"])
         .stdin(Stdio::piped())
@@ -33,13 +33,24 @@ pub fn curl(options: &str) -> Result<Vec<u8>, String> {
         _ => error.to_string(),
     })?;
     if let Some(mut input) = child.stdin.take() {
-        let written = input.write_all(format!("{ALWAYS}{options}").as_bytes());
+        let options = format!("{ALWAYS}max-filesize = {most}\n{options}");
+        let written = input.write_all(options.as_bytes());
         written.map_err(|error| error.to_string())?;
+    }
+    // Older versions only know that it is too much if the server says so before.
+    let mut answer = Vec::new();
+    let output = child.stdout.take();
+    let read = output.map(|output| output.take(most + 1).read_to_end(&mut answer));
+    if answer.len() as u64 > most {
+        child.kill().ok();
+        child.wait().ok();
+        return Err("The answer is too long".into());
     }
     let done = child.wait_with_output();
     let done = done.map_err(|error| error.to_string())?;
+    read.transpose().map_err(|error| error.to_string())?;
     if done.status.success() {
-        return Ok(done.stdout);
+        return Ok(answer);
     }
     Err(reason(&String::from_utf8_lossy(&done.stderr)))
 }
@@ -66,6 +77,10 @@ fn reason(said: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{
+        net::TcpListener,
+        time::{Duration, Instant},
+    };
 
     #[test]
     fn nothing_in_a_value_is_an_option() {
@@ -73,6 +88,27 @@ mod tests {
         assert_eq!(value, "url = \"https://a.org/x\\\"\\\\\"\n");
         let value = option("data-raw", "a\"\noutput = \"/etc/x");
         assert_eq!(value.lines().count(), 1, "{value}");
+    }
+
+    /// A server that says something without end, and nothing about how long it is.
+    fn endless() -> String {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/", server.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            let head = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n";
+            stream.write_all(head.as_bytes()).unwrap();
+            while stream.write_all(&[b'a'; 4096]).is_ok() {}
+        });
+        address
+    }
+
+    #[test]
+    fn an_answer_without_end_is_not_read_to_the_end() {
+        let start = Instant::now();
+        assert!(curl(&option("url", &endless()), 100_000).is_err());
+        // By itself, it would end after a minute.
+        assert!(start.elapsed() < Duration::from_secs(30));
     }
 
     #[test]

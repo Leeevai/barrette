@@ -14,6 +14,8 @@ const NEWEST: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest");
 const GOOD: u64 = 24 * 60 * 60 * 1000;
 /// How soon to try again when nobody could be reached, in milliseconds.
 const RETRY: u64 = 60 * 60 * 1000;
+/// An answer that is longer than this is none, in bytes.
+const LARGEST: u64 = 1_000_000;
 /// A computer that has just started has enough to do, for so many milliseconds. Whoever
 /// tries the switch may switch it off again at once.
 const SETTLE: u64 = 60_000;
@@ -149,7 +151,7 @@ pub fn command() -> Option<&'static str> {
 fn newest() -> Result<String, Lost> {
     let options = web::option("url", NEWEST)
         + "head\nlocation\nproto-redir = \"=https\"\nmax-redirs = 5\nuser-agent = \"Barrette\"\n";
-    let said = web::curl(&options).map_err(Lost::Unreached)?;
+    let said = web::curl(&options, LARGEST).map_err(Lost::Unreached)?;
     read(&String::from_utf8_lossy(&said))
 }
 

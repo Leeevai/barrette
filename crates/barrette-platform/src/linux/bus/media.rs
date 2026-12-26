@@ -9,8 +9,9 @@ use std::{
     borrow::Cow,
     collections::HashMap,
     fs,
+    io::Read,
     num::NonZeroUsize,
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -537,7 +538,7 @@ fn read_picture(link: &str, trace: bool) -> Option<Vec<u8>> {
         download(&current(link))
     } else {
         let path = formats::path(link).unwrap_or_else(|| link.to_owned());
-        let small = fs::metadata(&path).is_ok_and(|about| about.len() <= MOST);
+        let small = fs::metadata(&path).is_ok_and(|file| file.is_file() && file.len() <= MOST);
         small.then(|| fs::read(&path).ok())?
     };
     if trace {
@@ -584,16 +585,29 @@ fn download(link: &str) -> Option<Vec<u8>> {
         "--",
         link,
     ];
-    let run = |program: &str, options: &[&str]| {
-        let output = Command::new(program)
+    let start = |program: &str, options: &[&str]| {
+        Command::new(program)
             .args(options)
             .stdin(Stdio::null())
+            .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .output();
-        output.ok()
+            .spawn()
     };
-    let output = run("curl", &curl).or_else(|| run("wget", &wget))?;
-    output.status.success().then_some(output.stdout)
+    let program = start("curl", &curl).or_else(|_| start("wget", &wget));
+    said(program.ok()?, MOST)
+}
+
+/// What a program says until it ends well. If it says more than that, it is stopped.
+fn said(mut program: Child, most: u64) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let output = program.stdout.take()?;
+    let read = output.take(most + 1).read_to_end(&mut bytes);
+    let is_good = read.is_ok() && bytes.len() as u64 <= most;
+    if !is_good {
+        program.kill().ok();
+    }
+    let ended = program.wait().ok()?;
+    (is_good && ended.success()).then_some(bytes)
 }
 
 /// The bytes that are written down with 64 different letters.
@@ -792,6 +806,19 @@ mod tests {
         });
         assert!(cover.is_some());
         fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_program_that_says_too_much_is_stopped() {
+        let run = |text: &str| {
+            let mut shell = Command::new("sh");
+            let shell = shell.args(["-c", text]).stdout(Stdio::piped());
+            said(shell.spawn().unwrap(), 10)
+        };
+        assert_eq!(run("printf 0123456789"), Some(b"0123456789".to_vec()));
+        assert_eq!(run("printf 01234567890"), None);
+        assert_eq!(run("while :; do echo endless; done"), None);
+        assert_eq!(run("echo half; exit 1"), None);
     }
 
     #[test]

@@ -7,10 +7,10 @@ use crate::web;
 use barrette_core::translate::{self, Answer, Problem, Question};
 use barrette_platform::{Message, Proxy};
 use std::{
-    io::{self, BufRead as _, BufReader, Write as _},
+    io::{self, BufRead, BufReader, Read as _, Write as _},
     path::PathBuf,
     process::{Child, ChildStdin, Command, Stdio},
-    sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
+    sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel, sync_channel},
     time::Duration,
 };
 
@@ -20,8 +20,8 @@ const PROGRAM: &str = "barrette-translate";
 const IDLE: Duration = Duration::from_secs(30);
 /// How long to wait for an answer from it. The first one takes longest.
 const PATIENCE: Duration = Duration::from_secs(45);
-/// The longest answer of a server, in bytes.
-const LONGEST: u32 = 5_000_000;
+/// The longest answer, in bytes.
+const LONGEST: u64 = 5_000_000;
 
 /// Who translates.
 #[derive(Clone, Debug, PartialEq)]
@@ -158,8 +158,7 @@ fn find_languages(helper: &mut Option<Helper>, means: &Means) -> Vec<&'static st
         }
         Means::Server { address, .. } => {
             let url = web::option("url", &format!("{}/languages", base(address)));
-            let limit = format!("max-filesize = {LONGEST}\n");
-            let reply = web::curl(&(url + &limit)).ok();
+            let reply = web::curl(&url, LONGEST).ok();
             reply.map(|reply| String::from_utf8_lossy(&reply).into_owned())
         }
         Means::Nobody => None,
@@ -185,9 +184,11 @@ impl Helper {
         let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
             return Err(io::ErrorKind::BrokenPipe.into());
         };
-        let (send, lines) = channel();
+        // Nobody waits for more than one line at a time.
+        let (send, lines) = sync_channel(1);
         std::thread::spawn(move || {
-            for line in BufReader::new(output).lines().map_while(Result::ok) {
+            let mut output = BufReader::new(output);
+            while let Some(line) = read_line(&mut output, LONGEST) {
                 if send.send(line).is_err() {
                     break;
                 }
@@ -211,6 +212,14 @@ impl Helper {
         self.input.flush().ok()?;
         self.lines.recv_timeout(PATIENCE).ok()
     }
+}
+
+/// The next line, if there is one that is not longer than that.
+fn read_line(output: &mut impl BufRead, longest: u64) -> Option<String> {
+    let mut line = String::new();
+    let read = output.take(longest + 1).read_line(&mut line).ok()?;
+    let is_good = read > 0 && read as u64 <= longest;
+    is_good.then(|| line.trim_end().to_owned())
 }
 
 impl Drop for Helper {
@@ -250,9 +259,8 @@ fn ask_server(address: &str, key: &str, question: &Question) -> Answer {
         let body = translate::write_request(question, to, key);
         let options = web::option("url", &address)
             + &web::option("header", "Content-Type: application/json")
-            + &web::option("data-raw", &body)
-            + &format!("max-filesize = {LONGEST}\n");
-        let reply = web::curl(&options).map_err(Problem::Other)?;
+            + &web::option("data-raw", &body);
+        let reply = web::curl(&options, LONGEST).map_err(Problem::Other)?;
         translate::read_reply(&String::from_utf8_lossy(&reply), question, to)
     };
     // Text that is in the wanted language already goes into the second one.
@@ -269,7 +277,7 @@ fn ask_server(address: &str, key: &str, question: &Question) -> Answer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{io::Read as _, net::TcpListener, thread::JoinHandle};
+    use std::{net::TcpListener, thread::JoinHandle};
 
     fn question(text: &str) -> Question {
         Question {
@@ -397,6 +405,17 @@ mod tests {
         let good = r#"read -r line; echo '{"problem":"unknown"}'; read -r line"#;
         let answer = ask_helper(&mut helper, script(good), &question("123"));
         assert_eq!(answer, Err(Problem::Unknown));
+    }
+
+    #[test]
+    fn a_line_without_end_is_not_read_to_the_end() {
+        let mut output = &b"one\r\ntwo\nthree is too long\nfour"[..];
+        let mut next = || read_line(&mut output, 6);
+        assert_eq!(next().as_deref(), Some("one"));
+        assert_eq!(next().as_deref(), Some("two"));
+        assert_eq!(next(), None);
+        assert_eq!(read_line(&mut BufReader::new(io::repeat(b'a')), 100), None);
+        assert_eq!(read_line(&mut &b""[..], 100), None);
     }
 
     #[test]
