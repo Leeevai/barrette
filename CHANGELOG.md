@@ -126,6 +126,8 @@ Versioning](https://semver.org/).
 - Commands such as `barrette next` get through although another program is connected to
   Barrette and says nothing. On Windows, that blocked all of them until Barrette was started
   again.
+- Reminders of events come right after a journey to the west as well. Before, those of the
+  first hours there could be missing.
 
 ## [0.4.0] - 2026-12-26
 

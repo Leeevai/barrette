@@ -748,9 +748,9 @@ impl App {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_millis() as u64);
         let preferences = host.preferences();
-        let before = self.state.unix;
+        let (last, showed) = (self.state.unix, self.state.time);
         self.state.set_time(unix, preferences.offset);
-        self.check_clock(before, host.now());
+        self.check_clock(last, host.now());
         let habits = |state: &State| (state.twelve_hours, state.system_region, state.first_day);
         let before = habits(&self.state);
         self.state.twelve_hours = preferences.twelve_hours;
@@ -765,6 +765,10 @@ impl App {
             // Everything happens at another time on the clocks of another country.
             self.watching.calendar = None;
             self.feeds.read_again(self.state.unix);
+            // So does what was said. If only the clocks here were changed, this is nothing.
+            let ago = SignedDuration::from_millis(last as i64 - unix as i64);
+            let further = self.state.time_after(ago).duration_since(showed);
+            self.reminded = self.reminded.map(|start| start.saturating_add(further));
         }
         self.state.wishes = Wishes {
             stillness: preferences.reduce_motion,
@@ -3341,6 +3345,36 @@ mod tests {
         app.state.set_time(1_806_195_300_000, 3600);
         assert_eq!(app.state.time, date(2027, 3, 28).at(1, 55, 0, 0));
         assert_eq!(app.reminder(), Some(SignedDuration::ZERO));
+        fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn what_was_said_is_known_in_another_country() {
+        const HOUR: i32 = 3600;
+        let (mut app, mut host, folder) = start("journey");
+        app.state.offset_at = |_| 0;
+        host.preferences.offset = 0;
+        app.wake(&mut host);
+        let said = app.state.time + SignedDuration::from_mins(3);
+        app.reminded = Some(said);
+        // What begins in the next hours there is news.
+        app.state.offset_at = |_| -HOUR;
+        host.preferences.offset = -HOUR;
+        app.wake(&mut host);
+        let there = said - SignedDuration::from_hours(1);
+        assert_eq!(app.reminded, Some(there));
+        // Clocks are changed in the same country: that hour comes twice, but its events do not.
+        app.state.offset_at = |utc| {
+            if utc < date(2020, 1, 1).at(0, 0, 0, 0) {
+                -HOUR
+            } else {
+                -2 * HOUR
+            }
+        };
+        app.state.set_time(1_000_000_000_000, -HOUR);
+        host.preferences.offset = -2 * HOUR;
+        app.wake(&mut host);
+        assert_eq!(app.reminded, Some(there));
         fs::remove_dir_all(folder).ok();
     }
 
