@@ -77,6 +77,8 @@ Versioning](https://semver.org/).
   end waits for it, and so does a command that changes a setting.
 - Commands reach Barrette again after a tool that cleans up has removed its socket, once the
   panel was open.
+- Copies from *Ignored apps* are ignored on a Mac, too, when you switch to another
+  application right after you have copied. Before, they could count as copies from that one.
 
 ## [0.4.0] - 2026-12-26
 

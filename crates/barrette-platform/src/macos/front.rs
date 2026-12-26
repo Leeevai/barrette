@@ -67,6 +67,9 @@ pub(super) fn changed(notification: &NSNotification) {
             host.front.asked = true;
             return;
         }
+        if let Some(clipboard) = &host.clipboard {
+            clipboard.switched(app.localizedName().map(|name| name.to_string()));
+        }
         host.front.before = Some(app);
         if std::mem::take(&mut host.front.asked) {
             // The panel may only be about to open.

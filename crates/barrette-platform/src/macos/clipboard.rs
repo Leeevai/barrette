@@ -14,7 +14,10 @@ use objc2_app_kit::{
     NSPasteboardTypeTIFF, NSPasteboardURLReadingFileURLsOnlyKey, NSPasteboardWriting, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSNumber, NSString, NSTimer, NSURL};
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 /// How often the pasteboard is asked whether it changed, in seconds.
 const EVERY: f64 = 0.75;
@@ -85,6 +88,11 @@ impl Watcher {
         self.board.look();
     }
 
+    /// Takes note that another application is in front now.
+    pub fn switched(&self, to: Option<String>) {
+        self.board.switched(to);
+    }
+
     /// Takes note that Barrette itself changed the pasteboard, so that is not read back.
     pub fn skip(&self) {
         self.board.seen.set(self.board.pasteboard.changeCount());
@@ -102,6 +110,10 @@ struct Board {
     pasteboard: Retained<NSPasteboard>,
     /// The count it had when the program last heard of it.
     seen: Cell<isize>,
+    /// The application in front, as far as somebody has told.
+    front: RefCell<Option<String>>,
+    /// The last count that was new, and the application it came from.
+    source: RefCell<(isize, Option<String>)>,
     /// How often it was read in vain, and the count it had then.
     tried: Cell<(isize, u8)>,
     /// Whether it is being read. Should macOS ask somebody whether that is fine, the
@@ -118,6 +130,8 @@ impl Board {
         Self {
             pasteboard,
             seen: Cell::new(count),
+            front: RefCell::new(in_front()),
+            source: RefCell::new((count, None)),
             tried: Cell::new((count, 0)),
             reading: Cell::new(false),
             queue: DispatchQueue::new("barrette.clipboard", None),
@@ -131,10 +145,26 @@ impl Board {
 
     /// Has the pasteboard read in a moment, if it changed.
     fn look(self: &Rc<Self>) {
-        if !self.reading.get() && self.has_news() {
-            let (board, count) = (self.clone(), self.pasteboard.changeCount());
-            after(SETTLES, false, move || board.read(count));
+        self.look_from(in_front);
+    }
+
+    /// Whatever was copied until now came from the application that was in front before,
+    /// which may be one to ignore.
+    fn switched(self: &Rc<Self>, to: Option<String>) {
+        let before = self.front.replace(to);
+        self.look_from(|| before);
+    }
+
+    fn look_from(self: &Rc<Self>, app: impl FnOnce() -> Option<String>) {
+        if self.reading.get() || !self.has_news() {
+            return;
         }
+        let (board, count) = (self.clone(), self.pasteboard.changeCount());
+        // It is read later, when somebody else may be in front.
+        if self.source.borrow().0 != count {
+            self.source.replace((count, app()));
+        }
+        after(SETTLES, false, move || board.read(count));
     }
 
     /// Tells the program what is there, if it is still what came with this count.
@@ -162,7 +192,9 @@ impl Board {
         let Look::Found(found, concealed) = found else {
             return;
         };
-        let (app, proxy) = (in_front(), self.proxy.clone());
+        let app = Some(self.source.borrow().clone()).filter(|(of, _)| *of == count);
+        let app = app.map_or_else(in_front, |(_, app)| app);
+        let proxy = self.proxy.clone();
         self.queue.exec_async(move || {
             if let Some(clip) = found.clip() {
                 proxy.send(Message::Clipboard {
@@ -404,6 +436,35 @@ mod tests {
             copy(ns_string!("too early"));
             board.read(empty);
             assert!(board.has_news() && hears_nothing(), "it was read too early");
+        });
+    }
+
+    #[test]
+    fn a_copy_comes_from_the_application_that_was_in_front() {
+        with_pasteboard(|own| {
+            let (sender, receiver) = channel();
+            let proxy = Proxy::new(move |message| sender.send(message).unwrap());
+            let board = Rc::new(Board::new(own.clone(), proxy));
+            let copy = |text| {
+                let count = own.clearContents();
+                own.setString_forType(text, unsafe { NSPasteboardTypeString });
+                count
+            };
+            let source = || match receiver.recv_timeout(SOON) {
+                Ok(Message::Clipboard { app, .. }) => app,
+                _ => panic!("the program has to know"),
+            };
+            board.switched(Some("Keys".into()));
+            let first = copy(ns_string!("password"));
+            // Somebody goes on at once, before anybody has looked, and then once more.
+            board.switched(Some("Mail".into()));
+            board.switched(Some("Notes".into()));
+            board.read(first);
+            assert_eq!(source().as_deref(), Some("Keys"));
+            let second = copy(ns_string!("text"));
+            board.switched(Some("Mail".into()));
+            board.read(second);
+            assert_eq!(source().as_deref(), Some("Notes"));
         });
     }
 
