@@ -106,6 +106,11 @@ impl Folders {
         }
     }
 
+    /// The folder with the clipboard history.
+    pub fn clips(&self) -> PathBuf {
+        self.data.join("clipboard")
+    }
+
     /// The folder with the notes: the one that was chosen, or one of its own.
     pub fn notes(&self, chosen: &str) -> PathBuf {
         match chosen.trim() {

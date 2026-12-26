@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     kind::{Group, Kind},
+    later,
     paths::file_name,
 };
 
@@ -189,7 +190,9 @@ pub const PREVIEW_CHARS: usize = 160;
 
 /// Newest-first clipboard history with optional size cap.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ClipboardHistory {
+    #[serde(deserialize_with = "later::items")]
     entries: VecDeque<ClipEntry>,
     next_id: u64,
     /// Maximum number of unpinned entries kept; `0` means unlimited.

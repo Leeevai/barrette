@@ -190,6 +190,8 @@ version writes is a promise to all the others:
   chooses another one. `later.rs` does that.
 - What cannot be read, or makes no sense, is never written over. It goes to a file next to it
   that ends in `.broken` once there is something to write.
+- The files in `clipboard` go once no history names them, so an entry has to name its files
+  somewhere in it. As long as there is a history that makes no sense, all of them stay.
 - A name in a file means the same for ever, and so does each of its values. What is to mean
   something else gets a new name.
 

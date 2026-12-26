@@ -154,7 +154,8 @@ opens this page from anywhere, on other systems <kbd>Win</kbd><kbd>Alt</kbd><kbd
   colours, and files with their sizes. The arrow keys go on to the next entry, and
   <kbd>Space</kbd> or <kbd>Esc</kbd> closes it. *Preview* after a right-click does the same.
 - Rest the pointer on an entry to see more of one that does not fit into its row.
-- Pin what you need often. Pinned things stay when you clear the history.
+- Pin what you need often. Pinned things stay when you clear the history. What a later
+  version of Barrette has kept, and this one cannot show, goes with the rest.
 - *Undo* brings back what you deleted, for eight seconds. After that, or when Barrette
   quits, it is gone from the disk too.
 - *Keep history* in the settings says for how long: until Barrette quits, until the computer
@@ -400,7 +401,8 @@ cache` print these places.
 | Linux | `~/.config/barrette/settings.json` | `~/.local/share/barrette` |
 | Windows | `%APPDATA%\Barrette\settings.json` | `%LOCALAPPDATA%\Barrette` |
 
-- To move to another computer, copy these folders while Barrette is not running.
+- To move to another computer, copy these folders while Barrette is not running. The clipboard
+  history comes along if it is kept *Until deleted*.
 - The settings file has only what you changed. If it has a mistake in it, Barrette starts with
   the defaults. You can repair it until you change a setting. Then it goes to a file next to
   it, `settings.json.broken`. All the other files are treated in the same way.

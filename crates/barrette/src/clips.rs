@@ -4,10 +4,18 @@
 //! boot of the computer, or one for ever. Pictures go next to it, named by
 //! what they contain, so the same picture is only kept once. So does the
 //! formatting of text, named by the text.
+//!
+//! The history says where each of these files is, but only their names count, since the
+//! folder may have come from another computer.
 
-use crate::{disk::Disk, files};
+use crate::{
+    disk::Disk,
+    files::{self, Document},
+};
 use barrette_core::{
     clipboard::{ClipContent, ClipEntry, ClipboardHistory},
+    later::{self, Rest},
+    paths::file_name,
     settings::Keep,
 };
 use barrette_draw::Picture;
@@ -24,13 +32,34 @@ const THUMB_SIDE: usize = 100;
 const SHOWN_SIDE: usize = 96;
 /// What every whole PNG ends with.
 const PNG_END: &[u8] = b"IEND\xAE\x42\x60\x82";
+/// The history that is kept for ever.
+const FOREVER: &str = "forever.json";
+/// What a history begins with that is kept for one start of the computer.
+const BOOT: &str = "boot-";
+/// What the names of files end with that go once no history has them. Others may be from a
+/// later version.
+const PARTS: [&str; 2] = [".png", ".styles"];
+
+/// Whether there is a history in the folder that is kept for ever.
+pub fn is_kept_forever(folder: &Path) -> bool {
+    folder.join(FOREVER).exists()
+}
 
 /// Where the history and its pictures are kept. Whatever is done with the files there
 /// happens one after the other, and nobody waits for it.
 pub struct Store {
     folder: PathBuf,
     /// The file of the history, or none when it is not kept past this run.
-    file: Option<PathBuf>,
+    file: Option<Document>,
+    /// The names of the files it may be in instead, because it was kept in another way or by
+    /// an earlier version.
+    others: Vec<String>,
+    /// The names of histories of which even what makes no sense stays.
+    spared: Vec<String>,
+    /// What this version does not know in the history.
+    rest: Rest,
+    /// Whether there is a history that nobody could read.
+    unread: bool,
     disk: Disk,
 }
 
@@ -40,37 +69,59 @@ impl Store {
         Self {
             folder: PathBuf::new(),
             file: None,
+            others: Vec::new(),
+            spared: Vec::new(),
+            rest: Rest::default(),
+            unread: false,
             disk: Disk::default(),
         }
     }
 
     /// A store in `folder`, kept as `keep` says. `boots` are the names of this start of the
-    /// computer. What an earlier version kept under another one gets the first.
+    /// computer. What an earlier version kept under another one goes on under the first.
     pub fn open(folder: &Path, keep: Keep, boots: &[String]) -> Self {
-        let file = match keep {
-            Keep::Session => None,
-            Keep::Boot => {
-                let named = |boot: &str| folder.join(format!("boot-{}.json", safe(boot)));
-                let file = named(boots.first().map_or("unknown", String::as_str));
-                let mut others = boots.iter().skip(1).map(|boot| named(boot));
-                if let Some(other) = others.find(|other| other.exists() && !file.exists()) {
-                    fs::rename(other, &file).ok();
-                }
-                Some(file)
+        let named = |boot: &str| format!("{BOOT}{}.json", safe(boot));
+        let mut boots: Vec<String> = boots.iter().map(|boot| named(boot)).collect();
+        if boots.is_empty() {
+            boots.push(named("unknown"));
+        }
+        let forever = || String::from(FOREVER);
+        let (names, spared) = match keep {
+            Keep::Session => (Vec::new(), Vec::new()),
+            Keep::Boot => ([boots.clone(), vec![forever()]].concat(), boots),
+            Keep::Forever => {
+                boots.insert(0, forever());
+                (boots.clone(), boots)
             }
-            Keep::Forever => Some(folder.join("forever.json")),
         };
+        let mut names = names.into_iter();
         Self {
             folder: folder.to_path_buf(),
-            file,
-            disk: Disk::default(),
+            file: names.next().map(|name| Document::new(folder.join(name))),
+            others: names.collect(),
+            spared,
+            ..Self::nowhere()
         }
     }
 
     /// Has this one begin where another ends, as they have the same folder.
     pub fn after(self, other: &Self) -> Self {
-        let disk = other.disk.clone();
-        Self { disk, ..self }
+        if let Some(file) = other.file.clone() {
+            // What was still to be written there goes into the file of this one.
+            let path = file.path().to_owned();
+            other.disk.change_first(&path, move || file.put_aside());
+        }
+        let rest = if self.file.is_some() {
+            other.rest.clone()
+        } else {
+            // Nobody sees again what is not known here.
+            Rest::default()
+        };
+        Self {
+            rest,
+            disk: other.disk.clone(),
+            ..self
+        }
     }
 
     /// Keeps the disk busy until somebody sends a word.
@@ -85,15 +136,36 @@ impl Store {
     }
 
     /// Reads the history, or starts with none.
-    pub fn load(&self) -> ClipboardHistory {
-        let text = self
-            .file
-            .as_ref()
-            .and_then(|file| fs::read_to_string(file).ok());
-        let mut history: ClipboardHistory = text
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_else(|| ClipboardHistory::new(0));
+    pub fn load(&mut self) -> ClipboardHistory {
+        let Some(file) = &self.file else {
+            return ClipboardHistory::new(0);
+        };
+        let mut read: Option<(ClipboardHistory, Rest)> = file.load(later::read);
+        self.unread = file.is_unread();
+        let is_new = read.is_none() && !self.unread;
+        if is_new {
+            let others = self.others.iter();
+            for other in others.map(|name| Document::new(self.folder.join(name))) {
+                read = other.load(later::read);
+                if other.is_unread() {
+                    // Nothing is ever written there, and it goes once this one is.
+                    self.unread = true;
+                    let path = other.path().to_owned();
+                    self.disk.change_first(&path, move || other.put_aside());
+                }
+                if read.is_some() {
+                    break;
+                }
+            }
+        }
+        let Some((mut history, rest)) = read else {
+            return ClipboardHistory::new(0);
+        };
+        self.rest = rest;
         history.rehash(&self.folder);
+        if is_new {
+            self.save(&history);
+        }
         history
     }
 
@@ -103,38 +175,48 @@ impl Store {
         let Some(file) = &self.file else {
             return;
         };
-        match serde_json::to_string(history) {
+        match later::write(history, &self.rest) {
             Ok(text) => {
-                let path = file.clone();
-                let write = move || files::write(&path, &text);
-                self.disk.change_first(file, write);
+                let to = file.clone();
+                self.disk.change_first(file.path(), move || to.write(&text));
             }
             Err(error) => report!("barrette: could not save the clipboard history: {error}"),
         }
     }
 
-    /// Removes the histories kept in other ways or for other boots, and the files
-    /// that `history` does not have.
-    pub fn tidy(&self, history: &ClipboardHistory) {
-        let stored = history.iter().flat_map(|entry| entry.content.stored());
-        let shown: HashSet<String> = stored.map(str::to_owned).collect();
-        let (folder, file) = (self.folder.clone(), self.file.clone());
-        self.disk.later(move || {
-            for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
-                let path = entry.path();
-                let keep = if path
-                    .extension()
-                    .is_some_and(|extension| extension == "json")
-                {
-                    file.as_ref() == Some(&path)
-                } else {
-                    shown.contains(path.to_string_lossy().as_ref())
-                };
-                if !keep {
-                    fs::remove_file(&path).ok();
-                }
-            }
-        });
+    /// Removes the histories kept in other ways or for other boots, and the files that none
+    /// of the entries has that are `kept`. As long as nobody could read a history, nothing
+    /// goes, since it may have them.
+    pub fn tidy<'a>(&self, kept: impl Iterator<Item = &'a ClipEntry>) {
+        if self.unread {
+            return;
+        }
+        let stored = kept.flat_map(|entry| entry.content.stored());
+        let names = stored.chain(self.rest.texts()).map(file_name);
+        let sweep = Sweep {
+            folder: self.folder.clone(),
+            file: self.file.as_ref().map(|file| file.path().to_owned()),
+            others: self.others.clone(),
+            spared: self.spared.clone(),
+            names: names.collect(),
+        };
+        self.disk.later(move || sweep.run());
+    }
+
+    /// Removes what nobody can see here either: entries of later versions that are not
+    /// pinned, and histories that nobody could read. Those that are `waiting` may still go
+    /// back into the history.
+    pub fn clear<'a>(
+        &mut self,
+        history: &'a ClipboardHistory,
+        waiting: impl Iterator<Item = &'a ClipEntry>,
+    ) {
+        self.rest.retain_items(|entry| entry["pinned"] == true);
+        self.save(history);
+        self.unread = false;
+        let spared = std::mem::take(&mut self.spared);
+        self.tidy(history.iter().chain(waiting));
+        self.spared = spared;
     }
 
     /// Keeps the formatting of text as a file, if it has any.
@@ -245,24 +327,80 @@ impl Store {
         for file in kept.flat_map(|entry| entry.content.stored()) {
             files.remove(file);
         }
+        for text in self.rest.texts() {
+            let name = file_name(text);
+            files.retain(|file| file_name(file) != name);
+        }
         self.disk
             .erase(files.into_iter().map(PathBuf::from).collect());
     }
 }
 
+/// Goes through the folder and removes what is of no use any more.
+struct Sweep {
+    folder: PathBuf,
+    /// See [`Store`] for these.
+    file: Option<PathBuf>,
+    others: Vec<String>,
+    spared: Vec<String>,
+    /// The files that the entries have.
+    names: HashSet<String>,
+}
+
+impl Sweep {
+    fn run(&self) {
+        let files = fs::read_dir(&self.folder).into_iter().flatten().flatten();
+        let name = |file: &fs::DirEntry| file.file_name().to_string_lossy().into_owned();
+        let files: Vec<_> = files.map(|file| (file.path(), name(&file))).collect();
+        // Whatever is in a history that nobody could read may have them.
+        let all_stay = files.iter().any(|(_, name)| self.is_spared(name));
+        for (path, name) in files {
+            let stays = if name.starts_with(BOOT) || name.starts_with(FOREVER) {
+                self.is_history(&path, &name)
+            } else if PARTS.iter().any(|end| name.ends_with(end)) {
+                all_stay || self.names.contains(&name)
+            } else {
+                // Something kept it from being written to its end.
+                !name.ends_with(".new")
+            };
+            if !stays {
+                fs::remove_file(&path).ok();
+            }
+        }
+    }
+
+    /// Whether this was a history that made no sense.
+    fn is_spared(&self, name: &str) -> bool {
+        let ends = self
+            .spared
+            .iter()
+            .filter_map(|of| name.strip_prefix(of.as_str()));
+        ends.into_iter().any(|end| end.starts_with(".broken"))
+    }
+
+    fn is_history(&self, path: &Path, name: &str) -> bool {
+        let Some(file) = &self.file else {
+            return false;
+        };
+        // Everything is in one of the others until this one could be written.
+        let is_other = || self.others.iter().any(|other| other == name);
+        file == path || self.is_spared(name) || (is_other() && !file.exists())
+    }
+}
+
 fn write_image(folder: &Path, png: &[u8], width: u32, height: u32) -> io::Result<ClipContent> {
-    files::make_folder(folder)?;
     let digest = files::digest(png);
     let path = folder.join(format!("{digest:016x}.png"));
     let thumbnail = folder.join(format!("{digest:016x}.thumb.png"));
     // Earlier versions could leave half of one behind.
+    if !fs::read(&thumbnail).is_ok_and(|small| small.ends_with(PNG_END)) {
+        // This comes first, since one that is too large is not kept at all.
+        let small = Picture::decode(png, THUMB_SIDE)
+            .ok_or_else(|| io::Error::other("it is too large, or no picture"))?;
+        files::write(&thumbnail, small.pixels().to_png())?;
+    }
     if !fs::metadata(&path).is_ok_and(|about| about.len() == png.len() as u64) {
         files::write(&path, png)?;
-    }
-    if !fs::read(&thumbnail).is_ok_and(|small| small.ends_with(PNG_END)) {
-        let small = Picture::decode(png, THUMB_SIDE)
-            .ok_or_else(|| io::Error::other("the picture cannot be read"))?;
-        files::write(&thumbnail, small.pixels().to_png())?;
     }
     Ok(ClipContent::Image {
         width,
@@ -318,6 +456,7 @@ fn safe(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
     use std::sync::mpsc::{Receiver, channel};
 
     fn folder(name: &str) -> PathBuf {
@@ -386,9 +525,10 @@ mod tests {
             open(&folder, Keep::Boot, "2026-12-24 08:00").load().len(),
             1
         );
-        let later = open(&folder, Keep::Boot, "2026-12-25 09:00");
+        let mut later = open(&folder, Keep::Boot, "2026-12-25 09:00");
         assert!(later.load().is_empty());
-        later.tidy(&later.load());
+        let history = later.load();
+        later.tidy(history.iter());
         assert_eq!(
             fs::read_dir(&folder).unwrap().count(),
             0,
@@ -409,14 +549,15 @@ mod tests {
         before.save(&history);
         before.finish();
         let both = names(&["24DF6410-8DEF", "1797908098"]);
-        let store = Store::open(&folder, Keep::Boot, &both);
+        let mut store = Store::open(&folder, Keep::Boot, &both);
         assert_eq!(store.load().len(), 1);
         history.push(text("again"), None, 2);
         store.save(&history);
+        store.tidy(history.iter());
         store.finish();
         // The clock was set right, which changes the old name and not the new one.
         let both = names(&["24DF6410-8DEF", "1797908099"]);
-        let store = Store::open(&folder, Keep::Boot, &both);
+        let mut store = Store::open(&folder, Keep::Boot, &both);
         assert_eq!(store.load().len(), 2);
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
         fs::remove_dir_all(&folder).unwrap();
@@ -425,7 +566,7 @@ mod tests {
     #[test]
     fn a_session_keeps_nothing() {
         let folder = folder("session");
-        let store = open(&folder, Keep::Session, "now");
+        let mut store = open(&folder, Keep::Session, "now");
         let mut history = ClipboardHistory::new(0);
         history.push(text("hello"), None, 1);
         store.save(&history);
@@ -470,9 +611,9 @@ mod tests {
         store.finish();
         fs::rename(&before, &after).unwrap();
 
-        let store = open(&after, Keep::Forever, "now");
+        let mut store = open(&after, Keep::Forever, "now");
         let history = store.load();
-        store.tidy(&history);
+        store.tidy(history.iter());
         store.finish();
         let stored = history.iter().flat_map(|entry| entry.content.stored());
         let stored: Vec<&Path> = stored.map(Path::new).collect();
@@ -509,6 +650,17 @@ mod tests {
     }
 
     #[test]
+    fn what_cannot_be_shown_leaves_nothing_behind() {
+        let folder = folder("unshown");
+        let store = open(&folder, Keep::Forever, "now");
+        let (kept, sent) = channel();
+        let content = b"no picture".to_vec();
+        store.add_image(content, (4, 4), move |content| kept.send(content).unwrap());
+        assert_eq!(sent.recv().unwrap(), None);
+        assert!(!folder.exists());
+    }
+
+    #[test]
     fn tidying_keeps_the_pictures_that_are_shown() {
         let folder = folder("tidy");
         let store = open(&folder, Keep::Forever, "now");
@@ -516,13 +668,249 @@ mod tests {
         let mut history = ClipboardHistory::new(0);
         history.push(shown.clone(), None, 1);
         store.save(&history);
-        store.tidy(&history);
+        store.tidy(history.iter());
         let exists = |content: &ClipContent| match content {
             ClipContent::Image { path, .. } => Path::new(path).exists(),
             _ => false,
         };
         assert!(exists(&shown) && !exists(&lost));
         assert!(folder.join("forever.json").exists());
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// The names of the files in the folder that begin like that.
+    fn names(folder: &Path, begin: &str) -> Vec<String> {
+        let files = fs::read_dir(folder).unwrap().flatten();
+        let names = files.map(|file| file.file_name().to_string_lossy().into_owned());
+        let mut names: Vec<_> = names.filter(|name| name.starts_with(begin)).collect();
+        names.sort();
+        names
+    }
+
+    fn json(file: &Path) -> Value {
+        serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap()
+    }
+
+    /// What version 0.2.2 has written on another computer, with its files.
+    fn old_history(folder: &Path) -> Value {
+        let there = "/Users/sam/Library/Application Support/Barrette/clipboard";
+        for file in [
+            "00000000000000aa.png",
+            "00000000000000aa.thumb.png",
+            "00000000000000bb.styles",
+        ] {
+            files::write(&folder.join(file), "[]").unwrap();
+        }
+        json!({
+            "entries": [
+                {
+                    "id": 3,
+                    "content": {
+                        "kind": "image", "width": 20, "height": 10, "size": 2,
+                        "path": format!("{there}/00000000000000aa.png"),
+                        "thumbnail": "C:\\Barrette\\clipboard\\00000000000000aa.thumb.png",
+                        "digest": 170,
+                    },
+                    "created": 3, "lastUsed": 5, "pinned": true,
+                    "sourceApp": "Preview", "preview": "Image 20×10",
+                },
+                {
+                    "id": 2,
+                    "content": {
+                        "kind": "text", "text": "hello",
+                        "styles": format!("{there}/00000000000000bb.styles"),
+                    },
+                    "created": 2, "lastUsed": 2, "pinned": false, "secret": true,
+                    "sourceApp": null, "preview": "hello",
+                },
+                {
+                    "id": 1,
+                    "content": { "kind": "files", "paths": ["/Users/sam/a.txt"] },
+                    "created": 1, "lastUsed": 1, "pinned": false,
+                    "sourceApp": null, "preview": "a.txt",
+                },
+            ],
+            "next_id": 4,
+            "max_entries": 0,
+        })
+    }
+
+    #[test]
+    fn a_history_from_another_computer_has_its_pictures() {
+        let folder = folder("moved");
+        let mut old = old_history(&folder);
+        files::write(&folder.join(FOREVER), old.to_string()).unwrap();
+        let mut store = open(&folder, Keep::Forever, "now");
+        let history = store.load();
+        store.tidy(history.iter());
+        assert_eq!(names(&folder, "0").len(), 3, "nothing is gone");
+        let stored: Vec<_> = history
+            .iter()
+            .flat_map(|entry| entry.content.stored())
+            .collect();
+        assert_eq!(stored.len(), 3);
+        assert!(
+            stored.iter().all(|file| Path::new(file).exists()),
+            "{stored:?}"
+        );
+        store.save(&history);
+        let place = |name: &str| json!(folder.join(name).to_string_lossy());
+        old["entries"][0]["content"]["path"] = place("00000000000000aa.png");
+        old["entries"][0]["content"]["thumbnail"] = place("00000000000000aa.thumb.png");
+        old["entries"][1]["content"]["styles"] = place("00000000000000bb.styles");
+        assert_eq!(json(&folder.join(FOREVER)), old, "the rest is as it was");
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn what_a_later_version_has_kept_stays_until_the_history_is_cleared() {
+        let folder = folder("later");
+        let mut file = old_history(&folder);
+        for (name, id, pinned) in [("cc", 8, false), ("dd", 9, true)] {
+            let name = format!("{name}.png");
+            files::write(&folder.join(&name), "").unwrap();
+            let drawing = json!({ "kind": "drawing", "picture": format!("/there/{name}") });
+            let entry = json!({ "id": id, "content": drawing, "pinned": pinned });
+            file["entries"].as_array_mut().unwrap().insert(1, entry);
+        }
+        files::write(&folder.join("ee.drawing"), "").unwrap();
+        file["entries"][0]["colour"] = json!("red");
+        file["groups"] = json!(["work"]);
+        file["next_id"] = json!(10);
+        files::write(&folder.join(FOREVER), file.to_string()).unwrap();
+
+        let mut store = open(&folder, Keep::Forever, "now");
+        let mut history = store.load();
+        assert_eq!(history.len(), 3, "the others are fine");
+        history.push(text("new"), None, 9);
+        store.save(&history);
+        store.tidy(history.iter());
+        let after = json(&folder.join(FOREVER));
+        let ids = |file: &Value| -> Vec<u64> {
+            let entries = file["entries"].as_array().unwrap().iter();
+            entries.map(|entry| entry["id"].as_u64().unwrap()).collect()
+        };
+        assert_eq!(ids(&after), [10, 3, 9, 8, 2, 1]);
+        assert_eq!(after["entries"][1]["colour"], "red");
+        assert_eq!(after["groups"], json!(["work"]));
+        assert_eq!(names(&folder, "").len(), 7, "all of the files are there");
+
+        let gone = history.clear(true);
+        store.forget(&gone, history.iter());
+        store.clear(&history, std::iter::empty());
+        assert_eq!(ids(&json(&folder.join(FOREVER))), [3, 9]);
+        let left = [
+            "00000000000000aa.png",
+            "00000000000000aa.thumb.png",
+            "dd.png",
+            "ee.drawing",
+            FOREVER,
+        ];
+        assert_eq!(names(&folder, ""), left);
+        let session = open(&folder, Keep::Session, "now").after(&store);
+        session.tidy(std::iter::empty());
+        assert_eq!(names(&folder, ""), ["ee.drawing"]);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_history_that_makes_no_sense_costs_nothing() {
+        let folder = folder("broken");
+        old_history(&folder);
+        let broken = "{\"entries\": [{\"id\": 1,";
+        files::write(&folder.join(FOREVER), broken).unwrap();
+        let mut store = open(&folder, Keep::Forever, "now");
+        let mut history = store.load();
+        store.tidy(history.iter());
+        assert!(history.is_empty());
+        assert_eq!(fs::read_to_string(folder.join(FOREVER)).unwrap(), broken);
+        history.push(text("new"), None, 1);
+        store.save(&history);
+
+        // At the next start, too.
+        let mut store = open(&folder, Keep::Forever, "now");
+        let history = store.load();
+        assert_eq!(history.len(), 1);
+        store.tidy(history.iter());
+        let aside = "forever.json.broken";
+        assert_eq!(fs::read_to_string(folder.join(aside)).unwrap(), broken);
+        assert_eq!(names(&folder, "0").len(), 3);
+
+        // It may say whatever somebody wants to be gone.
+        store.clear(&history, std::iter::empty());
+        assert_eq!(names(&folder, ""), [FOREVER]);
+        assert_eq!(store.load().len(), 1);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_history_goes_on_when_it_is_kept_in_another_way() {
+        let folder = folder("ways");
+        let old = old_history(&folder);
+        let boot = "boot-now.json";
+        for (from, to, keep) in [(boot, FOREVER, Keep::Forever), (FOREVER, boot, Keep::Boot)] {
+            files::write(&folder.join(from), old.to_string()).unwrap();
+            files::write(&folder.join("boot-before.json"), "{}").unwrap();
+            let mut store = open(&folder, keep, "now");
+            let history = store.load();
+            store.tidy(history.iter());
+            assert_eq!(history.len(), 3, "{to}");
+            assert_eq!(names(&folder, "f").len() + names(&folder, "b").len(), 1);
+            assert_eq!(json(&folder.join(to))["entries"][2], old["entries"][2]);
+            assert_eq!(names(&folder, "0").len(), 3);
+            fs::remove_file(folder.join(to)).unwrap();
+        }
+
+        // An earlier version has kept one under another name, and nobody can read it.
+        files::write(&folder.join("boot-1797908098.json"), "[").unwrap();
+        for _ in 0..2 {
+            let names = ["now", "1797908098"].map(String::from);
+            let mut store = Store::open(&folder, Keep::Boot, &names);
+            let mut history = store.load();
+            store.tidy(history.iter());
+            history.push(text("new"), None, 1);
+            store.save(&history);
+            store.finish();
+        }
+        assert_eq!(
+            names(&folder, "b"),
+            ["boot-1797908098.json.broken", "boot-now.json"]
+        );
+        assert_eq!(names(&folder, "0").len(), 3);
+        fs::remove_file(folder.join("boot-1797908098.json.broken")).unwrap();
+
+        // While Barrette runs, and what is there makes no sense.
+        files::write(&folder.join(boot), "[").unwrap();
+        let mut first = open(&folder, Keep::Boot, "now");
+        let history = first.load();
+        let next = open(&folder, Keep::Forever, "now").after(&first);
+        next.save(&history);
+        next.tidy(history.iter());
+        assert_eq!(names(&folder, "b"), ["boot-now.json.broken"]);
+        assert_eq!(names(&folder, "0").len(), 3);
+        // Then somebody wants none of it to be kept.
+        let last = open(&folder, Keep::Session, "now").after(&next);
+        last.save(&history);
+        last.tidy(history.iter());
+        assert!(names(&folder, "").is_empty());
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn the_other_history_stays_until_this_one_is_written() {
+        let folder = folder("unwritten");
+        files::write(
+            &folder.join("boot-now.json"),
+            old_history(&folder).to_string(),
+        )
+        .unwrap();
+        // Nobody can write to a folder like that.
+        fs::create_dir_all(folder.join("forever.json.new/inside")).unwrap();
+        let mut store = open(&folder, Keep::Forever, "now");
+        let history = store.load();
+        assert_eq!(history.len(), 3);
+        store.tidy(history.iter());
+        assert_eq!(names(&folder, "b"), ["boot-now.json"]);
         fs::remove_dir_all(&folder).unwrap();
     }
 }

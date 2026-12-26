@@ -86,6 +86,14 @@ Versioning](https://semver.org/).
 - Files on a drive that is not connected stay on the shelf when Barrette starts. They say
   *Not here now* until the drive is back. Before, they left the shelf for good, and a drive
   that did not answer held up the start.
+- The clipboard history is treated like the other files: one that makes no sense is not
+  written over, its pictures stay, and a thing that a later version has kept does not cost
+  all the others. *Clear* removes what you cannot see of it, too.
+- With a mistake in the settings file, a history that is kept *Until deleted* and files on a
+  long shelf stay. Barrette started with the defaults then, and those kept less.
+- Changing how long the history is kept, while Barrette does not run, does not cost the
+  history. While it runs, that does not cost a picture any more that was copied right
+  before.
 
 ## [0.4.0] - 2026-12-26
 

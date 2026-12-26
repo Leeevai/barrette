@@ -1,7 +1,7 @@
 //! The program: the interface, the state it shows, and what it does for it.
 
 use crate::{
-    clips::Store,
+    clips::{self, Store},
     command::{self, Command},
     disk::Disk,
     drives::Drives,
@@ -15,7 +15,7 @@ use crate::{
 };
 use barrette_core::{
     calendar::{self, Access, Event as Happening},
-    clipboard::{ClipContent, ClipEntry, ClipboardHistory, Push},
+    clipboard::{ClipContent, ClipEntry, Push},
     media::{MediaCommand, MediaState, NowPlaying},
     notes::Notes,
     sayings::{self, Saying, Sayings},
@@ -178,10 +178,14 @@ pub struct App {
     store: Store,
     /// When the clipboard history is to be written, if it changed.
     clips_save_at: Option<f64>,
+    /// When what cannot be seen of the history goes too, since somebody has cleared it.
+    clips_clear_at: Option<f64>,
     /// What was copied and is not in the history yet.
     copies: VecDeque<Copied>,
     /// Whether a copied picture is written to files right now.
     keeps_picture: bool,
+    /// Whether the files of the history are to be tidied after that.
+    untidy: bool,
     /// The entry that goes on the clipboard once it was read.
     takes_out: Option<u64>,
     peeks: Peeks,
@@ -234,7 +238,14 @@ impl App {
             settings_file.changed(0.0);
         }
         let first = settings.is_none() && !settings_file.is_unread();
-        let settings = settings.unwrap_or_default();
+        let settings = settings.unwrap_or_else(|| {
+            let mut settings = Settings::default();
+            // Nobody has said that it should go.
+            if clips::is_kept_forever(&folders.clips()) {
+                settings.clipboard.keep = Keep::Forever;
+            }
+            settings
+        });
         // Until the window system says otherwise.
         let screen = Screen {
             size: Size {
@@ -278,8 +289,10 @@ impl App {
             said_at: 0.0,
             store: Store::nowhere(),
             clips_save_at: None,
+            clips_clear_at: None,
             copies: VecDeque::new(),
             keeps_picture: false,
+            untidy: false,
             takes_out: None,
             peeks: Peeks::default(),
             resting: false,
@@ -301,9 +314,8 @@ impl App {
 
     /// The store for the clipboard history, as the settings say to keep it.
     fn open_store(&self, host: &dyn Host) -> Store {
-        let folder = self.folders.data.join("clipboard");
         let keep = self.state.settings.clipboard.keep;
-        Store::open(&folder, keep, &host.boot_names()).after(&self.store)
+        Store::open(&self.folders.clips(), keep, &host.boot_names()).after(&self.store)
     }
 
     /// Has the clipboard history written soon.
@@ -798,9 +810,11 @@ impl App {
             Action::ClearClips => {
                 let gone = self.state.clips.clear(true);
                 self.forget(host, gone);
+                self.clips_clear_at = Some(host.now() + REGRETS);
             }
             Action::RestoreClips => {
                 if let Some(last) = self.state.forgotten.pop() {
+                    self.clips_clear_at.take_if(|at| last.until <= *at);
                     self.state.clips.restore(last.entries);
                     self.clips_changed(host);
                 }
@@ -929,7 +943,7 @@ impl App {
                 self.let_go(f64::INFINITY);
                 self.store = self.open_store(host);
                 self.store.save(&self.state.clips);
-                self.store.tidy(&self.state.clips);
+                self.tidy_clips();
             }
             "shelf.keep" => {
                 self.shelf_file.forget_rest();
@@ -1288,6 +1302,15 @@ impl App {
         }
     }
 
+    /// Removes the files that no entry has.
+    fn tidy_clips(&mut self) {
+        // The picture that is being kept has files before it is in the history.
+        self.untidy = self.keeps_picture;
+        if !self.untidy {
+            self.store.tidy(self.state.clips.iter());
+        }
+    }
+
     /// Removes the files of entries that are gone.
     fn erase(&self, gone: &[ClipEntry]) {
         let waiting = self.state.forgotten.iter().flat_map(|gone| &gone.entries);
@@ -1532,6 +1555,7 @@ impl App {
             self.uses_file.due(),
             self.shelf_file.due(),
             self.clips_save_at,
+            self.clips_clear_at,
             self.state.forgotten.first().map(|gone| gone.until),
             self.notes_save_at,
             self.playing.due().map(at),
@@ -1660,6 +1684,16 @@ impl App {
         if !self.state.forgotten.is_empty() {
             self.let_go(now);
         }
+        if self.clips_clear_at.take_if(|at| *at <= now).is_some() {
+            if self.keeps_picture && now.is_finite() {
+                // Its files are there, but not yet in the history.
+                self.clips_clear_at = Some(now + CLIPS_SAVE_DELAY);
+            } else {
+                let waiting = self.state.forgotten.iter().flat_map(|gone| &gone.entries);
+                self.store.clear(&self.state.clips, waiting);
+                self.clips_save_at = None;
+            }
+        }
         if self.clips_save_at.is_some_and(|at| at <= now) {
             self.clips_save_at = None;
             self.store.save(&self.state.clips);
@@ -1753,7 +1787,7 @@ impl Handler for App {
         let limit = self.state.settings.clipboard.limit as usize;
         self.state.clips.set_max_entries(limit);
         self.state.clips.take_dropped();
-        self.store.tidy(&self.state.clips);
+        self.store.tidy(self.state.clips.iter());
         self.state.timers = self.timers_file.load().unwrap_or_default();
         // What ended while Barrette did not run is shown, but it is too late to ring.
         let plan = Plan::new(&self.state.settings.timers);
@@ -1763,6 +1797,12 @@ impl Handler for App {
         self.counted = host.now();
         self.state.uses = self.uses_file.load().unwrap_or_default();
         if let Some(shelf::Paths(paths)) = self.shelf_file.load() {
+            if self.settings_file.is_unread() {
+                // It may say that there is room for all of them.
+                let limit = &mut self.state.settings.shelf.limit;
+                *limit = paths.len().max(*limit as usize) as u32;
+                self.state.shelf.set_max_items(*limit as usize);
+            }
             for path in &paths {
                 self.state.shelf.expect(path, self.state.unix);
             }
@@ -1906,6 +1946,9 @@ impl Handler for App {
                 if let Some(content) = content {
                     self.keep(host, content, app, concealed);
                 }
+                if self.untidy {
+                    self.tidy_clips();
+                }
                 self.keep_copies(host);
             }
             Message::TakenOut { id, clip } => {
@@ -1979,7 +2022,7 @@ impl Handler for App {
         self.save_if_due(host, f64::INFINITY);
         // What was kept for a session goes with it, its pictures too.
         if self.state.settings.clipboard.keep == Keep::Session {
-            self.store.tidy(&ClipboardHistory::new(0));
+            self.store.tidy(std::iter::empty());
         }
         // All of them work meanwhile, so nobody waits for more than one that does not answer.
         self.store.finish();
@@ -3653,6 +3696,68 @@ mod tests {
         assert_eq!(*width, 3);
         assert!(Path::new(thumbnail).exists());
         fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn a_picture_that_is_being_kept_is_not_tidied_away() {
+        let (mut app, mut host, folder) = start("untidy");
+        let picture = Clip::Image {
+            png: Pixmap::new(2, 2).to_png(),
+            width: 2,
+            height: 2,
+        };
+        let sent = copy_all(&mut app, &mut host, vec![picture]);
+        // Its files are there, but the history does not say so yet.
+        let forever = json!(Keep::Forever);
+        app.perform(&mut host, Action::Set("clipboard.keep", forever));
+        app.perform(&mut host, Action::ClearClips);
+        host.time += REGRETS;
+        app.wake(&mut host);
+        assert!(app.next_wake(host.time).is_some_and(|at| at > host.time));
+        keep_next(&mut app, &mut host, &sent);
+        host.time += REGRETS;
+        app.wake(&mut host);
+        let entry = app.state.clips.iter().next().unwrap();
+        assert!(entry.content.stored().all(|file| Path::new(file).exists()));
+        assert_eq!(app.clips_clear_at, None);
+        fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn settings_that_nobody_can_read_cost_neither_the_history_nor_the_shelf() {
+        for settings in [Some("{ \"clipboard\": "), None] {
+            let (mut app, mut host, folder) = start("unread-settings");
+            let forever = json!(Keep::Forever);
+            app.perform(&mut host, Action::Set("clipboard.keep", forever));
+            app.perform(&mut host, Action::Set("shelf.limit", 60.into()));
+            copy_all(&mut app, &mut host, vec![Clip::Text("words".into())]);
+            host.post = None;
+            let path = |number: usize| folder.join(format!("{number}.txt"));
+            let paths: Vec<_> = (0..60)
+                .map(|number| {
+                    files::write(&path(number), "text").unwrap();
+                    path(number).to_string_lossy().into_owned()
+                })
+                .collect();
+            let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+            shelve(&mut app, &mut host, &paths);
+            app.stop(&mut host);
+
+            let file = Folders::under(&folder).settings_file();
+            match settings {
+                Some(text) => fs::write(file, text).unwrap(),
+                None => fs::remove_file(file).unwrap(),
+            }
+            let mut app = App::new(Folders::under(&folder));
+            app.start(&mut host);
+            assert_eq!(app.state.clips.len(), 1, "{settings:?}");
+            assert_eq!(app.state.settings.clipboard.keep, Keep::Forever);
+            let on_shelf = if settings.is_some() { 60 } else { 50 };
+            assert_eq!(app.state.shelf.len(), on_shelf);
+            app.stop(&mut host);
+            assert!(on_disk(&folder).contains("words"));
+            fs::remove_dir_all(folder).ok();
+        }
     }
 
     #[test]

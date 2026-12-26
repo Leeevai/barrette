@@ -152,14 +152,20 @@ impl Document {
         loaded
     }
 
-    /// Writes it. What nobody could read goes to a place where it stays before, so that
-    /// whoever wrote it can repair it.
+    /// Writes it. What nobody could read is put aside before.
     pub fn write(&self, text: &str) -> io::Result<()> {
+        self.put_aside()?;
+        write(&self.path, text)
+    }
+
+    /// Has what nobody could read go to a place where it stays, so that whoever wrote it can
+    /// repair it.
+    pub fn put_aside(&self) -> io::Result<()> {
         if self.is_unread() {
             self.set_aside()?;
             self.unread.store(false, Ordering::Relaxed);
         }
-        write(&self.path, text)
+        Ok(())
     }
 
     fn set_aside(&self) -> io::Result<()> {
