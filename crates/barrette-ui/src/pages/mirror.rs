@@ -93,7 +93,7 @@ fn explain(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         ),
         Camera::Denied => (
             Icon::WebcamSlash,
-            "Barrette may not use the camera",
+            "No access to the camera",
             if cfg!(target_os = "macos") {
                 "You can change that in the settings of macOS"
             } else if cfg!(windows) {

@@ -26,6 +26,8 @@ Versioning](https://semver.org/).
   bin.
 - *Rounds*, on the page of the timers, is *Focus*, as on phones. It is what many people know
   as Pomodoro.
+- *Barrette may not see your calendar* sounded like a guess. The page says *No access to
+  your calendar* now, and the mirror says *No access to the camera*.
 
 ### Fixed
 

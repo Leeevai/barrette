@@ -73,8 +73,8 @@ average.
 ## The mirror
 
 Pictures come from Media Foundation, which is not loaded before the camera is turned on for
-the first time. Windows does not ask. If the page says that Barrette may not use the camera,
-switch *Let desktop apps access your camera* on in the privacy settings.
+the first time. Windows does not ask. If the page says *No access to the camera*, switch
+*Let desktop apps access your camera* on in the privacy settings.
 
 ## The rest
 
