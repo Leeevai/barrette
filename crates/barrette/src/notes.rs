@@ -78,17 +78,19 @@ impl Folder {
                 let kept = keep_other(&path, is_known);
                 match kept.and_then(|kept| files::write(&path, &text).map(|()| kept)) {
                     Ok(kept) => {
-                        lock(&written).insert(file, files::digest(text.as_bytes()));
+                        lock(&written).insert(file.clone(), files::digest(text.as_bytes()));
                         if kept {
                             proxy.send(Message::NoteKept);
                         }
                     }
                     Err(error) => {
                         report!("barrette: could not write {}: {error}", path.display());
-                        lock(&lost).push(file);
+                        lock(&lost).push(file.clone());
                         proxy.send(Message::NotesLost);
                     }
                 }
+                // Whoever has the notes tries again.
+                Ok(())
             });
         }
     }

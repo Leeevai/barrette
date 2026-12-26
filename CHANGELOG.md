@@ -61,6 +61,10 @@ Versioning](https://semver.org/).
 - Settings that a later version wrote stay in the file when an earlier one changes it, and
   so do values and pages that it does not know. Before, they were gone after the first
   change.
+- What could not be written because the disk was full or away for a moment is written again
+  after half a minute, then less and less often, and once more when Barrette ends. That goes
+  for the settings, timers, counters, the shelf and the clipboard history. Before, such a
+  change was lost, unless something else changed later.
 
 ## [0.4.0] - 2026-12-26
 

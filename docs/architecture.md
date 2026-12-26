@@ -179,7 +179,8 @@ Linux](linux.md#what-plays) and [media sessions on Windows](windows.md#now-playi
 
 Everything is kept in [readable files](guide.md#where-your-things-are), as JSON or Markdown.
 A file is written some seconds after something in it changed, or when Barrette ends, and always
-as a whole: what was in it stays until the new text is complete.
+as a whole: what was in it stays until the new text is complete. If that does not work, it is
+tried again after half a minute, and then less and less often.
 
 People go back to an earlier version, or have another one on their other computer. So what a
 version writes is a promise to all the others:

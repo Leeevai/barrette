@@ -102,7 +102,11 @@ impl Store {
             return;
         };
         match serde_json::to_string(history) {
-            Ok(text) => self.disk.write_first(file, text),
+            Ok(text) => {
+                let path = file.clone();
+                let write = move || files::write(&path, &text);
+                self.disk.change_first(file, write);
+            }
             Err(error) => report!("barrette: could not save the clipboard history: {error}"),
         }
     }
@@ -140,11 +144,13 @@ impl Store {
         let has_styles = !text.styled.is_empty();
         let styles = has_styles.then(|| path.to_string_lossy().into_owned());
         self.disk.change(&path.clone(), move || {
-            if !has_styles {
-                // There may be some from an earlier copy.
-                fs::remove_file(&path).ok();
-            } else if let Err(error) = write_styles(&path, &text.styled) {
-                report!("barrette: could not keep the formatting: {error}");
+            if has_styles {
+                return write_styles(&path, &text.styled);
+            }
+            // There may be some from an earlier copy.
+            match fs::remove_file(&path) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+                _ => Ok(()),
             }
         });
         ClipContent::Text {

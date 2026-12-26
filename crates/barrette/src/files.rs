@@ -93,7 +93,7 @@ impl Kept {
     /// Has it written if it is time to.
     pub fn save(&mut self, now: f64, text: impl FnOnce() -> String) {
         if self.due.take_if(|due| *due <= now).is_some() {
-            self.disk.write(&self.path, text(), || {});
+            self.disk.write(&self.path, text());
         }
     }
 }

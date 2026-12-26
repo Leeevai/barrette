@@ -58,10 +58,7 @@ impl Updates {
             self.due = None;
             self.is_waiting = false;
             self.known = None;
-            let file = self.file.clone();
-            self.disk.later(move || {
-                fs::remove_file(file).ok();
-            });
+            self.disk.erase(vec![self.file.clone()]);
             return before.is_some();
         }
         if before.is_none() {
@@ -119,7 +116,7 @@ impl Updates {
             self.due = Some(unix + if reached { GOOD } else { RETRY });
             if let Ok(newest) = newest {
                 let text = format!("{unix} {newest}\n");
-                self.disk.write(&self.file, text, || {});
+                self.disk.write(&self.file, text);
             }
         }
         true
