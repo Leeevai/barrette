@@ -1,10 +1,35 @@
 # Changelog
 
-What is new in every version of Oriel. The format is that of [Keep a
+What is new in every version of Barrette, which was called Oriel until 0.3.1. The format is that of [Keep a
 Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic
 Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-26
+
+Oriel is called Barrette now. Two other applications for the notch have the old name, and it
+was easy to end up with the wrong one. A barrette is a small clip that sits on top and holds
+things. It is the same application otherwise, and what you have in it comes along.
+
+### Changed
+
+- The application, its command, its folders and the project have the new name: `Barrette`,
+  `barrette` and [github.com/Leeevai/barrette](https://github.com/Leeevai/barrette). Scripts
+  and shortcuts of your desktop that use the command `oriel` need the new one.
+- The first start ends an Oriel that still runs, and takes over its settings, notes, shelf,
+  timers, counters and clipboard history. It also opens at login if Oriel did. On a Mac, and
+  below `~/.local` on Linux, the installer removes Oriel. [What to do
+  elsewhere](https://github.com/Leeevai/barrette/blob/main/docs/install.md#coming-from-oriel)
+- macOS asks once more whether Barrette may see your calendar and use the camera.
+
+### Fixed
+
+- Looking for a newer version works when the project on GitHub gets another name. Up to
+  version 0.3.1, it says that the answer names no version. Install this one by hand or with
+  the command, and it finds the next.
+- Pictures and formatting in the clipboard history are still there after its folder was moved,
+  for instance to a computer where you have another user name.
 
 ## [0.3.1] - 2026-12-26
 
@@ -487,10 +512,11 @@ Wayland or X11.
 - **Commands**, such as `oriel toggle` and `oriel timer tea 4 min`, for scripts and for the
   shortcuts of a desktop.
 
-[Unreleased]: https://github.com/Leeevai/oriel/compare/v0.3.1...HEAD
-[0.3.1]: https://github.com/Leeevai/oriel/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/Leeevai/oriel/compare/v0.2.2...v0.3.0
-[0.2.2]: https://github.com/Leeevai/oriel/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/Leeevai/oriel/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/Leeevai/oriel/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/Leeevai/oriel/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Leeevai/barrette/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Leeevai/barrette/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/Leeevai/barrette/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Leeevai/barrette/compare/v0.2.2...v0.3.0
+[0.2.2]: https://github.com/Leeevai/barrette/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/Leeevai/barrette/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/Leeevai/barrette/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Leeevai/barrette/releases/tag/v0.1.0
