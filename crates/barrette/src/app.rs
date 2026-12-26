@@ -72,6 +72,8 @@ const COPIED_SECONDS: f64 = 1.5;
 /// The least time between two things that programs say, in seconds. Nobody can read faster,
 /// however often they say something.
 const SAYING: f64 = 0.1;
+/// How long it says where the panel is after it closed for the first time, in seconds.
+const HERE_SECONDS: f64 = 5.0;
 /// What the calendar of the system is called among all of them.
 const SYSTEM_CALENDAR: &str = "system";
 /// How much of a copy its announcement shows.
@@ -140,7 +142,7 @@ pub struct App {
     /// Who writes the files that follow.
     disk: Disk,
     settings_file: Kept,
-    /// Whether this is the first start.
+    /// Whether this is the first start, and the panel was not closed yet.
     first: bool,
     timers_file: Kept,
     counters_file: Kept,
@@ -373,6 +375,10 @@ impl App {
             }
             // What they changed can be shown anywhere, not only where the click was.
             self.shell.handle(&self.state, None, now);
+        }
+        if self.first && !self.shell.is_open() {
+            self.first = false;
+            self.shell.tell(&self.state, News::Here, HERE_SECONDS, now);
         }
         if let Some(display) = self.going.filter(|_| self.shell.rests(now)) {
             self.go_to(host.displays(), display);
@@ -2333,6 +2339,26 @@ mod tests {
             assert_eq!(app.shell.is_open(), hello);
             assert_eq!(app.shell.view() == View::Welcome, hello);
             assert!(app.state.settings.panel.hide_idle, "as the system suggests");
+            if hello {
+                app.message(&mut host, Message::Asked(Request::Hide));
+                let height = |app: &App, time| app.shell.body(time).h;
+                host.time = 2.0;
+                app.wake(&mut host);
+                assert!(height(&app, 2.0) > 40.0, "it says where the panel is");
+                host.time = 8.0;
+                app.wake(&mut host);
+                host.time = 10.0;
+                app.wake(&mut host);
+                assert!(height(&app, 10.0) < 10.0, "only a strip is left");
+                app.message(
+                    &mut host,
+                    Message::Asked(Request::Show(View::first(&app.state))),
+                );
+                app.message(&mut host, Message::Asked(Request::Hide));
+                host.time = 12.0;
+                app.wake(&mut host);
+                assert!(height(&app, 12.0) < 10.0, "that is said only once");
+            }
             app.stop(&mut host);
         }
         fs::remove_dir_all(folder).ok();

@@ -79,6 +79,7 @@ const NARROWEST: f32 = 280.0;
 /// What is drawn at the limits besides the pictures of the documentation.
 pub(super) const LIMITED: &[&str] = &[
     "calendar-denied",
+    "closed-here",
     "closed-battery-low",
     "closed-volume",
     "closed-speakers",
@@ -310,6 +311,19 @@ pub(super) const LOOKS: &[Shot] = &[
         notch(state);
         say(state, "Building", Some(100.0), None);
     }),
+    Shot::new("closed-here", 100.0, None)
+        .with(|state| {
+            nothing_plays(state);
+            state.settings.panel.hide_idle = true;
+        })
+        .then(|shell, state, now| shell.tell(state, News::Here, 60.0, now)),
+    Shot::new("closed-here-notch", 100.0, None)
+        .with(|state| {
+            nothing_plays(state);
+            notch(state);
+            state.settings.panel.open_on = OpenOn::Click;
+        })
+        .then(|shell, state, now| shell.tell(state, News::Here, 60.0, now)),
     Shot::new("closed-timer", 60.0, None).with(|state| {
         nothing_plays(state);
         count(state, &[("Tea", 240, 61)]);

@@ -8,7 +8,7 @@ use crate::{
 };
 use barrette_core::{
     format,
-    settings::Page,
+    settings::{OpenOn, Page},
     sound::Sound,
     stats::BatteryState,
     timers::{Over, Phase, Plan},
@@ -18,6 +18,8 @@ use barrette_draw::{Align, Color, Icon, Rect, Size};
 /// Something worth a short look.
 #[derive(Clone, Debug, PartialEq)]
 pub enum News {
+    /// This is where the panel is, now that it closed for the first time.
+    Here,
     /// Another track is playing.
     Track,
     /// The computer was plugged in or unplugged.
@@ -57,7 +59,7 @@ impl News {
     pub(crate) fn page(&self) -> Option<Page> {
         match self {
             Self::Track => Some(Page::Home),
-            Self::Power | Self::Volume | Self::Speakers | Self::Said(_) => None,
+            Self::Here | Self::Power | Self::Volume | Self::Speakers | Self::Said(_) => None,
             Self::LowBattery => Some(Page::Stats),
             Self::Copied(_) => Some(Page::Clipboard),
             Self::Timer(_) => Some(Page::Timers),
@@ -111,6 +113,20 @@ pub(crate) fn draw(ui: &mut Ui, body: Rect, state: &State, panel: &mut Panel) {
     };
     let row = row(body, &panel.place).inset_xy(MARGIN, 0.0);
     match news {
+        News::Here => {
+            let accent = ui.look.accent;
+            let title = match state.settings.panel.open_on {
+                OpenOn::Hover => "Point here",
+                OpenOn::Click => "Click here",
+            };
+            line(
+                ui,
+                row,
+                (Icon::CursorClick, accent),
+                title,
+                "to open Barrette",
+            );
+        }
         News::Track => {
             let media = &state.media;
             let accent = ui.look.accent;

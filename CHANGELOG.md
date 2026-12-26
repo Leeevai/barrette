@@ -31,6 +31,7 @@ Versioning](https://semver.org/).
 - The welcome page says what nobody could know: where to point when only a thin strip is
   left of the closed shape, that there is no icon anywhere else, and that the gear has the
   settings, *Quit* and a switch for every page.
+- When the panel closes for the first time, a notice shows for a moment where it went.
 
 ### Fixed
 
