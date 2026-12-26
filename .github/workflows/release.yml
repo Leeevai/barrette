@@ -67,3 +67,26 @@ jobs:
       - run: cd dist && sha256sum * | tee ../SHA256SUMS && mv ../SHA256SUMS .
       - run: packaging/notes.sh "${GITHUB_REF_NAME#v}" > notes.md
       - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Barrette ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  # The release is out by now, whatever happens here. Until this is done, Scoop goes on with
+  # the version before.
+  scoop:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: gh release download "$GITHUB_REF_NAME" -p SHA256SUMS -O - | packaging/windows/bucket.sh
+      # In the name of whoever made the release. Somebody may have pushed in the meantime.
+      - run: |
+          git diff --quiet && exit
+          who() { gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" -q ".commit.author.$1"; }
+          git config user.name "$(who name)"
+          git config user.email "$(who email)"
+          git commit -m "Have Scoop install Barrette ${GITHUB_REF_NAME#v}" bucket/barrette.json
+          git push || { git pull --rebase && git push; }

@@ -66,7 +66,10 @@ cargo test --workspace
    changelog a section for it.
 2. Commit that, and wait until CI is green.
 3. Push a tag such as `v1.2.3`. The [release workflow](.github/workflows/release.yml) builds
-   everything and publishes it with the text from the changelog.
+   everything and publishes it with the text from the changelog. Then it writes the version
+   and the checksums into [what Scoop reads](bucket/barrette.json), and pushes that to `main` in
+   your name. If only this last job fails, the release is there all the same. Start the job
+   once more.
 
 Started by hand, the same workflow only builds.
 
