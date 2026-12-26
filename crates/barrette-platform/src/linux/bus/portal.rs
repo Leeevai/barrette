@@ -3,7 +3,8 @@
 
 use super::{Taste, has_owner, lock};
 use crate::{Message, Proxy, Request, linux::ID};
-use barrette_core::keys::Chord;
+use barrette_core::{keys::Chord, media::MediaCommand, settings::Page};
+use barrette_ui::View;
 use futures_util::StreamExt;
 use std::{
     collections::HashMap,
@@ -125,7 +126,7 @@ pub(crate) async fn shortcuts(
         conn: conn.clone(),
         path: OwnedObjectPath::try_from(session)?,
     };
-    let names: Vec<String> = wanted.iter().map(|(request, _)| name(request)).collect();
+    let names: Vec<&str> = wanted.iter().map(|(request, _)| name(request)).collect();
     let list: Vec<(&str, Options)> = wanted
         .iter()
         .zip(&names)
@@ -134,7 +135,7 @@ pub(crate) async fn shortcuts(
                 ("description", describe(name).into()),
                 ("preferred_trigger", trigger(chord).into()),
             ]);
-            (name.as_str(), about)
+            (*name, about)
         })
         .collect();
     let options = Options::from([("handle_token", "barrette_bind".into())]);
@@ -209,12 +210,39 @@ where
     Ok((code == 0).then_some(values))
 }
 
-/// What a request is called on the bus, which stays the same forever.
-fn name(request: &Request) -> String {
-    let text = format!("{request:?}").to_lowercase();
-    let words = text.split(|c: char| !c.is_ascii_alphanumeric());
-    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    words.join("-")
+/// What a request is called on the bus. Desktops keep the keys that somebody chose there
+/// under this name, so none of them can ever change.
+fn name(request: &Request) -> &'static str {
+    match request {
+        Request::Toggle => "toggle",
+        Request::Open => "open",
+        Request::Show(View::Page(page)) => match page {
+            Page::Home => "show-page-home",
+            Page::Shelf => "show-page-shelf",
+            Page::Clipboard => "show-page-clipboard",
+            Page::Launcher => "show-page-launcher",
+            Page::Calendar => "show-page-calendar",
+            Page::Notes => "show-page-notes",
+            Page::Stats => "show-page-stats",
+            Page::Timers => "show-page-timers",
+            Page::Counters => "show-page-counters",
+            Page::Translate => "show-page-translate",
+            Page::Mirror => "show-page-mirror",
+        },
+        Request::Show(View::Settings) => "show-settings",
+        Request::Show(View::Welcome) => "show-welcome",
+        Request::Translate => "translate",
+        Request::Hide => "hide",
+        Request::Media(command) => match command {
+            MediaCommand::Play => "media-play",
+            MediaCommand::Pause => "media-pause",
+            MediaCommand::Toggle => "media-toggle",
+            MediaCommand::Next => "media-next",
+            MediaCommand::Previous => "media-previous",
+            MediaCommand::Seek { .. } => "media-seek",
+        },
+        Request::Quit => "quit",
+    }
 }
 
 /// What people read in the settings of the desktop.
@@ -263,8 +291,6 @@ fn trigger(chord: &Chord) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use barrette_core::media::MediaCommand;
-    use barrette_ui::View;
 
     #[test]
     fn keys_are_written_for_the_desktop() {
@@ -277,11 +303,40 @@ mod tests {
     }
 
     #[test]
-    fn requests_have_names() {
-        assert_eq!(name(&Request::Toggle), "toggle");
-        let next = Request::Media(MediaCommand::Next);
-        assert_eq!(name(&next), "media-next");
-        assert_eq!(name(&Request::Show(View::Settings)), "show-settings");
+    fn requests_have_the_names_that_desktops_know() {
+        // What version 0.2.2 registered, in the order of the settings.
+        let known = [
+            "toggle",
+            "show-page-clipboard",
+            "show-page-launcher",
+            "translate",
+            "show-page-notes",
+            "show-page-calendar",
+            "show-page-timers",
+            "show-page-counters",
+            "show-page-shelf",
+            "show-page-stats",
+            "show-page-mirror",
+            "hide",
+            "media-toggle",
+            "media-next",
+            "media-previous",
+        ];
+        let pages = Page::ALL.iter();
+        let mut requests: Vec<_> = pages.map(|&page| Request::Show(View::Page(page))).collect();
+        requests.extend([Request::Toggle, Request::Translate, Request::Hide]);
+        let commands = [
+            MediaCommand::Toggle,
+            MediaCommand::Next,
+            MediaCommand::Previous,
+        ];
+        requests.extend(commands.map(Request::Media));
+        let names: Vec<_> = requests.iter().map(name).collect();
+        for known in known {
+            assert!(names.contains(&known), "{known}");
+        }
+        // Home has no keys of its own, and those of the translator ask for a translation.
+        assert_eq!(names.len(), known.len() + 2);
         assert_eq!(describe("media-next"), "Media next");
     }
 
