@@ -94,7 +94,8 @@ sudo apt install ./barrette_*.deb
 
 To update, click on *Quit* below the general settings, or run `barrette quit`. Then install the
 new file in the same way and start Barrette again. Otherwise, the old one goes on until you
-quit it. `sudo apt remove barrette` takes it away. Your settings and notes stay both times.
+quit it. To remove Barrette, switch *Open at login* off, quit it, and run `sudo apt remove
+barrette`. Your settings and notes stay both times.
 
 Keep to one way. The command below puts no second Barrette beside the package, but the package
 does not know of one that is in your folder.
@@ -111,8 +112,8 @@ download that is broken, but not a release that somebody else has taken over. Ru
 to update. If Barrette runs, it ends, and the new one starts.
 
 Or unpack the archive yourself and run `./install.sh` in it, or `sudo ./install.sh
-/usr/local` for everybody. `./install.sh remove` takes it away again. Your settings and
-notes stay.
+/usr/local` for everybody. `./install.sh remove` ends Barrette and takes it away again, also
+from what starts at login. Your settings and notes stay.
 
 Barrette needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops have already.
 

@@ -67,6 +67,11 @@ if [ -f "$to/share/applications/$former.desktop" ]; then
 fi
 
 if [ "$remove" ]; then
+    # Otherwise, the desktop would look for it at every login.
+    start="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop"
+    if grep -qsF "Exec=\"$prefix/bin/barrette\"" "$start"; then
+        rm -f "$start"
+    fi
     echo "Barrette is gone from $prefix."
     exit
 fi
