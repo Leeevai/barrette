@@ -175,6 +175,10 @@ Three details matter:
 The other systems have interfaces that everybody may use: [MPRIS on
 Linux](linux.md#what-plays) and [media sessions on Windows](windows.md#now-playing).
 
+Whatever Barrette listens to may not be there yet at login, or go away for a while: the helper,
+the media service of Windows, the sound server of Linux. Then it tries again after one
+second, after two, after four, and in the end every five minutes.
+
 ## Files and commands
 
 Everything is kept in [readable files](guide.md#where-your-things-are), as JSON or Markdown.

@@ -470,7 +470,7 @@ impl Host for MacHost {
     }
 
     fn media(&mut self, command: MediaCommand) {
-        if let Some((_, helper)) = &mut self.media {
+        if let Some((_, helper)) = &self.media {
             helper.send(command);
         }
     }

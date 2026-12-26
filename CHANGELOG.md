@@ -109,6 +109,11 @@ Versioning](https://semver.org/).
 - Linux: Barrette follows *Reduce motion*, high contrast and the clock of the desktop, and
   keeps its shortcuts on Wayland, if the desktop portal starts after Barrette at login or
   starts again. The tray icon in KDE changes with light and dark at once.
+- Windows: what plays is found although the media service of Windows was not ready at login,
+  or was started again. On a Mac, the helper that reads what plays is started again if it
+  ends. Before, there was no player until Barrette was started again.
+- Linux: *Announce the volume* works although the sound server starts after Barrette, or is
+  away for longer than half a minute.
 
 ## [0.4.0] - 2026-12-26
 

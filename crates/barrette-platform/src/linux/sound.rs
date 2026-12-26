@@ -5,7 +5,7 @@
 
 mod pulse;
 
-use crate::{Message, Proxy};
+use crate::{Message, Proxy, breaks::Breaks, end::End};
 use barrette_core::sound::Sound;
 use pulse::{Client, Sink};
 use std::{
@@ -15,51 +15,53 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex, PoisonError},
     thread,
-    time::Duration,
 };
-
-/// How often it tries again once the connection is lost, such as while the server starts
-/// again. The time in between doubles.
-const TRIES: u32 = 5;
 
 /// Listens to the speakers until it is dropped.
 pub(crate) struct Speakers {
-    line: Arc<Mutex<Line>>,
+    line: Arc<Line>,
 }
 
 #[derive(Default)]
 struct Line {
-    stream: Option<UnixStream>,
-    /// Whether nobody wants to know any more.
-    over: bool,
+    stream: Mutex<Option<UnixStream>>,
+    /// Nobody wants to know any more.
+    end: End,
 }
 
 impl Speakers {
     pub fn start(proxy: Proxy) -> Self {
-        let line = Arc::<Mutex<Line>>::default();
-        let kept = line.clone();
+        Self::at(places(|name| std::env::var(name).ok()), proxy)
+    }
+
+    /// Listens to the first server that there is in these places.
+    fn at(places: Vec<PathBuf>, proxy: Proxy) -> Self {
+        let line = Arc::<Line>::default();
+        let speakers = Self { line: line.clone() };
+        if places.is_empty() {
+            return speakers;
+        }
         let work = move || {
-            let (mut told, mut left) = (None, 0);
-            while let Err(error) = listen(&kept, &proxy, &mut told, &mut left) {
-                if left == 0 {
-                    report!("barrette: cannot hear of the volume: {error}");
+            let (mut told, mut breaks) = (None, Breaks::new());
+            // At login, the server may start after this program. It may start again, too.
+            while let Err(error) = listen(&line, &places, &proxy, &mut told) {
+                let pause = breaks.next("cannot hear of the volume", &error.to_string());
+                if !line.end.rest(pause) {
                     return;
                 }
-                thread::sleep(Duration::from_secs(1 << (TRIES - left)));
-                left -= 1;
             }
         };
         let thread = thread::Builder::new().name("volume".into());
         thread.spawn(work).ok();
-        Self { line }
+        speakers
     }
 }
 
 impl Drop for Speakers {
     fn drop(&mut self) {
-        let mut line = self.line.lock().unwrap_or_else(PoisonError::into_inner);
-        line.over = true;
-        if let Some(stream) = &line.stream {
+        self.line.end.tell();
+        let stream = self.line.stream.lock();
+        if let Some(stream) = &*stream.unwrap_or_else(PoisonError::into_inner) {
             // This wakes the thread.
             stream.shutdown(Shutdown::Both).ok();
         }
@@ -67,25 +69,21 @@ impl Drop for Speakers {
 }
 
 /// Tells what the speakers do, until nobody wants to know any more or the connection is
-/// lost. Once the server has answered, it is worth trying again, as often as `left` says.
+/// lost.
 fn listen(
-    line: &Mutex<Line>,
+    line: &Line,
+    places: &[PathBuf],
     proxy: &Proxy,
     told: &mut Option<Sound>,
-    left: &mut u32,
 ) -> io::Result<()> {
-    let stream = connect()?;
-    {
-        let mut line = line.lock().unwrap_or_else(PoisonError::into_inner);
-        if line.over {
-            return Ok(());
-        }
-        line.stream = Some(stream.try_clone()?);
+    let stream = connect(places)?;
+    *line.stream.lock().unwrap_or_else(PoisonError::into_inner) = Some(stream.try_clone()?);
+    if line.end.is_near() {
+        return Ok(());
     }
     let result = Client::new(stream).and_then(|mut client| {
         loop {
             let sound = client.sink()?.map(sound);
-            *left = TRIES;
             if let Some(sound) = sound.filter(|sound| told.as_ref() != Some(sound)) {
                 *told = Some(sound.clone());
                 proxy.send(Message::Sound(sound));
@@ -93,14 +91,13 @@ fn listen(
             client.wait()?;
         }
     });
-    let over = line.lock().unwrap_or_else(PoisonError::into_inner).over;
-    if over { Ok(()) } else { result }
+    if line.end.is_near() { Ok(()) } else { result }
 }
 
 /// Reaches the server where its own programs would.
-fn connect() -> io::Result<UnixStream> {
+fn connect(places: &[PathBuf]) -> io::Result<UnixStream> {
     let mut last = io::Error::from(io::ErrorKind::NotFound);
-    for path in places(|name| std::env::var(name).ok()) {
+    for path in places {
         match UnixStream::connect(path) {
             Ok(stream) => return Ok(stream),
             Err(error) => last = error,
@@ -146,6 +143,24 @@ fn sound(sink: Sink) -> Sound {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{fs, os::unix::net::UnixListener, time::Duration};
+
+    #[test]
+    fn a_server_may_start_later() {
+        let path = std::env::temp_dir().join(format!("barrette-sound-{}", std::process::id()));
+        fs::remove_file(&path).ok();
+        let speakers = Speakers::at(vec![path.clone()], Proxy::new(|_| {}));
+        thread::sleep(Duration::from_millis(200));
+        let server = UnixListener::bind(&path).unwrap();
+        server.set_nonblocking(true).unwrap();
+        let came = (0..1000).any(|_| {
+            thread::sleep(Duration::from_millis(10));
+            server.accept().is_ok()
+        });
+        assert!(came);
+        drop(speakers);
+        fs::remove_file(path).ok();
+    }
 
     #[test]
     fn the_server_is_where_the_variables_say() {

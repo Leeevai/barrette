@@ -6,7 +6,7 @@
 mod story;
 
 use super::{apps, com::Com};
-use crate::{Message, Proxy, covers};
+use crate::{Message, Proxy, breaks::Breaks, covers};
 use barrette_core::media::{MediaCommand, MediaState};
 use barrette_ui::Cover;
 use std::{
@@ -16,7 +16,7 @@ use std::{
         mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     },
     thread,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use story::{Mark, Seen, Story, Timeline, Told, choose};
 use windows::{
@@ -28,8 +28,11 @@ use windows::{
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
     },
     Storage::Streams::DataReader,
-    Win32::System::Com::COINIT_MULTITHREADED,
-    core::{HSTRING, Interface, Result, RuntimeType},
+    Win32::{
+        Foundation::{CO_E_OBJNOTCONNECTED, ERROR_TIMEOUT, RPC_E_DISCONNECTED, WIN32_ERROR},
+        System::Com::COINIT_MULTITHREADED,
+    },
+    core::{Error, HSTRING, Interface, Result, RuntimeType},
 };
 use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
 
@@ -66,13 +69,14 @@ impl Media {
         let tell = say.clone();
         let work = move || {
             let _com = Com::start(COINIT_MULTITHREADED);
-            match Listener::new(tell, trace) {
-                Ok(listener) => listener.run(&heard, &proxy),
-                Err(error) => report!("barrette: cannot see what plays: {}", error.message()),
-            }
-            proxy.send(Message::Media {
-                state: MediaState::unavailable(),
-                cover: None,
+            keep(&heard, || {
+                let result = Listener::new(tell.clone(), trace)
+                    .and_then(|listener| listener.run(&heard, &proxy));
+                proxy.send(Message::Media {
+                    state: MediaState::unavailable(),
+                    cover: None,
+                });
+                result
             });
         };
         let thread = thread::Builder::new().name("now playing".into());
@@ -88,6 +92,31 @@ impl Media {
 impl Drop for Media {
     fn drop(&mut self) {
         self.say.send(Said::Stop).ok();
+    }
+}
+
+/// Listens until somebody says to stop. At login, the system may not be ready for that yet,
+/// and its service can start again.
+fn keep(heard: &Receiver<Said>, mut listen: impl FnMut() -> Result<()>) {
+    let mut breaks = Breaks::new();
+    while let Err(error) = listen() {
+        let pause = breaks.next("cannot see what plays", &error.message());
+        if !rest(heard, pause) {
+            return;
+        }
+    }
+}
+
+/// Waits for that long. Returns whether to go on after that.
+fn rest(heard: &Receiver<Said>, pause: Duration) -> bool {
+    let until = Instant::now() + pause;
+    loop {
+        match heard.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            Ok(Said::Stop) | Err(RecvTimeoutError::Disconnected) => return false,
+            Err(RecvTimeoutError::Timeout) => return true,
+            // There is nobody to pass it on to.
+            Ok(_) => {}
+        }
     }
 }
 
@@ -210,7 +239,7 @@ struct Listener {
 
 impl Listener {
     fn new(say: Sender<Said>, trace: bool) -> Result<Self> {
-        let manager = Manager::RequestAsync()?.join()?;
+        let manager = answer(Manager::RequestAsync())?;
         let players = manager.SessionsChanged(&tell(&say, || Said::Players))?;
         let current = manager.CurrentSessionChanged(&tell(&say, || Said::Players))?;
         Ok(Self {
@@ -226,9 +255,10 @@ impl Listener {
         })
     }
 
-    fn run(mut self, heard: &Receiver<Said>, proxy: &Proxy) {
-        self.find();
-        self.look(None, true, proxy);
+    /// Listens until somebody says to stop, or the system lost the connection.
+    fn run(mut self, heard: &Receiver<Said>, proxy: &Proxy) -> Result<()> {
+        self.find()?;
+        self.look(None, true, proxy)?;
         loop {
             let said = match self.story.due() {
                 Some(time) => {
@@ -239,25 +269,25 @@ impl Listener {
             };
             match said {
                 Ok(said) => {
-                    if !self.hear(said, heard, proxy) {
-                        return;
+                    if !self.hear(said, heard, proxy)? {
+                        return Ok(());
                     }
                 }
-                Err(RecvTimeoutError::Timeout) => self.look(None, true, proxy),
-                Err(RecvTimeoutError::Disconnected) => return,
+                Err(RecvTimeoutError::Timeout) => self.look(None, true, proxy)?,
+                Err(RecvTimeoutError::Disconnected) => return Ok(()),
             }
         }
     }
 
     /// Takes in everything that was said by now. Returns whether to go on.
-    fn hear(&mut self, first: Said, heard: &Receiver<Said>, proxy: &Proxy) -> bool {
+    fn hear(&mut self, first: Said, heard: &Receiver<Said>, proxy: &Proxy) -> Result<bool> {
         if !matches!(first, Said::Wish(_) | Said::Stop) {
             thread::sleep(SETTLE);
         }
         let (mut started, mut song) = (None, false);
         for said in iter::once(first).chain(heard.try_iter()) {
             match said {
-                Said::Players => started = self.find().or(started),
+                Said::Players => started = self.find()?.or(started),
                 Said::Song(number) => song |= self.shown == Some(number),
                 Said::Playback(number) => {
                     let player = self.players.iter_mut().find(|one| one.number == number);
@@ -270,17 +300,21 @@ impl Listener {
                     }
                 }
                 Said::Wish(command) => self.obey(command),
-                Said::Stop => return false,
+                Said::Stop => return Ok(false),
             }
         }
-        self.look(started, song, proxy);
-        true
+        self.look(started, song, proxy)?;
+        Ok(true)
     }
 
     /// Finds the players that there are now. Returns the number of a new one that
     /// plays already, as browsers do.
-    fn find(&mut self) -> Option<u32> {
-        let sessions = self.manager.GetSessions().ok()?;
+    fn find(&mut self) -> Result<Option<u32>> {
+        let sessions = match self.manager.GetSessions() {
+            Err(error) if is_lost(&error) => return Err(error),
+            Err(_) => return Ok(None),
+            Ok(sessions) => sessions,
+        };
         let mut before = std::mem::take(&mut self.players);
         let mut started = None;
         for session in sessions {
@@ -310,13 +344,16 @@ impl Listener {
             let names: Vec<_> = self.players.iter().map(|player| &player.id).collect();
             report!("barrette: the players are {names:?}");
         }
-        started
+        Ok(started)
     }
 
     /// Looks at what the player says now, and passes on what is new. With `song`,
     /// this may be artwork too.
-    fn look(&mut self, started: Option<u32>, song: bool, proxy: &Proxy) {
-        let current = self.manager.GetCurrentSession().ok();
+    fn look(&mut self, started: Option<u32>, song: bool, proxy: &Proxy) -> Result<()> {
+        let current = match self.manager.GetCurrentSession() {
+            Err(error) if is_lost(&error) => return Err(error),
+            current => current.ok(),
+        };
         let current = self
             .players
             .iter()
@@ -338,11 +375,11 @@ impl Listener {
             let told = self.story.end();
             self.tell(told, None, proxy);
             self.cover = None;
-            return;
+            return Ok(());
         };
         let Some(song_now) = wait(player.session.TryGetMediaPropertiesAsync()) else {
             self.story.hear(None, now);
-            return;
+            return Ok(());
         };
         let mut seen = Seen {
             state: player.state(&song_now),
@@ -358,6 +395,7 @@ impl Listener {
             let told = self.story.hear(Some(seen), now);
             self.tell(told, Some(&bytes), proxy);
         }
+        Ok(())
     }
 
     /// Passes on what is new. `bytes` are the artwork that was looked at.
@@ -442,21 +480,71 @@ fn artwork(song: &Properties) -> Option<Vec<u8>> {
     Some(bytes).filter(|bytes| !bytes.is_empty())
 }
 
-/// Waits for an answer, but not for ever.
+/// Whether the service of the system that knows the players is gone.
+fn is_lost(error: &Error) -> bool {
+    let gone = [
+        // It is unavailable, and it went away in the middle of a call.
+        WIN32_ERROR(1722).to_hresult(),
+        WIN32_ERROR(1726).to_hresult(),
+        RPC_E_DISCONNECTED,
+        CO_E_OBJNOTCONNECTED,
+    ];
+    gone.contains(&error.code())
+}
+
 fn wait<T: RuntimeType + 'static>(asked: Result<IAsyncOperation<T>>) -> Option<T> {
-    let asked = asked.ok()?;
-    let (done, answer) = channel();
+    answer(asked).ok()
+}
+
+/// Waits for an answer, but not for ever.
+fn answer<T: RuntimeType + 'static>(asked: Result<IAsyncOperation<T>>) -> Result<T> {
+    let asked = asked?;
+    let (done, is_done) = channel();
     let handler = AsyncOperationCompletedHandler::new(move |_, _| {
         done.send(()).ok();
         Ok(())
     });
-    asked.SetCompleted(&handler).ok()?;
-    answer.recv_timeout(PATIENCE).ok()?;
-    asked.GetResults().ok()
+    asked.SetCompleted(&handler)?;
+    let late = |_| Error::from(ERROR_TIMEOUT.to_hresult());
+    is_done.recv_timeout(PATIENCE).map_err(late)?;
+    asked.GetResults()
 }
 
 /// Milliseconds since 1970.
 fn unix() -> u64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |since| since.as_millis() as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_service_that_is_late_is_asked_again() {
+        let (say, heard) = channel();
+        let mut tries = 0;
+        keep(&heard, || {
+            tries += 1;
+            // What people want meanwhile is for nobody.
+            say.send(Said::Wish(MediaCommand::Play)).ok();
+            if tries == 1 {
+                Err(ERROR_TIMEOUT.to_hresult().into())
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(tries, 2);
+    }
+
+    #[test]
+    fn it_ends_in_the_middle_of_a_break() {
+        let (say, heard) = channel();
+        let start = Instant::now();
+        keep(&heard, || {
+            say.send(Said::Stop).ok();
+            Err(ERROR_TIMEOUT.to_hresult().into())
+        });
+        assert!(start.elapsed() < Duration::from_millis(900));
+    }
 }

@@ -5,14 +5,14 @@
 //! change, followed by the bytes of the artwork when there is new artwork, and
 //! reads commands from its input.
 
-use crate::{Message, Proxy, covers, paths};
+use crate::{Message, Proxy, breaks::Breaks, covers, end::End, paths};
 use barrette_core::media::{MediaCommand, MediaState};
 use barrette_ui::Cover;
 use std::{
     io::{self, BufRead, BufReader, Write},
     path::PathBuf,
-    process::{Child, ChildStdin, Command, Stdio},
-    sync::Arc,
+    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread,
 };
 
@@ -29,6 +29,25 @@ DynaLoader::dl_install_xsub('main::go', $sym, 'barrette')->();
 const LIBRARY: &str = "libbarrette_nowplaying.dylib";
 
 pub(crate) struct Helper {
+    line: Arc<Line>,
+}
+
+/// What the program shares with the thread that listens to the helper.
+#[derive(Default)]
+struct Line {
+    run: Mutex<Option<Run>>,
+    /// Nobody wants to know any more.
+    end: End,
+}
+
+impl Line {
+    fn run(&self) -> MutexGuard<'_, Option<Run>> {
+        self.run.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The helper, while it runs.
+struct Run {
     child: Child,
     input: ChildStdin,
 }
@@ -37,24 +56,50 @@ impl Helper {
     /// Starts the helper. Its reports come as [`Message::Media`].
     pub fn start(proxy: Proxy, trace: bool) -> io::Result<Self> {
         let library = find_library()?;
-        let mut child = Command::new("/usr/bin/perl")
-            .arg("-e")
-            .arg(LOADER)
-            .arg(library)
-            .envs(trace.then_some(("BARRETTE_TRACE", "1")))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()?;
-        let input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        thread::Builder::new()
-            .name("now playing".into())
-            .spawn(move || read_reports(BufReader::new(output), &proxy, trace))?;
-        Ok(Self { child, input })
+        let command = move || {
+            let mut perl = Command::new("/usr/bin/perl");
+            perl.arg("-e").arg(LOADER).arg(&library);
+            perl.envs(trace.then_some(("BARRETTE_TRACE", "1")));
+            perl
+        };
+        Self::keep(command, proxy, trace)
     }
 
-    pub fn send(&mut self, command: MediaCommand) {
+    /// Runs a helper, and starts it again whenever it ends.
+    fn keep(
+        command: impl Fn() -> Command + Send + 'static,
+        proxy: Proxy,
+        trace: bool,
+    ) -> io::Result<Self> {
+        let line = Arc::<Line>::default();
+        let helper = Self { line: line.clone() };
+        let work = move || {
+            let mut breaks = Breaks::new();
+            loop {
+                let why = match Run::start(command()) {
+                    Ok((run, output)) => {
+                        *line.run() = Some(run);
+                        if !line.end.is_near() {
+                            read_reports(BufReader::new(output), &proxy, trace);
+                        }
+                        drop(line.run().take());
+                        "the helper ended".to_owned()
+                    }
+                    Err(error) => error.to_string(),
+                };
+                let pause = breaks.next("cannot read what plays", &why);
+                if !line.end.rest(pause) {
+                    return;
+                }
+            }
+        };
+        thread::Builder::new()
+            .name("now playing".into())
+            .spawn(work)?;
+        Ok(helper)
+    }
+
+    pub fn send(&self, command: MediaCommand) {
         let line = match command {
             MediaCommand::Play => "play".to_string(),
             MediaCommand::Pause => "pause".to_string(),
@@ -63,12 +108,34 @@ impl Helper {
             MediaCommand::Previous => "previous".to_string(),
             MediaCommand::Seek { position } => format!("seek {position}"),
         };
-        let _ = writeln!(self.input, "{line}");
-        let _ = self.input.flush();
+        if let Some(run) = &mut *self.line.run() {
+            let _ = writeln!(run.input, "{line}");
+            let _ = run.input.flush();
+        }
     }
 }
 
 impl Drop for Helper {
+    fn drop(&mut self) {
+        self.line.end.tell();
+        drop(self.line.run().take());
+    }
+}
+
+impl Run {
+    fn start(mut command: Command) -> io::Result<(Self, ChildStdout)> {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()?;
+        let input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        Ok((Self { child, input }, output))
+    }
+}
+
+impl Drop for Run {
     fn drop(&mut self) {
         let _ = writeln!(self.input, "quit");
         let _ = self.child.kill();
@@ -152,7 +219,7 @@ fn read_reports(mut output: impl BufRead, proxy: &Proxy, trace: bool) {
 mod tests {
     use super::*;
     use barrette_draw::Pixmap;
-    use std::sync::mpsc::channel;
+    use std::{sync::mpsc::channel, time::Duration};
 
     /// What is said about some reports: their titles, with the covers. A report has a
     /// title, a name for its artwork, and the colour of that if it comes along.
@@ -184,6 +251,31 @@ mod tests {
     fn color(cover: &Option<Arc<Cover>>) -> Option<u32> {
         let cover = cover.as_ref()?;
         Some(cover.picture.pixels().row(0)[0])
+    }
+
+    #[test]
+    fn a_helper_that_ends_is_started_again() {
+        let (post, inbox) = channel();
+        let proxy = Proxy::new(move |message| {
+            post.send(message).ok();
+        });
+        let command = || {
+            let mut shell = Command::new("/bin/sh");
+            shell.args(["-c", r#"echo '{"playing": true, "title": "Song"}'"#]);
+            shell
+        };
+        let helper = Helper::keep(command, proxy, false).unwrap();
+        let said = || match inbox.recv_timeout(Duration::from_secs(20)) {
+            Ok(Message::Media { state, .. }) => state.title,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!([said(), said(), said()], ["Song", "", "Song"]);
+        drop(helper);
+        while let Ok(message) = inbox.recv_timeout(Duration::from_secs(20)) {
+            // The thread ends, and nothing can be sent any more.
+            drop(message);
+        }
+        assert!(inbox.recv().is_err());
     }
 
     #[test]

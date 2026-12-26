@@ -12,10 +12,13 @@
 extern crate barrette_core;
 
 mod battery;
+mod breaks;
 mod camera;
 mod clock;
 mod covers;
 mod drives;
+#[cfg(unix)]
+mod end;
 pub mod former;
 #[cfg(any(target_os = "macos", windows))]
 mod gate;
