@@ -1510,13 +1510,13 @@ impl App {
         self.upcoming = next.first().map(|event| event.start);
     }
 
-    /// When to say that something begins.
-    fn reminder(&self) -> Option<DateTime> {
+    /// How long it takes until it is time to say that something begins.
+    fn reminder(&self) -> Option<SignedDuration> {
         let settings = &self.state.settings.calendar;
         let ahead = SignedDuration::from_mins(settings.remind.into());
         let wanted = settings.enabled && settings.remind > 0 && !self.resting;
         let start = self.upcoming.filter(|_| wanted)?;
-        Some(start.saturating_sub(ahead))
+        Some(self.state.time_to(start) - ahead)
     }
 
     /// Says what begins soon.
@@ -1526,7 +1526,7 @@ impl App {
             // The computer slept through it.
             self.look_ahead();
         }
-        if self.reminder().is_none_or(|due| due > time) {
+        if self.reminder().is_none_or(|left| left.is_positive()) {
             return;
         }
         let Some(start) = self.upcoming else {
@@ -1606,10 +1606,8 @@ impl App {
             (self.can_say() && self.has_more()).then_some(self.said_at + SAYING),
             self.feeds.due().filter(|_| !self.resting).map(at),
             self.updates.due().filter(|_| !self.resting).map(at),
-            self.reminder().map(|due| {
-                let left = self.state.time_to(due);
-                now + left.as_secs_f64().max(0.0)
-            }),
+            self.reminder()
+                .map(|left| now + left.as_secs_f64().max(0.0)),
         ];
         wakes.into_iter().flatten().min_by(f64::total_cmp)
     }
@@ -2095,6 +2093,7 @@ mod tests {
     use barrette_draw::{Picture, Pixmap, Point};
     use barrette_platform::{Preferences, Proxy, Text, Trash};
     use barrette_ui::{Button, Key, Modifiers};
+    use jiff::civil::date;
     use serde_json::{Value, json};
     use std::{
         path::{Path, PathBuf},
@@ -3306,14 +3305,42 @@ mod tests {
         }
         let next = app.next_wake(0.0).unwrap();
         assert!(next < 60.0, "the notice goes again");
-        let due = time + SignedDuration::from_mins(55);
-        assert_eq!(app.reminder(), Some(due));
+        let left = app.reminder().unwrap().as_secs();
+        assert!((54 * 60..=55 * 60).contains(&left), "{left}");
         // Nobody is there to hear it.
         app.message(&mut host, Message::System(SystemEvent::Resting));
         assert_eq!(app.reminder(), None);
         app.message(&mut host, Message::System(SystemEvent::Active));
         app.perform(&mut host, Action::Set("calendar.remind", 0.into()));
         assert_eq!(app.reminder(), None);
+        fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn it_is_not_early_in_the_hour_that_clocks_show_twice() {
+        let (mut app, _host, folder) = start("twice");
+        // In Paris, summer is from 28 March to 31 October 2027, at 1:00 in UTC.
+        app.state.offset_at = |utc| {
+            let [from, to] = [date(2027, 3, 28), date(2027, 10, 31)].map(|day| day.at(1, 0, 0, 0));
+            if (from..to).contains(&utc) {
+                7200
+            } else {
+                3600
+            }
+        };
+        app.upcoming = Some(date(2027, 10, 31).at(3, 0, 0, 0));
+        // It is 2:55 for the first time, and an hour later once more.
+        app.state.set_time(1_824_944_100_000, 7200);
+        assert_eq!(app.state.time, date(2027, 10, 31).at(2, 55, 0, 0));
+        assert_eq!(app.reminder(), Some(SignedDuration::from_mins(60)));
+        app.state.set_time(1_824_947_700_000, 3600);
+        assert_eq!(app.state.time, date(2027, 10, 31).at(2, 55, 0, 0));
+        assert_eq!(app.reminder(), Some(SignedDuration::ZERO));
+        // In spring, 3:00 comes right after 1:59.
+        app.upcoming = Some(date(2027, 3, 28).at(3, 0, 0, 0));
+        app.state.set_time(1_806_195_300_000, 3600);
+        assert_eq!(app.state.time, date(2027, 3, 28).at(1, 55, 0, 0));
+        assert_eq!(app.reminder(), Some(SignedDuration::ZERO));
         fs::remove_dir_all(folder).ok();
     }
 
