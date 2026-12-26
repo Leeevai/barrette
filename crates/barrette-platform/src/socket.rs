@@ -1,7 +1,7 @@
 //! How one Barrette reaches the other that runs already on macOS and Linux: through a
 //! socket in a folder that only the same person can open.
 
-use crate::paths::NAME;
+use crate::{line, paths::NAME};
 use std::{
     fs::{self, DirBuilder, Permissions},
     io::{self, ErrorKind},
@@ -13,12 +13,9 @@ use std::{
     time::Duration,
 };
 
-/// How long the other end has for every part of what it says.
-const PATIENCE: Duration = Duration::from_secs(3);
-
 /// Reaches the Barrette that runs. If there is none, that fails.
 pub(crate) fn connect(name: &str, folder: &Path) -> io::Result<UnixStream> {
-    patient(UnixStream::connect(path(name, folder))?)
+    patient(UnixStream::connect(path(name, folder))?, line::WAIT)
 }
 
 /// Waits for those who connect.
@@ -47,7 +44,7 @@ impl Listener {
     /// Waits until somebody connects. What they say can be read, and what is
     /// written is the answer.
     pub fn accept(&mut self) -> io::Result<UnixStream> {
-        patient(self.socket.accept()?.0)
+        patient(self.socket.accept()?.0, line::TURN)
     }
 }
 
@@ -63,9 +60,10 @@ pub(crate) fn close(folder: &Path) {
     fs::remove_file(path(NAME, folder)).ok();
 }
 
-fn patient(stream: UnixStream) -> io::Result<UnixStream> {
-    stream.set_read_timeout(Some(PATIENCE))?;
-    stream.set_write_timeout(Some(PATIENCE))?;
+/// Waits so long for every part of what the other end says, and until it listens.
+fn patient(stream: UnixStream, patience: Duration) -> io::Result<UnixStream> {
+    stream.set_read_timeout(Some(patience))?;
+    stream.set_write_timeout(Some(patience))?;
     Ok(stream)
 }
 

@@ -16,6 +16,10 @@ use crate::windows::pipe::Listener;
 
 /// How long the program has to do what it was asked for.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// How long whoever connects has for every part of what they say. Others wait meanwhile.
+pub(crate) const TURN: Duration = Duration::from_secs(3);
+/// How long they wait for an answer. Somebody else may have had their turn before.
+pub(crate) const WAIT: Duration = Duration::from_secs(12);
 /// How long to wait after somebody could not be heard, at first and at most. If it
 /// happens again and again, the wait gets longer each time.
 const PAUSES: (Duration, Duration) = (Duration::from_millis(20), Duration::from_secs(60));
@@ -181,6 +185,25 @@ fn answer(stream: impl Read + Write, proxy: &Proxy) -> io::Result<()> {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    /// There is only one pipe for all tests on Windows, which has a test of its own.
+    #[cfg(unix)]
+    #[test]
+    fn whoever_says_nothing_does_not_keep_others_from_an_answer() {
+        let root = format!("/tmp/barrette-silent-{}", std::process::id());
+        let folders = Folders::under(Path::new(&root));
+        let mut line = Line::open(&folders).unwrap();
+        line.listen(Proxy::new(|message| {
+            if let Message::Words { answer, .. } = message {
+                answer.give(Ok("here".into()));
+            }
+        }));
+        let _silent = connect(NAME, &folders.runtime).unwrap();
+        let said = ask(&folders, &["next".to_owned()]).unwrap();
+        assert_eq!(said, Ok("here".into()));
+        drop(line);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn words_go_there_and_an_answer_comes_back() {
