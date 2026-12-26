@@ -148,7 +148,7 @@ pub struct App {
     updates: Updates,
     /// Whether to say on the error output what happens.
     pub trace: bool,
-    /// Where other Oriels ask for something.
+    /// Where another Barrette asks for something.
     pub line: Option<Line>,
     playing: NowPlaying<Arc<Cover>>,
     watching: Watching,
@@ -174,7 +174,7 @@ pub struct App {
     resting: bool,
     /// Whether an application has the whole screen.
     fullscreen: bool,
-    /// Whether the person asked for Oriel to stay out of sight.
+    /// Whether the person asked for Barrette to stay out of sight.
     hidden: bool,
     /// Whether keys are recorded, which must not do anything meanwhile.
     recording: bool,
@@ -638,7 +638,7 @@ impl App {
         if self.trace
             && let Err(error) = &events
         {
-            eprintln!("oriel: a calendar could not be read: {error}");
+            eprintln!("barrette: a calendar could not be read: {error}");
         }
         let error = events.as_ref().err().map(String::as_str);
         self.feeds.heard(link, kept, error, times);
@@ -756,7 +756,7 @@ impl App {
             Action::Share(paths) => {
                 self.state.unsent = host.share(&paths).err();
                 if let Some(why) = &self.state.unsent {
-                    eprintln!("oriel: cannot send files: {why}");
+                    eprintln!("barrette: cannot send files: {why}");
                 }
             }
             Action::Timer(command) => {
@@ -871,7 +871,7 @@ impl App {
             "general.launch_at_login" => {
                 let wanted = self.state.settings.general.launch_at_login;
                 if let Err(error) = host.open_at_login(wanted) {
-                    eprintln!("oriel: could not change opening at login: {error}");
+                    eprintln!("barrette: could not change opening at login: {error}");
                     self.state.settings.general.launch_at_login = !wanted;
                 }
             }
@@ -939,7 +939,7 @@ impl App {
     /// Takes in what the computer does by itself.
     fn system(&mut self, host: &mut dyn Host, event: SystemEvent) {
         if self.trace {
-            eprintln!("oriel: the system says {event:?}");
+            eprintln!("barrette: the system says {event:?}");
         }
         match event {
             SystemEvent::Resting => self.resting = true,
@@ -1009,7 +1009,7 @@ impl App {
         }
     }
 
-    /// Does what another Oriel was started for, and says what became of it.
+    /// Does what another Barrette was started for, and says what became of it.
     fn told(&mut self, host: &mut dyn Host, words: &[String], answer: Answer) {
         let said = match Command::read(words) {
             // There is an answer once somebody has looked at the files.
@@ -1498,7 +1498,7 @@ impl App {
         }
         let shows = matches!(self.state.camera, Camera::On(_));
         if self.trace && !(shows && matches!(sight, Sight::Picture(_))) {
-            eprintln!("oriel: the camera says {sight:?}");
+            eprintln!("barrette: the camera says {sight:?}");
         }
         self.camera_due = None;
         match sight {
@@ -1583,7 +1583,7 @@ impl App {
                 format!("{} x {} pixels of", pixels.width(), pixels.height())
             });
             eprintln!(
-                "oriel: {} \"{}\" by \"{}\" from {}, {artwork} artwork",
+                "barrette: {} \"{}\" by \"{}\" from {}, {artwork} artwork",
                 if state.playing {
                     "playing"
                 } else {
@@ -1644,7 +1644,7 @@ impl Handler for App {
         if self.trace {
             let displays = host.displays();
             eprintln!(
-                "oriel: {} displays, the panel goes on {:?}",
+                "barrette: {} displays, the panel goes on {:?}",
                 displays.len(),
                 displays.get(self.display).map(|d| &d.name)
             );
@@ -1659,7 +1659,7 @@ impl Handler for App {
         self.state.timers = timers
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        // What ended while Oriel did not run is shown, but it is too late to ring.
+        // What ended while Barrette did not run is shown, but it is too late to ring.
         let plan = Plan::new(&self.state.settings.timers);
         self.state.timers.tick(self.state.unix, &plan);
         let counters = self.counters_file.read();
@@ -2201,7 +2201,8 @@ mod tests {
 
     /// A program in a folder of its own, started on a recorder.
     fn start(name: &str) -> (App, Recorder, PathBuf) {
-        let folder = std::env::temp_dir().join(format!("oriel-app-{}-{name}", std::process::id()));
+        let folder =
+            std::env::temp_dir().join(format!("barrette-app-{}-{name}", std::process::id()));
         fs::remove_dir_all(&folder).ok();
         // Not for the first time.
         let folders = Folders::under(&folder);
@@ -2245,7 +2246,7 @@ mod tests {
 
     #[test]
     fn the_first_start_says_hello_and_no_other() {
-        let folder = std::env::temp_dir().join(format!("oriel-first-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("barrette-first-{}", std::process::id()));
         fs::remove_dir_all(&folder).ok();
         for hello in [true, false] {
             let mut app = App::new(Folders::under(&folder));
@@ -2837,7 +2838,7 @@ mod tests {
             app.wake(&mut host);
         }
         assert!(
-            host.told.1.starts_with("Button \"Oriel\""),
+            host.told.1.starts_with("Button \"Barrette\""),
             "{}",
             host.told.1
         );

@@ -17,7 +17,7 @@ const BORDER: f32 = 33.0 / 300.0;
 pub(crate) fn read(bytes: &[u8], trace: bool) -> Option<Arc<Cover>> {
     let picture = Picture::decode(bytes, SIDE);
     if trace && picture.is_none() {
-        eprintln!("oriel: {} bytes of artwork are no picture", bytes.len());
+        eprintln!("barrette: {} bytes of artwork are no picture", bytes.len());
     }
     Some(Arc::new(picture?.into()))
 }

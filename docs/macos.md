@@ -1,9 +1,9 @@
-# Oriel on macOS
+# Barrette on macOS
 
-How each part of Oriel reaches macOS, and what that costs. Oriel needs macOS 14 or newer, on
-Apple silicon or Intel. [How to install it](install.md#macos) is on its own page.
+How each part of Barrette reaches macOS, and what that costs. Barrette needs macOS 14 or
+newer, on Apple silicon or Intel. [How to install it](install.md#macos) is on its own page.
 
-Oriel never asks for Accessibility, screen recording or input monitoring. It may ask for
+Barrette never asks for Accessibility, screen recording or input monitoring. It may ask for
 your calendar and for the camera, and only when you click on the button for that.
 
 ## The window
@@ -13,8 +13,8 @@ it does not activate it, so whatever has the keyboard keeps it until a field in 
 edited, and gets it back afterwards. Clicks go through wherever the panel is transparent.
 
 The panel closes once the pointer has left it. In rare cases, nothing that macOS says tells
-Oriel so, and it would stay open. That is why Oriel also looks where the pointer is, twice a
-second and only while the panel is open.
+Barrette so, and it would stay open. That is why Barrette also looks where the pointer is,
+twice a second and only while the panel is open.
 
 Everything in it is drawn by `barrette-draw` into memory that the window server shows without
 copying it. While something moves, a `CADisplayLink` asks for frames in step with the
@@ -23,25 +23,25 @@ the movement is over, the link stops and nothing runs any more.
 
 ## Now playing
 
-macOS has not given ordinary programs any now-playing data since version 15.4. Oriel loads a
+macOS has not given ordinary programs any now-playing data since version 15.4. Barrette loads a
 small library into `/usr/bin/perl`, which the system does allow, and reads what it writes.
 [The architecture](architecture.md#now-playing-on-macos) has the details.
 
 On macOS 26, Music has no artwork for the system when it plays a file that it has only just
-added, for instance after a double-click. Oriel shows a note instead, and the artwork from
+added, for instance after a double-click. Barrette shows a note instead, and the artwork from
 the next time on. Songs that are in the library already always have theirs.
 
 What plays in Safari comes from a part of it with a name of its own, `com.apple.WebKit.GPU`.
-macOS also says which application such a part belongs to, and that is the one that Oriel
+macOS also says which application such a part belongs to, and that is the one that Barrette
 shows, ignores and brings to the front.
 
 ## The clipboard
 
-There is no notification for a change of the pasteboard, so Oriel asks for its change count
+There is no notification for a change of the pasteboard, so Barrette asks for its change count
 every three quarters of a second, and lets the system group that with other wake-ups. Only
 when the count is different is anything read, a tenth of a second later. Programs clear the
 pasteboard first, which is all that counts, and fill it after that. While there is nothing
-on it, Oriel looks again, for six seconds at most. When the panel opens, it looks at once,
+on it, Barrette looks again, for six seconds at most. When the panel opens, it looks at once,
 so that something you have only just copied is there.
 
 Apple has announced that macOS will ask before an application reads what others copied. Up
@@ -60,9 +60,9 @@ is one question and not several.
   memory until something else is copied.
 - Formatted text is kept with its formatting, up to half a megabyte for each format.
 
-The history is in `~/Library/Application Support/Oriel/clipboard/`, in a file named after
-the boot of the computer. So it survives an update of Oriel and goes with a restart. *Until
-deleted* uses one file for ever, and *Until Oriel quits* writes nothing. The name is
+The history is in `~/Library/Application Support/Barrette/clipboard/`, in a file named after
+the boot of the computer. So it survives an update of Barrette and goes with a restart. *Until
+deleted* uses one file for ever, and *Until Barrette quits* writes nothing. The name is
 `kern.bootsessionuuid`. The time of the boot would not do, as it changes when macOS sets the
 clock right.
 
@@ -95,11 +95,11 @@ go.
 ## The calendar
 
 Events come from EventKit. macOS asks you first, when you click on the button for it on the
-calendar page. Oriel only reads them, and reads them again when the system says that
+calendar page. Barrette only reads them, and reads them again when the system says that
 something changed.
 
 [After an update](install.md#after-an-update), macOS asks again, and until the next start it
-goes on saying that nobody was asked. So Oriel remembers the answer. When you come back to
+goes on saying that nobody was asked. So Barrette remembers the answer. When you come back to
 the page, it asks the system once more, which shows no second question but knows whether you
 changed your mind.
 
@@ -121,23 +121,23 @@ it out.
 
 ## The rest
 
-- Oriel is an application without an icon in the Dock, and <kbd>⌘</kbd><kbd>Tab</kbd> goes
+- Barrette is an application without an icon in the Dock, and <kbd>⌘</kbd><kbd>Tab</kbd> goes
   past it. Opening it once more, such as from Spotlight, opens the panel. The system makes
-  Oriel the active application then, and Oriel hands that back at once to the one from
+  Barrette the active application then, and Barrette hands that back at once to the one from
   before. The panel gets keys without it.
 - *Menu bar icon* adds an `NSStatusItem` with a template image, so it has the colours of the
   menu bar.
 - Shortcuts are registered with Carbon's hot keys, which need no permission. They go by the
   letter on the key, also on French and German keyboards.
 - *Open at login* uses `SMAppService`, the list in System Settings.
-- Oriel rests while the computer sleeps, the display is dark, or it is locked.
+- Barrette rests while the computer sleeps, the display is dark, or it is locked.
 - An application that takes the whole screen is found in the window list of Core Graphics,
   by the black window that the system puts behind it. Beside a notch, its own window is
   smaller than the screen. Some players, such as mpv and VLC, fill the screen by themselves,
   and hide the menu bar and the Dock for that, which the system tells. The panel hides while
   *Hide in full screen* is on, and comes back for a shortcut.
 - With *Where I work*, the screen is that of the first window in the same list that belongs
-  to the active application. Oriel looks when another application, space or screen becomes
+  to the active application. Barrette looks when another application, space or screen becomes
   the active one, and for a shortcut, never in between. So it hears of a window that was
   dragged to another screen a little later.
 - With *Announce the volume*, Core Audio tells when the volume, the mute switch or the
@@ -147,5 +147,5 @@ it out.
 - Clicks somewhere else, which close the panel, are seen by a global monitor for mouse
   buttons. That needs no permission.
 - Haptic feedback comes from `NSHapticFeedbackManager`, which only trackpads answer.
-- Oriel ends properly when it is told to by `kill`, by a logout or by
+- Barrette ends properly when it is told to by `kill`, by a logout or by
   <kbd>Ctrl</kbd><kbd>C</kbd> in the terminal: what was changed is written first.

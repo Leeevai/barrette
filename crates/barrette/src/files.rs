@@ -74,7 +74,10 @@ impl Kept {
             Ok(_) => format!("it is kept as {}", aside.display()),
             Err(error) => format!("it could not be kept: {error}"),
         };
-        eprintln!("oriel: cannot read {}: {why}; {done}", self.path.display());
+        eprintln!(
+            "barrette: cannot read {}: {why}; {done}",
+            self.path.display()
+        );
     }
 
     /// Has it written at a time. More changes until then are written with it.
@@ -100,7 +103,7 @@ mod tests {
     use super::*;
 
     fn folder(name: &str) -> PathBuf {
-        let name = format!("oriel-files-{}-{name}", std::process::id());
+        let name = format!("barrette-files-{}-{name}", std::process::id());
         let folder = std::env::temp_dir().join(name);
         fs::remove_dir_all(&folder).ok();
         folder

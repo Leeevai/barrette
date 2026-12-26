@@ -7,11 +7,11 @@ use barrette_ui::View;
 
 /// What the menu offers, in order. Without a name, it is a line between others.
 pub(crate) const ITEMS: &[Option<&str>] = &[
-    Some("Open Oriel"),
+    Some("Open Barrette"),
     Some("Clipboard"),
     Some("Settings"),
     None,
-    Some("Quit Oriel"),
+    Some("Quit Barrette"),
 ];
 
 /// What an item asks for, by its place in the menu.

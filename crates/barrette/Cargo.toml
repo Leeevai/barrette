@@ -1,5 +1,5 @@
 [package]
-name = "oriel"
+name = "barrette"
 description = "A panel below the notch, or where one would be"
 version.workspace = true
 edition.workspace = true

@@ -34,7 +34,7 @@ pub struct Lens {
 /// What became of a camera.
 #[derive(Debug)]
 pub enum Sight {
-    /// The system asks the person whether Oriel may use it.
+    /// The system asks the person whether Barrette may use it.
     Asked,
     /// It works.
     On {
@@ -45,7 +45,7 @@ pub enum Sight {
     },
     /// There is a new picture.
     Picture(Film),
-    /// The person or the system does not let Oriel use it.
+    /// The person or the system does not let Barrette use it.
     Denied,
     /// There is none.
     Missing,

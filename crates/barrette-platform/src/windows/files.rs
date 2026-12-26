@@ -32,7 +32,7 @@ pub(crate) fn open_link(link: &str) {
         let link = link.to_owned();
         on_the_side(move || execute(&link, None));
     } else {
-        eprintln!("oriel: this is not a link that can be opened");
+        eprintln!("barrette: this is not a link that can be opened");
     }
 }
 
@@ -108,7 +108,10 @@ pub(crate) fn on_the_side(job: impl FnOnce() -> Result<()> + Send + 'static) {
     let work = move || {
         let _com = Com::start(COINIT_APARTMENTTHREADED);
         if let Err(error) = job() {
-            eprintln!("oriel: the system could not open it: {}", error.message());
+            eprintln!(
+                "barrette: the system could not open it: {}",
+                error.message()
+            );
         }
     };
     thread::Builder::new().name("open".into()).spawn(work).ok();
@@ -120,7 +123,7 @@ mod tests {
 
     #[test]
     fn a_file_in_the_recycle_bin_is_gone_from_its_place() {
-        let path = std::env::temp_dir().join(format!("oriel-trash-{}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!("barrette-trash-{}.txt", std::process::id()));
         std::fs::write(&path, "text").unwrap();
         trash(path.to_str().unwrap()).unwrap();
         assert!(!path.exists());

@@ -1,7 +1,7 @@
-# Oriel on Windows
+# Barrette on Windows
 
-How each part of Oriel reaches Windows, and what to know about it. Oriel needs Windows 11,
-or Windows 10 from version 1809 on, which nobody has tried yet. None of it needs an
+How each part of Barrette reaches Windows, and what to know about it. Barrette needs Windows
+11, or Windows 10 from version 1809 on, which nobody has tried yet. None of it needs an
 administrator. [How to install it](install.md#windows) is on its own page.
 
 Windows have their titles and tabs at the top of the screen. So the closed shape hides there
@@ -31,11 +31,11 @@ keys, such as Spotify and browsers. It says when a track, a position or a state 
 nothing is asked in between.
 
 - Many players have a new title first and its artwork a moment later, and until then the
-  artwork is still that of the last track. Oriel does not show that. It looks again up to
+  artwork is still that of the last track. Barrette does not show that. It looks again up to
   four times in three seconds.
 - Of several players, it follows the one that the media keys would control, as long as that
   one plays.
-- Spotify hands out covers in a frame with its logo. Oriel cuts that off.
+- Spotify hands out covers in a frame with its logo. Barrette cuts that off.
 
 ## The clipboard
 
@@ -49,7 +49,7 @@ other programs can take a while to hand it over.
 - Pictures are kept as PNG files, whatever format they were copied in.
 - Formatted text is kept with its formatting, up to half a megabyte for each format.
 
-The history is in `%LOCALAPPDATA%\Oriel\clipboard\`, in a file named after the session. When
+The history is in `%LOCALAPPDATA%\Barrette\clipboard\`, in a file named after the session. When
 people shut Windows down, it only sleeps, so that it starts faster. A key in the registry
 that it forgets when they sign out tells one session from the next. *Until the computer
 restarts* therefore also ends with signing out.
@@ -73,7 +73,7 @@ average.
 ## The mirror
 
 Pictures come from Media Foundation, which is not loaded before the camera is turned on for
-the first time. Windows does not ask. If the page says that Oriel may not use the camera,
+the first time. Windows does not ask. If the page says that Barrette may not use the camera,
 switch *Let desktop apps access your camera* on in the privacy settings.
 
 ## The rest
@@ -83,19 +83,19 @@ switch *Let desktop apps access your camera* on in the privacy settings.
 - Shortcuts are registered with `RegisterHotKey`. The settings say if another program has
   one already.
 - *Open at login* is an entry below `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
-  The Task Manager can switch it off, and Oriel sees that.
-- Oriel rests while the computer sleeps, its screens are dark, or it is locked.
+  The Task Manager can switch it off, and Barrette sees that.
+- Barrette rests while the computer sleeps, its screens are dark, or it is locked.
 - The battery is read every thirty seconds, and at once when Windows says that the charger
   came or went.
 - The taskbar says when an application takes a whole screen. The panel hides while *Hide in
   full screen* is on, and comes back for a shortcut.
 - With *Where I work*, Windows says when another window comes to the front or was moved.
-  Where the pointer is, Oriel only asks for a shortcut.
+  Where the pointer is, Barrette only asks for a shortcut.
 - With *Announce the volume*, Windows tells when the volume or the device for sound changes.
   It still shows its own display too.
 - A click elsewhere is seen with raw input, only while the panel is open. Touching the
   screen elsewhere does not close it.
-- `oriel.exe` has no console, so a terminal does not wait for what it says. `oriel.cmd` in
-  the folder `bin` does, and is the one to use there. Scripts and other programs can start
-  either of them.
+- `barrette.exe` has no console, so a terminal does not wait for what it says.
+  `barrette.cmd` in the folder `bin` does, and is the one to use there. Scripts and other
+  programs can start either of them.
 - There is no way to read the calendar of Windows. Links and files work.

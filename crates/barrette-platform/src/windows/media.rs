@@ -68,7 +68,7 @@ impl Media {
             let _com = Com::start(COINIT_MULTITHREADED);
             match Listener::new(tell, trace) {
                 Ok(listener) => listener.run(&heard, &proxy),
-                Err(error) => eprintln!("oriel: cannot see what plays: {}", error.message()),
+                Err(error) => eprintln!("barrette: cannot see what plays: {}", error.message()),
             }
             proxy.send(Message::Media {
                 state: MediaState::unavailable(),
@@ -298,7 +298,7 @@ impl Listener {
                     }
                     self.players.push(player);
                 }
-                Err(error) => eprintln!("oriel: cannot hear a player: {}", error.message()),
+                Err(error) => eprintln!("barrette: cannot hear a player: {}", error.message()),
             }
         }
         // The same program may be there in another way now.
@@ -308,7 +308,7 @@ impl Listener {
         }
         if self.trace {
             let names: Vec<_> = self.players.iter().map(|player| &player.id).collect();
-            eprintln!("oriel: the players are {names:?}");
+            eprintln!("barrette: the players are {names:?}");
         }
         started
     }

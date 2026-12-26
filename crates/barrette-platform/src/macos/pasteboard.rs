@@ -65,7 +65,10 @@ mod tests {
 
     #[test]
     fn what_was_copied_can_be_read() {
-        let (kind, other) = (ns_string!("app.oriel.dots"), ns_string!("app.oriel.lines"));
+        let (kind, other) = (
+            ns_string!("app.barrette.dots"),
+            ns_string!("app.barrette.lines"),
+        );
         let own = NSPasteboard::pasteboardWithUniqueName();
         let read = |kind| read(&own.name(), kind).map(|data| data.to_vec());
         assert_eq!(read(kind), None);

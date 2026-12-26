@@ -1248,9 +1248,9 @@ pub(crate) fn notch(state: &mut State) {
     state.screen.notch = Some(Rect::new((width - 186.0) / 2.0, 0.0, 186.0, 32.0));
 }
 
-/// What brings Oriel up to date on a Mac.
+/// What brings Barrette up to date on a Mac.
 const INSTALLER: &str =
-    "curl -fsSL https://raw.githubusercontent.com/Leeevai/oriel/main/packaging/install.sh | sh";
+    "curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/install.sh | sh";
 
 /// There is a newer version, and perhaps a command to get it.
 fn newer(state: &mut State, command: Option<&'static str>) {

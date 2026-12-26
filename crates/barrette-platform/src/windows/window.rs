@@ -62,7 +62,7 @@ pub(crate) const WISH: u32 = WM_APP + 5;
 /// The icon was chosen with the keyboard. The system has no name for it here.
 const KEY_SELECT: u32 = NIN_SELECT + 1;
 /// What windows of this kind are called.
-pub(crate) const CLASS: &str = "Oriel";
+pub(crate) const CLASS: &str = "Barrette";
 /// The timer for what happens later.
 const LATER: usize = 1;
 /// What mice are called among all devices that people use: a page and a number.

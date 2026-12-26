@@ -47,7 +47,7 @@ impl Share {
         }
         *self.files.lock().unwrap_or_else(PoisonError::into_inner) = paths.to_vec();
         if let Err(error) = self.show() {
-            eprintln!("oriel: cannot share this: {}", error.message());
+            eprintln!("barrette: cannot share this: {}", error.message());
         }
     }
 
@@ -84,7 +84,7 @@ fn answer(request: &DataRequest, files: Vec<String>, proxy: Proxy) -> Result<()>
     let work = move || {
         let _com = Com::start(COINIT_MULTITHREADED);
         if let Err(error) = fill(&data, &files) {
-            eprintln!("oriel: cannot share this: {}", error.message());
+            eprintln!("barrette: cannot share this: {}", error.message());
         }
         wait.Complete().ok();
     };

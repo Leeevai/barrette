@@ -14,7 +14,7 @@ x11rb::atom_manager! {
         CLIPBOARD,
         CLIPBOARD_MANAGER,
         INCR,
-        ORIEL_DATA,
+        BARRETTE_DATA,
         SAVE_TARGETS,
         TARGETS,
         UTF8_STRING,
@@ -107,12 +107,16 @@ impl Link {
     /// Gives a window its name and the program it belongs to.
     pub fn introduce(&self, window: Window) {
         let texts: [(Atom, Atom, &[u8]); 3] = [
-            (AtomEnum::WM_NAME.into(), AtomEnum::STRING.into(), b"Oriel"),
-            (self.atoms._NET_WM_NAME, self.atoms.UTF8_STRING, b"Oriel"),
+            (
+                AtomEnum::WM_NAME.into(),
+                AtomEnum::STRING.into(),
+                b"Barrette",
+            ),
+            (self.atoms._NET_WM_NAME, self.atoms.UTF8_STRING, b"Barrette"),
             (
                 AtomEnum::WM_CLASS.into(),
                 AtomEnum::STRING.into(),
-                b"oriel\0Oriel\0",
+                b"barrette\0Barrette\0",
             ),
         ];
         for (property, kind, text) in texts {

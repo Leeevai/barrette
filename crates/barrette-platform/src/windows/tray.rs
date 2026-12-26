@@ -106,7 +106,7 @@ impl Tray {
     /// Tells the taskbar about the icon. Returns whether it took that.
     fn tell(&self, what: NOTIFY_ICON_MESSAGE) -> bool {
         let mut name = [0; 128];
-        for (to, unit) in name.iter_mut().zip("Oriel".encode_utf16()) {
+        for (to, unit) in name.iter_mut().zip("Barrette".encode_utf16()) {
             *to = unit;
         }
         let about = NOTIFYICONDATAW {
@@ -143,7 +143,7 @@ pub(crate) fn new_taskbar() -> u32 {
 /// system does not come back before that, but calls the window meanwhile.
 pub(crate) fn show_menu(window: HWND, at: POINT) {
     let chosen = unsafe { choose(window, at) }.unwrap_or_else(|error| {
-        eprintln!("oriel: cannot show the menu: {}", error.message());
+        eprintln!("barrette: cannot show the menu: {}", error.message());
         None
     });
     if let Some(request) = chosen.and_then(menu::request) {

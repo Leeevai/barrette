@@ -1,4 +1,4 @@
-//! A small software renderer for Oriel.
+//! A small software renderer for Barrette.
 //!
 //! Everything the app shows is drawn by this crate into a buffer of pixels that
 //! the window system can show as it is. There is no GPU context to keep alive

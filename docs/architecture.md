@@ -1,6 +1,6 @@
 # Architecture
 
-Oriel is one native program, written in Rust. It draws its own interface in software and
+Barrette is one native program, written in Rust. It draws its own interface in software and
 hands finished pixels to the window system. There is no webview, no GUI framework and no GPU
 code.
 
@@ -36,8 +36,8 @@ Low memory is a hard requirement, so the interface is drawn natively.
 | `barrette-ui` | Widgets, pages, the panel and how it moves. It turns state and events into pixels and actions |
 | `barrette-platform` | Windows, clipboard, media, measurements and everything else that is different on each system |
 | `barrette-nowplaying` | The library that reads what plays on macOS |
-| `oriel` | The program that ties them together, with its files and commands |
-| `xtask` | Chores for people who work on Oriel: pictures, measurements, the page of settings |
+| `barrette` | The program that ties them together, with its files and commands |
+| `xtask` | Chores for people who work on Barrette: pictures, measurements, the page of settings |
 
 Each crate only uses those above it in the table. The first three work without any window
 system. `helpers/translate.swift` is the only part that is not Rust, since only Swift can
@@ -49,7 +49,7 @@ ask macOS for translations.
 system is a `Host`, which the program asks for things.
 
 1. The system says something: the pointer moved, a track changed, a measurement is there.
-2. `App` in `oriel` changes its `State`. That is the one place with everything that can be
+2. `App` in `barrette` changes its `State`. That is the one place with everything that can be
    seen.
 3. `Shell` in `barrette-ui` gets the event and the state. It runs the page that is open once to
    find out what the event means. A click may change something in the page, or become an
@@ -138,11 +138,11 @@ which sleeps while there is nothing to do, and answers with a `Message`:
   after a new one
 - the clipboard on Windows and Linux, where another program may take its time to hand
   something over
-- files: everything that Oriel writes and removes, and the notes and copies that it reads.
+- files: everything that Barrette writes and removes, and the notes and copies that it reads.
   That happens in the order of the changes, on a thread that is gone once nothing is left to
   do. The settings, the notes and the copies each have one of their own. If a file changes
   again before its turn has come, only the last text is written. What is deleted from the
-  clipboard is erased first. When Oriel quits, it waits until everything is written and
+  clipboard is erased first. When Barrette quits, it waits until everything is written and
   erased, but for nothing that is only read, and not for a disk that does not answer
 - files for the shelf: they can be on another computer that does not answer
 - copied pictures: they are written to files there, with a small copy for the list, and
@@ -154,18 +154,18 @@ which sleeps while there is nothing to do, and answers with a `Message`:
 ## Now playing on macOS
 
 macOS has not given ordinary programs any now-playing data since version 15.4. But it still
-gives it to programs that are part of the system. So Oriel starts `/usr/bin/perl`, and has
+gives it to programs that are part of the system. So Barrette starts `/usr/bin/perl`, and has
 it load a small library: `barrette-nowplaying`. This technique comes from
 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter).
 
 The library is told when something changes, so nothing is asked in between. It writes one
 line of JSON for every change and, when the artwork is new, its bytes right after the line.
-Commands such as `next` go the other way, on its input. It ends together with Oriel.
+Commands such as `next` go the other way, on its input. It ends together with Barrette.
 
 Three details matter:
 
 - After a track change, the first report can come without artwork, and a second one brings
-  it. Oriel waits for that one, and never leaves the artwork of the last track there if it
+  it. Barrette waits for that one, and never leaves the artwork of the last track there if it
   does not come.
 - One new track is six notifications or more. The library waits for 30 ms after the first
   one, and asks once.
@@ -178,11 +178,11 @@ Linux](linux.md#what-plays) and [media sessions on Windows](windows.md#now-playi
 ## Files and commands
 
 Everything is kept in [readable files](guide.md#where-your-things-are), as JSON or Markdown.
-A file is written some seconds after something in it changed, or when Oriel ends, and always
+A file is written some seconds after something in it changed, or when Barrette ends, and always
 as a whole: what was in it stays until the new text is complete.
 
-A command such as `oriel next` is handed to the Oriel that runs already, through a socket in
-a folder that only you can open, or a named pipe on Windows that only you can use.
+A command such as `barrette next` is handed to the Barrette that runs already, through a
+socket in a folder that only you can open, or a named pipe on Windows that only you can use.
 
 ## How it is tested
 

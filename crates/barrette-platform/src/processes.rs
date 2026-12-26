@@ -217,7 +217,7 @@ mod tests {
         let this = this.expect("it is one of them");
         let core = 100.0 / system.cpus().len() as f32;
         assert!(this.cpu > core * 0.2, "{this:?}, a core is {core}%");
-        assert!(this.name.contains("oriel"), "{this:?}");
+        assert!(this.name.contains("barrette"), "{this:?}");
         assert!(all.is_sorted_by(|a, b| a.cpu >= b.cpu));
         assert_eq!(processes.read(&mut system, 3).1.len(), 3);
     }

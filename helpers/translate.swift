@@ -1,6 +1,6 @@
 // Translates text with what macOS has for it. Nothing leaves the computer.
 //
-// Oriel starts this program when something is to be translated and ends it when
+// Barrette starts this program when something is to be translated and ends it when
 // that is over, because only Swift can ask macOS for a translation. It reads one
 // question per line and answers each with one line, both in JSON:
 //

@@ -3,7 +3,7 @@
 use std::{ffi::CStr, ptr};
 
 /// Names for it. The first one stays until the Mac restarts. The other is what earlier
-/// versions of Oriel used: the second of the start, which changes when the clock is set
+/// versions of Barrette used: the second of the start, which changes when the clock is set
 /// right.
 pub(crate) fn names() -> Vec<String> {
     let time = sysinfo::System::boot_time().ok();

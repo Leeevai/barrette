@@ -37,7 +37,7 @@ define_class!(
     /// again. Some fill the screen by themselves then, which nothing else tells.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielBars"]
+    #[name = "BarretteBars"]
     struct Bars;
 
     impl Bars {

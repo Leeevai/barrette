@@ -640,7 +640,7 @@ fn swap(state: &State, local: &mut Local) {
         Some(Ok(answer)) if !draft.text.trim().is_empty() => {
             draft.text.clone_from(&answer.text);
             draft.to = known(&answer.from);
-            // Whoever leaves the language to Oriel goes on doing so.
+            // Whoever leaves the language to Barrette goes on doing so.
             draft.from = draft.from.and(known(&answer.to));
         }
         _ => {
@@ -801,7 +801,7 @@ mod tests {
     }
 
     #[test]
-    fn a_language_can_be_said_and_left_to_oriel_again() {
+    fn a_language_can_be_said_and_left_to_barrette_again() {
         let mut desk = Desk::new();
         desk.state.languages = vec!["en"];
         desk.state.translation.languages = vec!["en", "fr", "it"];

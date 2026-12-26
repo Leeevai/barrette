@@ -6,7 +6,7 @@
 
 use std::{env, error::Error, fs, path::Path};
 
-const ICO: &str = "../../packaging/windows/oriel.ico";
+const ICO: &str = "../../packaging/windows/barrette.ico";
 
 /// The numbers for the kinds of resources.
 const ICON: u16 = 3;
@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     all.extend(resource(ICONS, 1, &icons));
     all.extend(resource(VERSION, 1, &version()?));
-    let file = Path::new(&env::var("OUT_DIR")?).join("oriel.res");
+    let file = Path::new(&env::var("OUT_DIR")?).join("barrette.res");
     fs::write(&file, all)?;
     println!("cargo:rustc-link-arg-bins={}", file.display());
     // Only screen readers need this one.
@@ -101,12 +101,12 @@ fn version() -> Result<Vec<u8>, Box<dyn Error>> {
         numbers.extend(u32::to_le_bytes(number));
     }
     let texts = [
-        ("FileDescription", "Oriel"),
+        ("FileDescription", "Barrette"),
         ("FileVersion", &version),
-        ("InternalName", "oriel"),
+        ("InternalName", "barrette"),
         ("LegalCopyright", "MIT license"),
-        ("OriginalFilename", "oriel.exe"),
-        ("ProductName", "Oriel"),
+        ("OriginalFilename", "barrette.exe"),
+        ("ProductName", "Barrette"),
         ("ProductVersion", &version),
     ];
     let texts = texts.map(|(name, text)| {

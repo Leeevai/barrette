@@ -1,6 +1,6 @@
 [package]
 name = "barrette-platform"
-description = "What the window system does for Oriel, on every system"
+description = "What the window system does for Barrette, on every system"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

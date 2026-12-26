@@ -67,7 +67,7 @@ impl Client {
         };
         // Whoever runs the server is known by the connection already.
         client.ask(AUTH, &Words::default().number(VERSION).bytes(&cookie()))?;
-        let name = Words::default().list(&[("application.name", "Oriel")]);
+        let name = Words::default().list(&[("application.name", "Barrette")]);
         client.ask(SET_CLIENT_NAME, &name)?;
         client.ask(SUBSCRIBE, &Words::default().number(DEVICES))?;
         Ok(client)

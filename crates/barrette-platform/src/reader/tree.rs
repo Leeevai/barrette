@@ -35,7 +35,7 @@ impl Page {
             // The window itself is there already.
             Role::GenericContainer
         });
-        root.set_label("Oriel");
+        root.set_label("Barrette");
         // Places are in pixels, from the top left of the window.
         let from = Vec2::new(-f64::from(self.from.x), -f64::from(self.from.y));
         root.set_transform(Affine::scale(self.scale.into()) * Affine::translate(from));

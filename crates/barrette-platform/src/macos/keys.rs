@@ -66,7 +66,7 @@ impl Shortcuts {
                     self.registered.push(hotkey);
                 }
                 Err(error) => {
-                    eprintln!("oriel: cannot register the shortcut {keys}: {error}");
+                    eprintln!("barrette: cannot register the shortcut {keys}: {error}");
                     failed.push(keys.clone());
                 }
             }

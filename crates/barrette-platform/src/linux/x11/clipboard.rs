@@ -171,7 +171,7 @@ impl<'a> Keeper<'a> {
     /// Asks the other program for what is on the clipboard, in one of its types.
     fn ask(&mut self, kind: Atom, time: Timestamp) -> Option<Vec<u8>> {
         let (atoms, window) = (self.link.atoms, self.window);
-        let (selection, property) = (atoms.CLIPBOARD, atoms.ORIEL_DATA);
+        let (selection, property) = (atoms.CLIPBOARD, atoms.BARRETTE_DATA);
         let conn = &self.link.conn;
         conn.delete_property(window, property).ok()?;
         conn.convert_selection(window, selection, kind, property, time)
@@ -215,7 +215,7 @@ impl<'a> Keeper<'a> {
     /// Takes what another program left at the window, and says whether that is
     /// everything.
     fn fetch(&self) -> Option<(Vec<u8>, bool)> {
-        let property = self.link.atoms.ORIEL_DATA;
+        let property = self.link.atoms.BARRETTE_DATA;
         let most = (MOST / 4) as u32;
         let conn = &self.link.conn;
         let reply = conn.get_property(true, self.window, property, AtomEnum::ANY, 0, most);
@@ -401,7 +401,7 @@ impl<'a> Keeper<'a> {
     /// Asks whoever keeps the clipboard of programs that end to do so.
     fn hand_over(&mut self) {
         let atoms = self.link.atoms;
-        let (manager, property) = (atoms.CLIPBOARD_MANAGER, atoms.ORIEL_DATA);
+        let (manager, property) = (atoms.CLIPBOARD_MANAGER, atoms.BARRETTE_DATA);
         let conn = &self.link.conn;
         let owner = conn.get_selection_owner(manager).ok();
         let owner = owner.and_then(|cookie| cookie.reply().ok());

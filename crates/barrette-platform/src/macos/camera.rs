@@ -53,7 +53,7 @@ impl Camera {
         let shared = Arc::new(Shared {
             task: Task::new(lens, proxy),
             session: Mutex::new(None),
-            queue: DispatchQueue::new("oriel.camera", None),
+            queue: DispatchQueue::new("barrette.camera", None),
         });
         let this = shared.clone();
         shared.queue.exec_async(move || Shared::open(&this));
@@ -78,7 +78,7 @@ impl Drop for Camera {
     }
 }
 
-/// Whether the person lets Oriel use the camera.
+/// Whether the person lets Barrette use the camera.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Permission {
     Unasked,
@@ -143,7 +143,7 @@ impl Shared {
 
 define_class!(
     #[unsafe(super(NSObject))]
-    #[name = "OrielEye"]
+    #[name = "BarretteEye"]
     #[ivars = Arc<Task>]
     /// Gets the pictures.
     struct Eye;
@@ -315,7 +315,7 @@ impl Kit {
         } else {
             c"AVCaptureSessionPreset640x480"
         };
-        let pictures = DispatchQueue::new("oriel.camera.pictures", None);
+        let pictures = DispatchQueue::new("barrette.camera.pictures", None);
         unsafe {
             let fits: bool = msg_send![&*session, canAddInput: &*input];
             let gives: bool = msg_send![&*session, canAddOutput: &*output];

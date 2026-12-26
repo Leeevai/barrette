@@ -450,7 +450,7 @@ mod tests {
             eprintln!("There is no Media Foundation here.");
             return;
         };
-        let path = std::env::temp_dir().join(format!("oriel-{}.avi", std::process::id()));
+        let path = std::env::temp_dir().join(format!("barrette-{}.avi", std::process::id()));
         fs::write(&path, film(64, 48)).unwrap();
         let open: unsafe extern "system" fn(PCWSTR, *mut c_void, Out) -> HRESULT =
             unsafe { function(w!("mfreadwrite.dll"), s!("MFCreateSourceReaderFromURL")) }.unwrap();

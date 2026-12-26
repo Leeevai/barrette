@@ -272,7 +272,7 @@ impl Glyph {
                 let pixels = pixels.iter().map(pack).collect();
                 Ink::Color(Picture::new(Pixmap::from_pixels(width, height, pixels)))
             }
-            // Only made on request, and Oriel does not ask for it.
+            // Only made on request, and Barrette does not ask for it.
             SwashContent::SubpixelMask => return None,
         };
         Some(Self {

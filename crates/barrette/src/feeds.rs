@@ -288,7 +288,7 @@ mod tests {
     };
 
     fn folder(name: &str) -> PathBuf {
-        let name = format!("oriel-feeds-{}-{name}", std::process::id());
+        let name = format!("barrette-feeds-{}-{name}", std::process::id());
         let folder = std::env::temp_dir().join(name);
         fs::remove_dir_all(&folder).ok();
         fs::create_dir_all(&folder).unwrap();

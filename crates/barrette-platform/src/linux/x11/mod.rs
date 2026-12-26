@@ -428,7 +428,7 @@ impl Desktop for X11 {
     fn token(&mut self) -> Option<String> {
         self.opened += 1;
         let (process, time) = (std::process::id(), self.link.time.get());
-        let name = format!("oriel-{process}-{}_TIME{time}", self.opened);
+        let name = format!("barrette-{process}-{}_TIME{time}", self.opened);
         if self.link.guest {
             announce(&self.link, self.panel.id, &name);
         }
@@ -440,7 +440,7 @@ impl Desktop for X11 {
 /// front if the desktop has heard of that.
 fn announce(link: &Link, window: u32, name: &str) {
     let screen = link.number;
-    let text = format!("new: ID=\"{name}\" NAME=\"Oriel\" SCREEN={screen} SILENT=1\0");
+    let text = format!("new: ID=\"{name}\" NAME=\"Barrette\" SCREEN={screen} SILENT=1\0");
     let atoms = &link.atoms;
     let mut kind = atoms._NET_STARTUP_INFO_BEGIN;
     for part in text.as_bytes().chunks(20) {

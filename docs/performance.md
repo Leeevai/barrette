@@ -1,6 +1,6 @@
 # Performance
 
-Oriel runs all day, so being cheap is a hard requirement. This page says what it costs, how
+Barrette runs all day, so being cheap is a hard requirement. This page says what it costs, how
 that was measured, and what keeps it low.
 
 ## What it costs
@@ -32,9 +32,9 @@ in these numbers.
 ### On a MacBook with a notch
 
 A display with twice the usual sharpness has four times the pixels, and so has every picture
-that Oriel keeps for it. Somebody measured version 0.2.2 on a MacBook Pro with a notch, whose
-display has 1512 × 982 points at twice the sharpness. This is what `footprint` said in one
-short session:
+that Barrette keeps for it. Somebody measured version 0.2.2 on a MacBook Pro with a notch,
+whose display has 1512 × 982 points at twice the sharpness. This is what `footprint` said in
+one short session:
 
 | | Memory |
 | --- | --- |
@@ -53,7 +53,7 @@ display of the usual sharpness. Nobody has measured it on a MacBook yet.
 
 On a Mac, the *Activity Monitor* also lists `perl`. That is the helper that reads what
 plays, inside [a program of macOS that may](architecture.md#now-playing-on-macos). It takes
-about 4 MB more, which are not in the numbers above, and ends when Oriel does.
+about 4 MB more, which are not in the numbers above, and ends when Barrette does.
 
 ## How long a frame takes
 
@@ -92,12 +92,12 @@ instruments go.
 
 **The system says what happens.** Tracks, positions, files, the charger, the calendar, sleep
 and the lock arrive as notifications, and nothing asks for them in between. Where a player
-only says its position when it changes, Oriel goes on counting by itself.
+only says its position when it changes, Barrette goes on counting by itself.
 
 **Screen readers cost others next to nothing.** What is on the panel is only written down for
 them [once one asks](architecture.md#screen-readers). Without one, the processor time, the
 time for a frame, and on macOS and Windows the memory after the start are the same as they
-were before Oriel could do this. On Linux it is 0.3 MB more, nearly all of it parts of the
+were before Barrette could do this. On Linux it is 0.3 MB more, nearly all of it parts of the
 file that the system can let go of. The file itself is larger by 0.3 to 0.4 MB.
 
 **It rests with you.** While the display is dark, the computer sleeps or is locked, it does

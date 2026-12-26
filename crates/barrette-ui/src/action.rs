@@ -80,7 +80,7 @@ pub enum Action {
     OpenNote(String),
     /// Show the file of a note in the file manager.
     RevealNote(String),
-    /// Find out whether there is a newer Oriel.
+    /// Find out whether there is a newer Barrette.
     LookForUpdates,
     /// Close the panel.
     Close,

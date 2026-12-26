@@ -529,7 +529,7 @@ mod tests {
                 "if (a == b) {\n  return c;\n}",
                 "def area(w, h):\n    return w * h",
                 "<div class=\"card\">Hello</div>",
-                "{\n  \"name\": \"oriel\",\n  \"private\": true\n}",
+                "{\n  \"name\": \"barrette\",\n  \"private\": true\n}",
                 "SELECT name FROM songs WHERE plays > 3;",
                 "git push origin main",
                 "cargo build --release",

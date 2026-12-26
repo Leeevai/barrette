@@ -29,12 +29,12 @@ enum Style {
 
 /// Writes the icon for every system below a folder.
 pub(crate) fn all(folder: &Path) -> io::Result<()> {
-    write(&folder.join("macos/oriel.icns"), &icns())?;
+    write(&folder.join("macos/barrette.icns"), &icns())?;
     write(
-        &folder.join("linux/oriel.png"),
+        &folder.join("linux/barrette.png"),
         &draw(256, Style::Plain).to_png(),
     )?;
-    write(&folder.join("windows/oriel.ico"), &ico())
+    write(&folder.join("windows/barrette.ico"), &ico())
 }
 
 fn write(file: &Path, bytes: &[u8]) -> io::Result<()> {

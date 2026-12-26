@@ -82,7 +82,7 @@ mod tests {
 
     #[test]
     fn applications_inside_of_others_and_links_are_left_out() {
-        let folder = env::temp_dir().join(format!("oriel-apps-{}", std::process::id()));
+        let folder = env::temp_dir().join(format!("barrette-apps-{}", std::process::id()));
         for path in ["One.app/Helper.app", "Suite/Two.app", "Thing.bundle/No.app"] {
             fs::create_dir_all(folder.join(path)).unwrap();
         }

@@ -309,7 +309,7 @@ impl Page {
                 };
                 let (name, more) = match thing {
                     Thing::Part(part) => (called(part), part.more.clone()),
-                    _ => ("Oriel".to_owned(), String::new()),
+                    _ => ("Barrette".to_owned(), String::new()),
                 };
                 vec![
                     ("Name", name.into()),
@@ -322,7 +322,7 @@ impl Page {
                 ]
             }
             (APPLICATION, Thing::Program) => vec![
-                ("ToolkitName", "Oriel".into()),
+                ("ToolkitName", "Barrette".into()),
                 ("Version", env!("CARGO_PKG_VERSION").into()),
                 ("ToolkitVersion", env!("CARGO_PKG_VERSION").into()),
                 ("AtspiVersion", "2.1".into()),
@@ -677,7 +677,7 @@ impl Changes {
             detail: "",
             one: 0,
             two: 0,
-            any: "Oriel".into(),
+            any: "Barrette".into(),
         });
         self.add(
             WINDOW.into(),
@@ -828,7 +828,7 @@ fn role(thing: Thing) -> (u32, &'static str) {
 
 /// What else there is to say about something.
 fn attributes(thing: Thing) -> HashMap<String, String> {
-    let mut all = vec![("toolkit", "Oriel")];
+    let mut all = vec![("toolkit", "Barrette")];
     if let Thing::Part(part) = thing {
         match part.kind {
             Kind::Slider | Kind::Opener if !part.value.is_empty() => {
@@ -1072,7 +1072,7 @@ mod tests {
     fn it_says_what_something_is_and_how() {
         let page = tabs();
         assert_eq!(get(&page, &at(2), ACCESSIBLE, "Name"), said("Home"));
-        assert_eq!(get(&page, ROOT, ACCESSIBLE, "Name"), said("Oriel"));
+        assert_eq!(get(&page, ROOT, ACCESSIBLE, "Name"), said("Barrette"));
         assert_eq!(get(&page, &at(2), ACCESSIBLE, "Age"), Answer::Unknown);
         assert_eq!(
             ask(&page, &at(2), (ACCESSIBLE, "GetRole"), &()),

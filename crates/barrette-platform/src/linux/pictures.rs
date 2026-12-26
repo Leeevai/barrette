@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn pictures_come_from_a_thread_that_can_start_again() {
-        let folder = env::temp_dir().join(format!("oriel-pictures-{}", std::process::id()));
+        let folder = env::temp_dir().join(format!("barrette-pictures-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         let path = folder.join("red.png");
         let red = Pixmap::from_pixels(40, 20, vec![0xFFFF_0000; 800]);

@@ -14,9 +14,9 @@ use std::{
 
 #[test]
 fn a_link_leads_to_everything_that_comes_with_the_program() {
-    let home = std::env::temp_dir().join(format!("oriel-link-{}", std::process::id()));
-    let settings = home.join("Library/Application Support/Oriel/settings.json");
-    let bundle = home.join("Oriel.app/Contents");
+    let home = std::env::temp_dir().join(format!("barrette-link-{}", std::process::id()));
+    let settings = home.join("Library/Application Support/Barrette/settings.json");
+    let bundle = home.join("Barrette.app/Contents");
     for folder in [
         settings.parent().unwrap(),
         &bundle.join("MacOS"),
@@ -26,27 +26,31 @@ fn a_link_leads_to_everything_that_comes_with_the_program() {
     }
     // Not for the first time.
     fs::write(&settings, "{}").unwrap();
-    let real = bundle.join("MacOS/oriel");
-    fs::copy(env!("CARGO_BIN_EXE_oriel"), &real).unwrap();
+    let real = bundle.join("MacOS/barrette");
+    fs::copy(env!("CARGO_BIN_EXE_barrette"), &real).unwrap();
     // It is enough that it is there.
     fs::write(bundle.join("Frameworks/libbarrette_nowplaying.dylib"), "").unwrap();
-    symlink("Oriel.app/Contents/MacOS/oriel", home.join("oriel")).unwrap();
+    symlink(
+        "Barrette.app/Contents/MacOS/barrette",
+        home.join("barrette"),
+    )
+    .unwrap();
 
-    let oriel = |word: &str| {
-        let mut command = Command::new(home.join("oriel"));
+    let barrette = |word: &str| {
+        let mut command = Command::new(home.join("barrette"));
         // The whole path of a socket has to be short.
         command.current_dir(&home).env("HOME", ".").arg(word);
         command
     };
-    let program = oriel("--trace").stderr(Stdio::piped()).spawn().unwrap();
+    let program = barrette("--trace").stderr(Stdio::piped()).spawn().unwrap();
     let id = program.id().to_string();
     let answered = (0..80).any(|_| {
         sleep(Duration::from_millis(250));
-        oriel("get").output().unwrap().status.success()
+        barrette("get").output().unwrap().status.success()
     });
     let runs = Command::new("ps").args(["-o", "comm=", "-p", &id]).output();
     if answered {
-        oriel("quit").output().unwrap();
+        barrette("quit").output().unwrap();
     } else {
         Command::new("kill").args(["-9", &id]).output().unwrap();
     }

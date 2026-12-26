@@ -1,4 +1,4 @@
-//! Oriel: a panel below the notch, or where one would be.
+//! Barrette: a panel below the notch, or where one would be.
 
 // Otherwise, Windows would open a console for it.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -46,7 +46,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprintln!("oriel: {error}");
+            eprintln!("barrette: {error}");
             ExitCode::FAILURE
         }
     }
@@ -57,7 +57,7 @@ fn run(words: &[String]) -> Result<String, String> {
     let command = Command::read(words)?;
     match command {
         Command::Help => return Ok(command::HELP.into()),
-        Command::Version => return Ok(concat!("Oriel ", env!("CARGO_PKG_VERSION")).into()),
+        Command::Version => return Ok(concat!("Barrette ", env!("CARGO_PKG_VERSION")).into()),
         _ => {}
     }
     let folders = Folders::find();
@@ -65,7 +65,9 @@ fn run(words: &[String]) -> Result<String, String> {
     // The one that runs already knows best.
     if let Ok(said) = barrette_platform::ask(&folders, &Command::from_here(words, &here)) {
         return match command {
-            Command::Start { trace: true } => Err("it runs already, `oriel quit` ends it".into()),
+            Command::Start { trace: true } => {
+                Err("it runs already, `barrette quit` ends it".into())
+            }
             _ => said,
         };
     }
@@ -87,7 +89,7 @@ fn leave_link() {
         // This only comes back when it did not work.
         let words = env::args_os().skip(1);
         let error = process::Command::new(&program).args(words).exec();
-        eprintln!("oriel: cannot start {}: {error}", program.display());
+        eprintln!("barrette: cannot start {}: {error}", program.display());
     }
 }
 
@@ -101,7 +103,7 @@ fn start(folders: Folders, trace: bool) -> Result<String, String> {
             return Err("it runs already, but does not answer".into());
         }
         Err(error) => {
-            eprintln!("oriel: commands cannot reach this one: {error}");
+            eprintln!("barrette: commands cannot reach this one: {error}");
             None
         }
     };

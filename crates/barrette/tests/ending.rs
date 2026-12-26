@@ -12,9 +12,9 @@ use std::{
     time::Duration,
 };
 
-/// Oriel in a home of its own.
-fn oriel(home: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_oriel"));
+/// Barrette in a home of its own.
+fn barrette(home: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_barrette"));
     // The whole path of a socket has to be short.
     command.current_dir(home).env("HOME", ".");
     command
@@ -22,18 +22,25 @@ fn oriel(home: &Path) -> Command {
 
 /// Changes a setting, ends the program with `end`, and returns what was kept.
 fn kept_after(name: &str, end: impl FnOnce(&Path, &Child)) -> String {
-    let home = std::env::temp_dir().join(format!("oriel-{name}-{}", std::process::id()));
-    let settings = home.join("Library/Application Support/Oriel/settings.json");
+    let home = std::env::temp_dir().join(format!("barrette-{name}-{}", std::process::id()));
+    let settings = home.join("Library/Application Support/Barrette/settings.json");
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
     // Not for the first time.
     fs::write(&settings, "{}").unwrap();
-    let mut program = oriel(&home).spawn().unwrap();
-    let answers = || oriel(&home).arg("get").output().unwrap().status.success();
+    let mut program = barrette(&home).spawn().unwrap();
+    let answers = || {
+        barrette(&home)
+            .arg("get")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    };
     let answered = (0..80).any(|_| {
         sleep(Duration::from_millis(250));
         answers()
     });
-    let set = oriel(&home).args(["set", "panel.width", "612"]).output();
+    let set = barrette(&home).args(["set", "panel.width", "612"]).output();
     end(&home, &program);
     if !answered {
         program.kill().ok();
@@ -48,7 +55,7 @@ fn kept_after(name: &str, end: impl FnOnce(&Path, &Child)) -> String {
 #[test]
 fn quitting_keeps_the_last_change() {
     let kept = kept_after("quit", |home, _| {
-        oriel(home).arg("quit").output().unwrap();
+        barrette(home).arg("quit").output().unwrap();
     });
     assert!(kept.contains("612"), "{kept}");
 }

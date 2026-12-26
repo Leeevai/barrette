@@ -47,7 +47,7 @@ impl Speakers {
         let work = move || {
             let _com = Com::start(COINIT_MULTITHREADED);
             if let Err(error) = listen(ear, &heard, &proxy) {
-                eprintln!("oriel: cannot hear of the volume: {}", error.message());
+                eprintln!("barrette: cannot hear of the volume: {}", error.message());
             }
         };
         let thread = thread::Builder::new().name("volume".into());

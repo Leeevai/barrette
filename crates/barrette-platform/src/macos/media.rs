@@ -23,7 +23,7 @@ const LOADER: &str = "\
 require DynaLoader;
 my $lib = DynaLoader::dl_load_file($ARGV[0], 0x01) or die DynaLoader::dl_error();
 my $sym = DynaLoader::dl_find_symbol($lib, 'barrette_nowplaying_main') or die DynaLoader::dl_error();
-DynaLoader::dl_install_xsub('main::go', $sym, 'oriel')->();
+DynaLoader::dl_install_xsub('main::go', $sym, 'barrette')->();
 ";
 
 const LIBRARY: &str = "libbarrette_nowplaying.dylib";
@@ -41,7 +41,7 @@ impl Helper {
             .arg("-e")
             .arg(LOADER)
             .arg(library)
-            .envs(trace.then_some(("ORIEL_TRACE", "1")))
+            .envs(trace.then_some(("BARRETTE_TRACE", "1")))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())

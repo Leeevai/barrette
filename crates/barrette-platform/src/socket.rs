@@ -1,4 +1,4 @@
-//! How one Oriel reaches the other that runs already on macOS and Linux: through a
+//! How one Barrette reaches the other that runs already on macOS and Linux: through a
 //! socket in a folder that only the same person can open.
 
 use std::{
@@ -15,7 +15,7 @@ use std::{
 /// How long the other end has for every part of what it says.
 const PATIENCE: Duration = Duration::from_secs(3);
 
-/// Reaches the Oriel that runs. If there is none, that fails.
+/// Reaches the Barrette that runs. If there is none, that fails.
 pub(crate) fn connect(folder: &Path) -> io::Result<UnixStream> {
     patient(UnixStream::connect(path(folder))?)
 }
@@ -62,7 +62,7 @@ fn patient(stream: UnixStream) -> io::Result<UnixStream> {
 }
 
 fn path(folder: &Path) -> PathBuf {
-    folder.join("oriel.sock")
+    folder.join("barrette.sock")
 }
 
 #[cfg(test)]
@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn only_one_listens() {
         // The whole path of a socket has to fit into about a hundred letters.
-        let folder = PathBuf::from(format!("/tmp/oriel-socket-{}", std::process::id()));
+        let folder = PathBuf::from(format!("/tmp/barrette-socket-{}", std::process::id()));
         assert!(connect(&folder).is_err());
         let first = Listener::new(&folder).unwrap();
         let mode = fs::metadata(path(&folder)).unwrap().permissions().mode();

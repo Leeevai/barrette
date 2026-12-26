@@ -87,13 +87,13 @@ fn explain(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         Camera::Starting => (Icon::Webcam, "One moment", "The camera turns on", None),
         Camera::Asking => (
             Icon::Webcam,
-            "May Oriel use the camera?",
+            "May Barrette use the camera?",
             "Your system asks you that right now",
             None,
         ),
         Camera::Denied => (
             Icon::WebcamSlash,
-            "Oriel may not use the camera",
+            "Barrette may not use the camera",
             if cfg!(target_os = "macos") {
                 "You can change that in the settings of macOS"
             } else if cfg!(windows) {

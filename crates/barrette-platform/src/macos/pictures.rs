@@ -93,7 +93,7 @@ mod tests {
 
     /// What the system makes of a file with these contents.
     fn picture_of(name: &str, contents: &[u8], side: usize) -> Option<Picture> {
-        let folder = format!("oriel-pictures-{}-{name}", std::process::id());
+        let folder = format!("barrette-pictures-{}-{name}", std::process::id());
         let folder = std::env::temp_dir().join(folder);
         fs::create_dir_all(&folder).unwrap();
         let path = folder.join(name);

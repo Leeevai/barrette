@@ -6,7 +6,7 @@
     scripts/font.py package/variable/InterVariable.woff2 crates/barrette-draw/assets/Inter.ttf
 
 The result has Latin, Greek and Cyrillic letters, punctuation, arrows and keyboard
-symbols, in weights from 400 to 700. Oriel takes all other characters from the system.
+symbols, in weights from 400 to 700. Barrette takes all other characters from the system.
 """
 
 import sys

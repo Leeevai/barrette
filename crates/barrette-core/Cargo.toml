@@ -1,6 +1,6 @@
 [package]
 name = "barrette-core"
-description = "Platform-independent models and logic for Oriel"
+description = "Platform-independent models and logic for Barrette"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -9,7 +9,7 @@ if [ -z "${MACOS_CERTIFICATE:-}" ]; then
     exit
 fi
 umask 077
-keychain="$RUNNER_TEMP/oriel.keychain-db"
+keychain="$RUNNER_TEMP/barrette.keychain-db"
 password="$(uuidgen)"
 security create-keychain -p "$password" "$keychain"
 # It would lock itself after some minutes, and building takes longer.
@@ -29,7 +29,7 @@ if [ -z "$identity" ]; then
     echo "The certificate is not a valid Developer ID Application." >&2
     exit 1
 fi
-echo "ORIEL_IDENTITY=$identity" >> "$GITHUB_ENV"
+echo "BARRETTE_IDENTITY=$identity" >> "$GITHUB_ENV"
 
 if [ -z "${NOTARY_KEY:-}" ]; then
     echo "There is no key for the notaries, so Apple does not look at this."
@@ -38,5 +38,5 @@ fi
 key="$RUNNER_TEMP/notary.p8"
 printf '%s\n' "$NOTARY_KEY" > "$key"
 # The key of a single person has no issuer.
-echo "ORIEL_NOTARY=--key $key --key-id $NOTARY_KEY_ID${NOTARY_ISSUER:+ --issuer $NOTARY_ISSUER}" \
+echo "BARRETTE_NOTARY=--key $key --key-id $NOTARY_KEY_ID${NOTARY_ISSUER:+ --issuer $NOTARY_ISSUER}" \
     >> "$GITHUB_ENV"

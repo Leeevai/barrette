@@ -103,12 +103,12 @@ pub(crate) async fn shortcuts(
         .build()?;
     let mut pressed = MessageStream::for_match_rule(pressed, &conn, None).await?;
     let options = Options::from([
-        ("handle_token", "oriel_session".into()),
-        ("session_handle_token", "oriel".into()),
+        ("handle_token", "barrette_session".into()),
+        ("session_handle_token", "barrette".into()),
     ]);
-    let hint = "oriel: this desktop does not let programs register shortcuts. Its own \
-                settings can run \"oriel toggle\" when keys are pressed";
-    let created = ask(&conn, "oriel_session", "CreateSession", &(options,)).await;
+    let hint = "barrette: this desktop does not let programs register shortcuts. Its own \
+                settings can run \"barrette toggle\" when keys are pressed";
+    let created = ask(&conn, "barrette_session", "CreateSession", &(options,)).await;
     let session = created.ok().flatten().and_then(|values| {
         let session = values.get("session_handle")?;
         match &**session {
@@ -137,13 +137,13 @@ pub(crate) async fn shortcuts(
             (name.as_str(), about)
         })
         .collect();
-    let options = Options::from([("handle_token", "oriel_bind".into())]);
+    let options = Options::from([("handle_token", "barrette_bind".into())]);
     let body = (&session.path, list, "", options);
-    if ask(&conn, "oriel_bind", "BindShortcuts", &body)
+    if ask(&conn, "barrette_bind", "BindShortcuts", &body)
         .await?
         .is_none()
     {
-        eprintln!("oriel: the desktop did not register the shortcuts");
+        eprintln!("barrette: the desktop did not register the shortcuts");
     }
     while let Some(press) = pressed.next().await {
         let press = press?;

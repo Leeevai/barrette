@@ -1,6 +1,6 @@
 [package]
 name = "barrette-ui"
-description = "The interface of Oriel, drawn without a window"
+description = "The interface of Barrette, drawn without a window"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

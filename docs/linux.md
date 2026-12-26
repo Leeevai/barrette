@@ -1,6 +1,6 @@
-# Oriel on Linux
+# Barrette on Linux
 
-Where Oriel works, what to know about each desktop, and how its parts reach the system.
+Where Barrette works, what to know about each desktop, and how its parts reach the system.
 Nothing in it needs root. [How to install it](install.md#linux) is on its own page.
 
 ## Desktops
@@ -23,7 +23,7 @@ with accents and dead keys work.
 
 ## Programs it works with
 
-Oriel needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops have already. It
+Barrette needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops have already. It
 uses these if they are there:
 
 | Program | For |
@@ -35,27 +35,27 @@ uses these if they are there:
 
 ## Shortcuts
 
-In X11 sessions Oriel registers its shortcuts itself, and the settings say if another
+In X11 sessions Barrette registers its shortcuts itself, and the settings say if another
 program has one already.
 
-In Wayland sessions only the desktop can do that. Oriel asks for them through the portal for
+In Wayland sessions only the desktop can do that. Barrette asks for them through the portal for
 global shortcuts, which Plasma, GNOME and Hyprland have, and the desktop may ask you.
 Elsewhere, let the compositor run a [command](command-line.md). For Sway, that is:
 
 ```
-bindsym $mod+space exec oriel toggle
-bindsym $mod+Shift+v exec oriel show clipboard
-exec oriel
+bindsym $mod+space exec barrette toggle
+bindsym $mod+Shift+v exec barrette show clipboard
+exec barrette
 ```
 
-The last line starts Oriel with the session. *Open at login* does the same on desktops that
+The last line starts Barrette with the session. *Open at login* does the same on desktops that
 read the autostart folder.
 
 ## The window
 
 With Wayland, the panel is a surface of `wlr-layer-shell` above all others. It leaves clicks
 through wherever nothing is drawn. Compositors without that protocol, such as GNOME, have no
-place for a panel like this one. There, Oriel is a window for X11 that no window manager
+place for a panel like this one. There, Barrette is a window for X11 that no window manager
 touches, which works through XWayland as well.
 
 A click beside the open panel closes it and also reaches what is there. Some compositors,
@@ -69,18 +69,18 @@ frames come in step with the screen. Otherwise nothing runs.
 ## What plays
 
 Players say what they play over D-Bus, in a way that is called MPRIS. Spotify, VLC, Firefox,
-Chromium, mpv with its plugin, and many others do. Oriel is told when something changes, and
+Chromium, mpv with its plugin, and many others do. Barrette is told when something changes, and
 asks for the position only then. Of several players, it follows the one that began to play
 last.
 
 Artwork is a file or a link. It is loaded once for each track, while everything else goes
-on. If it is not there yet, Oriel looks again after one second, and after five more.
+on. If it is not there yet, Barrette looks again after one second, and after five more.
 
 ## The clipboard
 
 - With Wayland it is read through `ext-data-control` or its older sister from wlroots, which
   exist for programs like this one.
-- With X11 the server says when another program owns the clipboard, and Oriel asks that
+- With X11 the server says when another program owns the clipboard, and Barrette asks that
   program for what is in it.
 
 Copies that password managers mark with `x-kde-passwordManagerHint` are skipped while *Skip
@@ -100,7 +100,7 @@ be in the group `video`. Another program that uses the camera keeps it for itsel
 
 ## Screen readers
 
-Oriel speaks AT-SPI itself. It connects to the bus of the screen readers while the desktop
+Barrette speaks AT-SPI itself. It connects to the bus of the screen readers while the desktop
 says that they are switched on, which is `org.a11y.Status`, and does not start that bus. If
 Orca says nothing on the panel, look whether *IsEnabled* there is on. On Wayland, no program
 knows where its window is on the screen, so places count from the corner of the display.
@@ -111,7 +111,7 @@ knows where its window is on the screen, so places count from the corner of the 
 - *Tray icon* uses `StatusNotifierItem`. GNOME needs an extension to show it.
 - *Open at login* is a file in `~/.config/autostart`.
 - Files that are deleted go into the trash of the desktop.
-- Oriel rests while the computer sleeps or its screen is locked, which `logind` and the
+- Barrette rests while the computer sleeps or its screen is locked, which `logind` and the
   screen saver say.
 - The battery is read every thirty seconds, and at once when UPower says that the charger
   came or went.
@@ -122,10 +122,10 @@ knows where its window is on the screen, so places count from the corner of the 
   does not say which screen it is. So the one that the application was on counts, and every
   screen for one that starts like that.
 - With *Where I work*, the window manager or compositor says which window is in front. In an
-  X11 session, Oriel also asks where the pointer is when you use a shortcut. Wayland tells
-  that to nobody, but new windows come up on the screen where you work, so Oriel looks where
+  X11 session, Barrette also asks where the pointer is when you use a shortcut. Wayland tells
+  that to nobody, but new windows come up on the screen where you work, so Barrette looks where
   an invisible one does. KDE Plasma says nothing about other windows: there, the panel only
-  goes along when you use a shortcut. On GNOME, Oriel only hears of windows that use X11.
+  goes along when you use a shortcut. On GNOME, Barrette only hears of windows that use X11.
 - With *Announce the volume*, PulseAudio or PipeWire tells when the volume or the device
   changes, through its socket. For PipeWire that takes `pipewire-pulse`, which desktops
   have. A server on another computer is not asked.

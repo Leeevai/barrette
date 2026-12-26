@@ -27,7 +27,7 @@ define_class!(
     /// Hears that files were sent.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielSharing"]
+    #[name = "BarretteSharing"]
     #[ivars = Vec<String>]
     struct Sharing;
 
@@ -92,7 +92,7 @@ fn start(what: &NSURL, is_app: bool) {
         if let Some(error) = unsafe { error.as_ref() } {
             let name = name.as_deref().unwrap_or_default();
             eprintln!(
-                "oriel: cannot open {name}: {}",
+                "barrette: cannot open {name}: {}",
                 error.localizedDescription()
             );
         }
@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn a_file_in_the_trash_is_gone_from_its_place() {
-        let path = std::env::temp_dir().join(format!("oriel-trash-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("barrette-trash-{}", std::process::id()));
         std::fs::write(&path, "text").unwrap();
         trash(path.to_str().unwrap()).unwrap();
         assert!(!path.exists());

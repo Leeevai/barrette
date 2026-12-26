@@ -292,9 +292,9 @@ fn words(hit: &Hit, state: &State) -> (Icon, String, String, &'static str) {
         }
         Hit::Hide => {
             let note = "Until you open it again";
-            (Icon::EyeSlash, "Hide Oriel".into(), note.into(), "Hide")
+            (Icon::EyeSlash, "Hide Barrette".into(), note.into(), "Hide")
         }
-        Hit::Quit => (Icon::Power, "Quit Oriel".into(), String::new(), "Quit"),
+        Hit::Quit => (Icon::Power, "Quit Barrette".into(), String::new(), "Quit"),
         Hit::Result { shown, note, .. } => {
             let note = (*note).into();
             (Icon::Calculator, shown.clone(), note, "Copy")

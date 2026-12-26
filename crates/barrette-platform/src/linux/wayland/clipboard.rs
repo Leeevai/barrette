@@ -46,7 +46,7 @@ use wayland_protocols_wlr::data_control::v1::client::{
 /// How long another program has to hand over the next part of something.
 const PATIENCE: Duration = Duration::from_secs(1);
 /// A type that nobody else knows, on everything that is copied here.
-const OWN: &str = "application/x-oriel";
+const OWN: &str = "application/x-barrette";
 
 enum Manager {
     Old(ZwlrDataControlManagerV1),

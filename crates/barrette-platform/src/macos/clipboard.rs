@@ -1,4 +1,4 @@
-//! The pasteboard: what was copied, and what Oriel puts there.
+//! The pasteboard: what was copied, and what Barrette puts there.
 
 use super::{after, pasteboard};
 use crate::{Clip, Message, Proxy, Text};
@@ -85,7 +85,7 @@ impl Watcher {
         self.board.look();
     }
 
-    /// Takes note that Oriel itself changed the pasteboard, so that is not read back.
+    /// Takes note that Barrette itself changed the pasteboard, so that is not read back.
     pub fn skip(&self) {
         self.board.seen.set(self.board.pasteboard.changeCount());
     }
@@ -120,7 +120,7 @@ impl Board {
             seen: Cell::new(count),
             tried: Cell::new((count, 0)),
             reading: Cell::new(false),
-            queue: DispatchQueue::new("oriel.clipboard", None),
+            queue: DispatchQueue::new("barrette.clipboard", None),
             proxy,
         }
     }
@@ -199,7 +199,7 @@ fn look(pasteboard: &NSPasteboard) -> Look {
     }
 }
 
-/// Whether macOS asks before Oriel may read what others copied, or does not let it. It
+/// Whether macOS asks before Barrette may read what others copied, or does not let it. It
 /// would ask every time that something is read.
 fn asks(pasteboard: &NSPasteboard) -> bool {
     available!(macos = 15.4)

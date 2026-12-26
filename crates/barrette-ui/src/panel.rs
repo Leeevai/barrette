@@ -563,7 +563,7 @@ impl Panel {
         let open = self.presence.is_open();
         if seen > 0.0 && (ui.is_painting() || !open) {
             ui.describe(Id::new(CLOSED), Kind::Button, body);
-            ui.about(Id::new(CLOSED), |part| part.name = "Oriel".into());
+            ui.about(Id::new(CLOSED), |part| part.name = "Barrette".into());
             let look = std::mem::replace(&mut ui.look, ui.closed);
             ui.faded(seen, |ui| {
                 closed::draw(ui, body, state, self);

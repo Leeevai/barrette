@@ -80,7 +80,7 @@ mod system {
 
         #[test]
         fn cards_that_say_it_are_read() {
-            let folder = std::env::temp_dir().join(format!("oriel-gpu-{}", std::process::id()));
+            let folder = std::env::temp_dir().join(format!("barrette-gpu-{}", std::process::id()));
             for (card, busy) in [
                 ("card1", Some("37\n")),
                 ("card0", None),

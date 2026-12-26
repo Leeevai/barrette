@@ -42,7 +42,7 @@ impl Speakers {
             let (mut told, mut left) = (None, 0);
             while let Err(error) = listen(&kept, &proxy, &mut told, &mut left) {
                 if left == 0 {
-                    eprintln!("oriel: cannot hear of the volume: {error}");
+                    eprintln!("barrette: cannot hear of the volume: {error}");
                     return;
                 }
                 thread::sleep(Duration::from_secs(1 << (TRIES - left)));

@@ -42,7 +42,7 @@ fn write(file: &PathBuf, program: &str) -> io::Result<()> {
         }
     }
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=Oriel\nIcon={ID}\nExec=\"{quoted}\"\n\
+        "[Desktop Entry]\nType=Application\nName=Barrette\nIcon={ID}\nExec=\"{quoted}\"\n\
          NoDisplay=true\nX-GNOME-Autostart-enabled=true\n"
     );
     fs::write(file, text)
@@ -55,11 +55,11 @@ mod tests {
 
     #[test]
     fn the_file_starts_this_program() {
-        let file = env::temp_dir().join(format!("oriel-login-{}.desktop", std::process::id()));
-        for program in ["/opt/Ori el/oriel", "/a$b/50%"] {
+        let file = env::temp_dir().join(format!("barrette-login-{}.desktop", std::process::id()));
+        for program in ["/opt/Barr ette/barrette", "/a$b/50%"] {
             write(&file, program).unwrap();
             let entry = entries::read(&file).unwrap();
-            assert_eq!(entry.name, "Oriel");
+            assert_eq!(entry.name, "Barrette");
             assert_eq!(entry.command(&[]), [program]);
         }
         fs::remove_file(&file).ok();

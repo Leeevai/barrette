@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn text_is_read_the_way_it_was_written() {
-        let folder = w!("Software\\Oriel test");
+        let folder = w!("Software\\Barrette test");
         assert_eq!(text(folder, w!("Name")), None);
         make_for_now(folder).unwrap();
         for written in ["ñ🎵 two words", ""] {

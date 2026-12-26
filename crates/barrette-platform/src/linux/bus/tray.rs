@@ -41,7 +41,7 @@ impl Tray {
         // The tray may start later than this program.
         match item.assume_sni_available(true).spawn().await {
             Ok(handle) => self.shown = Some(handle),
-            Err(error) => eprintln!("oriel: cannot show an icon in the tray: {error}"),
+            Err(error) => eprintln!("barrette: cannot show an icon in the tray: {error}"),
         }
     }
 }
@@ -63,7 +63,7 @@ impl ksni::Tray for Item {
     }
 
     fn title(&self) -> String {
-        "Oriel".into()
+        "Barrette".into()
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
@@ -77,7 +77,7 @@ impl ksni::Tray for Item {
 
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
-            title: "Oriel".into(),
+            title: "Barrette".into(),
             ..ToolTip::default()
         }
     }

@@ -46,6 +46,6 @@ mod tests {
     fn only_counters_that_exist_are_found() {
         let real = Counters::open([w!("\\System\\Processes")]).unwrap();
         assert!(real.collect());
-        assert!(Counters::open([w!("\\Oriel\\Cookies")]).is_none());
+        assert!(Counters::open([w!("\\Barrette\\Cookies")]).is_none());
     }
 }

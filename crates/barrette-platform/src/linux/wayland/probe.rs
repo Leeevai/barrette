@@ -35,7 +35,7 @@ pub(super) fn find(conn: &Connection, globals: &Globals) -> Option<WlOutput> {
     let (mut probe, mut queue) = (Probe::default(), conn.new_event_queue());
     let handle = queue.handle();
     let surface = globals.compositor.create_surface(&handle, ());
-    let name = "oriel-probe".into();
+    let name = "barrette-probe".into();
     // Below others, some compositors would not say where it is.
     let layer =
         (globals.layers).get_layer_surface(&surface, None, Layer::Overlay, name, &handle, ());

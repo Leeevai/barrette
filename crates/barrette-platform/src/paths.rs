@@ -54,26 +54,26 @@ impl Folders {
             })
         };
         if cfg!(target_os = "macos") {
-            let support = under("", &["Library", "Application Support"]).join("Oriel");
+            let support = under("", &["Library", "Application Support"]).join("Barrette");
             Self {
                 settings: support.clone(),
                 data: support,
-                cache: under("", &["Library", "Caches"]).join("Oriel"),
-                runtime: under("", &["Library", "Caches"]).join("Oriel"),
+                cache: under("", &["Library", "Caches"]).join("Barrette"),
+                runtime: under("", &["Library", "Caches"]).join("Barrette"),
             }
         } else if cfg!(windows) {
             Self {
-                settings: under("APPDATA", &["AppData", "Roaming"]).join("Oriel"),
-                data: under("LOCALAPPDATA", &["AppData", "Local"]).join("Oriel"),
-                cache: under("LOCALAPPDATA", &["AppData", "Local"]).join("Oriel/cache"),
-                runtime: under("LOCALAPPDATA", &["AppData", "Local"]).join("Oriel/cache"),
+                settings: under("APPDATA", &["AppData", "Roaming"]).join("Barrette"),
+                data: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette"),
+                cache: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette/cache"),
+                runtime: under("LOCALAPPDATA", &["AppData", "Local"]).join("Barrette/cache"),
             }
         } else {
             Self {
-                settings: under("XDG_CONFIG_HOME", &[".config"]).join("oriel"),
-                data: under("XDG_DATA_HOME", &[".local", "share"]).join("oriel"),
-                cache: under("XDG_CACHE_HOME", &[".cache"]).join("oriel"),
-                runtime: under("XDG_RUNTIME_DIR", &[".cache", "oriel"]),
+                settings: under("XDG_CONFIG_HOME", &[".config"]).join("barrette"),
+                data: under("XDG_DATA_HOME", &[".local", "share"]).join("barrette"),
+                cache: under("XDG_CACHE_HOME", &[".cache"]).join("barrette"),
+                runtime: under("XDG_RUNTIME_DIR", &[".cache", "barrette"]),
             }
         }
     }
@@ -123,20 +123,20 @@ mod tests {
         let folders = Folders::find();
         for folder in [&folders.settings, &folders.data, &folders.cache] {
             let name = folder.to_string_lossy().to_lowercase();
-            assert!(name.contains("oriel"), "{name}");
+            assert!(name.contains("barrette"), "{name}");
         }
     }
 
     #[test]
     fn a_program_is_found_after_an_update_has_replaced_it() {
         let folder = std::env::temp_dir();
-        let there = folder.join(format!("oriel-odd-{} (deleted)", std::process::id()));
+        let there = folder.join(format!("barrette-odd-{} (deleted)", std::process::id()));
         std::fs::write(&there, "").unwrap();
         assert_eq!(without_mark(there.clone()), there, "that is its name");
         std::fs::remove_file(&there).unwrap();
-        let gone = PathBuf::from("/opt/oriel/oriel (deleted)");
-        assert_eq!(without_mark(gone), Path::new("/opt/oriel/oriel"));
-        let plain = PathBuf::from("/opt/oriel/oriel");
+        let gone = PathBuf::from("/opt/barrette/barrette (deleted)");
+        assert_eq!(without_mark(gone), Path::new("/opt/barrette/barrette"));
+        let plain = PathBuf::from("/opt/barrette/barrette");
         assert_eq!(without_mark(plain.clone()), plain);
     }
 

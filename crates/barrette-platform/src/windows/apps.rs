@@ -39,7 +39,7 @@ pub(crate) fn find(proxy: Proxy) {
         let _com = Com::start(COINIT_APARTMENTTHREADED);
         match installed() {
             Ok(apps) => proxy.send(Message::Apps(apps)),
-            Err(error) => eprintln!("oriel: cannot find the applications: {error}"),
+            Err(error) => eprintln!("barrette: cannot find the applications: {error}"),
         }
     };
     thread::Builder::new().name("apps".into()).spawn(work).ok();

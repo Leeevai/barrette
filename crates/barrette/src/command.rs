@@ -1,4 +1,4 @@
-//! What can be asked for on a command line, such as `oriel toggle`.
+//! What can be asked for on a command line, such as `barrette toggle`.
 
 use crate::files;
 use barrette_core::{
@@ -11,25 +11,25 @@ use barrette_ui::View;
 use serde_json::Value;
 use std::path::Path;
 
-/// What `oriel help` says.
+/// What `barrette help` says.
 pub const HELP: &str = "\
 A panel below the notch, or where one would be.
 
-Usage: oriel [COMMAND]
+Usage: barrette [COMMAND]
 
-Without a command, Oriel starts. If it runs already, its panel opens.
+Without a command, Barrette starts. If it runs already, its panel opens.
 
   toggle              Open the panel, or close it
   show [PAGE]         Open the panel, on a page such as clipboard or settings
-  hide                Take Oriel off the screen, or bring it back
-  quit                End Oriel
+  hide                Take Barrette off the screen, or bring it back
+  quit                End Barrette
 
   play, pause         Go on with what plays, or stop it
   play-pause          The one that makes sense
   next, previous      Go to another track
 
   add FILE...         Put files on the shelf
-  timer TEXT          Start a countdown, such as `oriel timer tea 4 min`
+  timer TEXT          Start a countdown, such as `barrette timer tea 4 min`
   translate [TEXT]    Translate a text, or what was copied last
 
   get [KEY]           Say what a setting is, or what all of them are
@@ -40,7 +40,7 @@ Without a command, Oriel starts. If it runs already, its panel opens.
 
   help, version       Say this, or which version it is
 
-With --trace, Oriel says on the error output what it hears and does.";
+With --trace, Barrette says on the error output what it hears and does.";
 
 /// Something to do.
 #[derive(Clone, Debug, PartialEq)]
@@ -54,7 +54,7 @@ pub enum Command {
     Ask(Request),
     /// Puts files on the shelf.
     Add(Vec<String>),
-    /// Starts a countdown. Only the Oriel that runs knows how to read the text here.
+    /// Starts a countdown. Only the Barrette that runs knows how to read the text here.
     Timer(String),
     Translate(String),
     /// Says what settings are.
@@ -64,7 +64,7 @@ pub enum Command {
     Path(Place),
 }
 
-/// What Oriel has a folder or a file for.
+/// What Barrette has a folder or a file for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Place {
     Settings,
@@ -120,12 +120,12 @@ impl Command {
             }),
             // Older versions of macOS start applications with a number.
             (name, _) if name.starts_with("-psn") => Self::Start { trace: false },
-            (name, _) => return Err(format!("cannot do `{name}` like that, see `oriel help`")),
+            (name, _) => return Err(format!("cannot do `{name}` like that, see `barrette help`")),
         };
         Ok(command)
     }
 
-    /// Does it without an Oriel that runs, as far as that is possible.
+    /// Does it without an Barrette that runs, as far as that is possible.
     pub fn alone(self, folders: &Folders) -> Result<String, String> {
         let file = folders.settings_file();
         let read = files::read(&file).map_or_else(
@@ -142,7 +142,7 @@ impl Command {
             // The system keeps the list of what opens at login, not the file.
             Self::Set(key, value) if key != "general.launch_at_login" => vec![(key, value)],
             Self::Theme(theme) => theme.changes(&settings),
-            _ => return Err("it does not run yet, `oriel` starts it".into()),
+            _ => return Err("it does not run yet, `barrette` starts it".into()),
         };
         for (key, value) in changes {
             settings.set(key, &value);
@@ -152,7 +152,7 @@ impl Command {
         Ok(String::new())
     }
 
-    /// The same words for an Oriel that was started in another folder.
+    /// The same words for an Barrette that was started in another folder.
     pub fn from_here(words: &[String], folder: &Path) -> Vec<String> {
         let mut words = words.to_vec();
         if words.first().is_some_and(|name| name == "add") {
@@ -193,7 +193,7 @@ pub fn describe(entries: &[&'static Entry], settings: &Settings) -> String {
     }
 }
 
-/// A value the way that `oriel set` reads it.
+/// A value the way that `barrette set` reads it.
 fn written(value: &Value) -> String {
     match value {
         Value::Bool(on) => if *on { "on" } else { "off" }.into(),
@@ -210,7 +210,7 @@ fn written(value: &Value) -> String {
 }
 
 fn entry(key: &str) -> Result<&'static Entry, String> {
-    settings::entry(key).ok_or_else(|| format!("there is no setting {key}, see `oriel get`"))
+    settings::entry(key).ok_or_else(|| format!("there is no setting {key}, see `barrette get`"))
 }
 
 /// What a setting can be.
@@ -326,7 +326,7 @@ mod tests {
     fn what_makes_no_sense_is_explained() {
         let said = |text: &str| read(text).unwrap_err();
         assert!(said("dance").contains("`dance`"));
-        assert!(said("toggle twice").contains("oriel help"));
+        assert!(said("toggle twice").contains("barrette help"));
         assert!(said("show nothing").contains("home, shelf, clipboard"));
         assert!(said("theme gray").contains("Midnight, Artwork"));
         assert!(said("get no.such").contains("no.such"));
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn settings_can_be_changed_while_nothing_runs() {
-        let root = std::env::temp_dir().join(format!("oriel-command-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("barrette-command-{}", std::process::id()));
         let folders = Folders::under(&root);
         let run = |text: &str| read(text).unwrap().alone(&folders);
         assert_eq!(run("get stats.enabled"), Ok("on".into()));

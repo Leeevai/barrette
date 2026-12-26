@@ -37,7 +37,7 @@ pub struct State {
     pub time: DateTime,
     /// Whether the system writes times like 3:05 PM.
     pub twelve_hours: bool,
-    /// How the system writes dates and numbers. [`State::region`] is how Oriel does.
+    /// How the system writes dates and numbers. [`State::region`] is how Barrette does.
     pub system_region: Region,
     /// What the system asks of everything on the screen.
     pub wishes: Wishes,
@@ -87,7 +87,7 @@ pub struct State {
     /// The languages of the person, the most important one first.
     pub languages: Vec<&'static str>,
     pub translation: Translation,
-    /// Whether there is a newer Oriel, for those who asked.
+    /// Whether there is a newer Barrette, for those who asked.
     pub versions: Versions,
     pub camera: Camera,
     /// The names of all cameras, once one was turned on.
@@ -123,11 +123,11 @@ pub enum Camera {
     Off,
     /// It was turned on, and saw nothing yet.
     Starting,
-    /// The system asks the person whether Oriel may use it.
+    /// The system asks the person whether Barrette may use it.
     Asking,
     /// It is on, and this is what it sees.
     On(Picture),
-    /// The person or the system does not let Oriel use it.
+    /// The person or the system does not let Barrette use it.
     Denied,
     /// There is none.
     Missing,

@@ -2206,7 +2206,7 @@ mod tests {
         let spoken = desk.hear().expect("nobody has listened yet");
         assert_eq!(spoken.parts.len(), 1);
         let (id, name) = (spoken.parts[0].id, &spoken.parts[0].name);
-        assert_eq!(name, "Oriel");
+        assert_eq!(name, "Barrette");
         assert_eq!(desk.hear(), None, "nothing has happened since");
         desk.wish(id, Wish::Focus);
         assert!(!desk.shell.is_open());

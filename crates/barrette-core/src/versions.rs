@@ -1,4 +1,4 @@
-//! Newer versions of Oriel, for whoever wants to hear of them.
+//! Newer versions of Barrette, for whoever wants to hear of them.
 
 use crate::VERSION;
 
@@ -9,7 +9,7 @@ pub struct Versions {
     pub newer: Option<String>,
     /// What came of looking for one.
     pub search: Search,
-    /// What brings this Oriel up to date in a terminal, where something does.
+    /// What brings this Barrette up to date in a terminal, where something does.
     pub command: Option<&'static str>,
 }
 
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_release_says_its_version() {
-        let place = "https://github.com/Leeevai/oriel/releases";
+        let place = "https://github.com/Leeevai/barrette/releases";
         let version = |end: &str| of_release(&format!("{place}{end}"));
         assert_eq!(version("/tag/v0.10.2\r").as_deref(), Some("0.10.2"));
         for other in ["", "/tag/", "/tag/v", "/tag/nightly", "/tag/v1.2.3;ls"] {

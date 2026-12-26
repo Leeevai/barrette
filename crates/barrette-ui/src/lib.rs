@@ -1,4 +1,4 @@
-//! The interface of Oriel.
+//! The interface of Barrette.
 //!
 //! It is a function of what is known about the computer and of what the pointer
 //! and the keyboard do. It draws into plain memory and returns what should be

@@ -159,7 +159,7 @@ impl Disk {
         while let Some(since) = queue.works {
             let left = PATIENCE.saturating_sub(since.elapsed());
             if left.is_zero() {
-                eprintln!("oriel: the disk does not answer, so nobody waits for it");
+                eprintln!("barrette: the disk does not answer, so nobody waits for it");
                 queue.hangs = true;
                 break;
             }
@@ -209,7 +209,7 @@ impl Disk {
 
 fn write(file: &Path, text: &str, lost: impl FnOnce()) {
     if let Err(error) = files::write(file, text) {
-        eprintln!("oriel: could not write {}: {error}", file.display());
+        eprintln!("barrette: could not write {}: {error}", file.display());
         lost();
     }
 }
@@ -246,7 +246,7 @@ mod tests {
     const LONG: Duration = Duration::from_secs(20);
 
     fn folder(name: &str) -> PathBuf {
-        let name = format!("oriel-disk-{}-{name}", std::process::id());
+        let name = format!("barrette-disk-{}-{name}", std::process::id());
         let folder = std::env::temp_dir().join(name);
         fs::remove_dir_all(&folder).ok();
         folder

@@ -17,7 +17,7 @@ impl Memory {
     /// programs find it by.
     pub fn new(room: usize) -> Option<(Self, OwnedFd)> {
         let length = room * 4;
-        let file = memfd_create("oriel", MemfdFlags::CLOEXEC).ok()?;
+        let file = memfd_create("barrette", MemfdFlags::CLOEXEC).ok()?;
         ftruncate(&file, length as u64).ok()?;
         let start = unsafe {
             mmap(

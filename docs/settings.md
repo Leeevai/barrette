@@ -2,23 +2,23 @@
 
 <!-- Written by `cargo xtask docs` from crates/barrette-core/src/settings.rs. -->
 
-Change these on the settings page, with `oriel set KEY VALUE`, or in the settings
-file while Oriel is not running. `oriel path settings` prints where that file is.
+Change these on the settings page, with `barrette set KEY VALUE`, or in the settings
+file while Barrette is not running. `barrette path settings` prints where that file is.
 It has only what you changed. A value that is missing or wrong in it gets its default.
 
 ## General
 
-Starting Oriel, and what is the same everywhere.
+Starting Barrette, and what is the same everywhere.
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Open at login**<br>Start Oriel when you log in. | `general.launch_at_login` | Off | `on`, `off` |
-| **Menu bar icon**<br>Show an icon with a menu in the menu bar or system tray. Without it, Oriel runs hidden. | `general.tray_icon` | Off | `on`, `off` |
+| **Open at login**<br>Start Barrette when you log in. | `general.launch_at_login` | Off | `on`, `off` |
+| **Menu bar icon**<br>Show an icon with a menu in the menu bar or system tray. Without it, Barrette runs hidden. | `general.tray_icon` | Off | `on`, `off` |
 | **Clock**<br>How times are written. | `general.clock` | Like the system | `auto` (Like the system), `24` (24 hours), `12` (12 hours) |
 | **Dates**<br>How dates are written. | `general.dates` | Like the system | `auto` (Like the system), `day` (8 December), `month` (December 8) |
 | **Numbers**<br>How numbers are written. You can always type them in any of these ways. | `general.numbers` | Like the system | `auto` (Like the system), `point` (1,234.5), `comma` (1.234,5), `space` (1 234,5), `apostrophe` (1’234.5) |
 | **Haptic feedback**<br>Give a light tap on trackpads that can when the panel opens. Only on macOS. | `general.haptics` | On | `on`, `off` |
-| **Daily update check**<br>Ask GitHub once a day for a newer Oriel, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded. | `general.look_for_updates` | Off | `on`, `off` |
+| **Daily update check**<br>Ask GitHub once a day for a newer Barrette, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded. | `general.look_for_updates` | Off | `on`, `off` |
 
 ## Appearance
 
@@ -42,7 +42,7 @@ Themes set several of these at once: Midnight, Artwork, Graphite, Snow, Paper, O
 | **Border**<br>Visibility of the thin line around the open panel. | `appearance.border` | 15% | 0 to 100% |
 | **Shadow**<br>Darkness of the shadow below the open panel. | `appearance.shadow` | 45% | 0 to 100% |
 | **Glow**<br>A glow in the accent colour around the open panel. | `appearance.glow` | 0% | 0 to 100% |
-| **Typeface**<br>The typeface. Inter comes with Oriel, others have to be installed. | `appearance.font` | Inter | an installed font family |
+| **Typeface**<br>The typeface. Inter comes with Barrette, others have to be installed. | `appearance.font` | Inter | an installed font family |
 | **Text size**<br>Size of all text. | `appearance.font_size` | 100% | 80 to 140% |
 | **Text contrast**<br>How clearly grey text and hints stand out. | `appearance.contrast` | 100% | 70 to 250% |
 | **Icons**<br>How icons are drawn. | `appearance.icons` | Filled | `filled` (Filled), `outlined` (Outlined) |
@@ -151,7 +151,7 @@ Everything you copy.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Clipboard history**<br>Remember what you copy. | `clipboard.enabled` | On | `on`, `off` |
-| **Keep**<br>How long copied things are kept. | `clipboard.keep` | Until the computer restarts | `session` (Until Oriel quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
+| **Keep**<br>How long copied things are kept. | `clipboard.keep` | Until the computer restarts | `session` (Until Barrette quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
 | **Limit**<br>The most things to keep besides pinned ones. Older ones go once you leave the settings. | `clipboard.limit` | No limit | 0 (no limit) to 10000 |
 | **Pictures**<br>Remember copied pictures. | `clipboard.images` | On | `on`, `off` |
 | **Files**<br>Remember copied files. | `clipboard.files` | On | `on`, `off` |
@@ -193,7 +193,7 @@ Files you put aside for a while.
 | --- | --- | --- | --- |
 | **Shelf**<br>Keep files on the shelf by dropping them on the panel. | `shelf.enabled` | On | `on`, `off` |
 | **Limit**<br>The most files to keep. The oldest one makes room for a new one. | `shelf.limit` | 50 | 1 to 500 |
-| **Keep between starts**<br>Leave the files on the shelf when Oriel or the computer starts again. | `shelf.keep` | On | `on`, `off` |
+| **Keep between starts**<br>Leave the files on the shelf when Barrette or the computer starts again. | `shelf.keep` | On | `on`, `off` |
 | **Open for dragged files**<br>Open the panel when you drag files to it. | `shelf.open_on_drag` | On | `on`, `off` |
 | **Clear after use**<br>Take files off the shelf once they were shared or dragged out. | `shelf.clear_after_use` | Off | `on`, `off` |
 | **Show the number**<br>Show the number of files beside the closed shape. | `shelf.badge` | On | `on`, `off` |
@@ -235,7 +235,7 @@ Notes, which are text files in a folder.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Notes**<br>Write things down on a page. | `notes.enabled` | On | `on`, `off` |
-| **Folder**<br>The folder they are in, such as ~/Documents/Notes. Empty for a folder of Oriel. | `notes.folder` | None | text |
+| **Folder**<br>The folder they are in, such as ~/Documents/Notes. Empty for a folder of Barrette. | `notes.folder` | None | text |
 | **Size of the text**<br>How large the text is. | `notes.size` | 13 pt | 10 to 22 pt |
 | **Show Markdown**<br>Show what Markdown stands for, such as `#`, `- [ ]` and `**`. The files stay plain text. | `notes.marks` | On | `on`, `off` |
 | **Count words**<br>Show how many words a note has. | `notes.words` | On | `on`, `off` |
@@ -309,7 +309,7 @@ Keys that work in every app.
 | **Open the shelf**<br>Open the shelf. | `shortcuts.shelf` | None | keys such as `Ctrl+Shift+F5` |
 | **Open the stats**<br>Open the stats. | `shortcuts.stats` | None | keys such as `Ctrl+Shift+F5` |
 | **Open the mirror**<br>Open the mirror. | `shortcuts.mirror` | None | keys such as `Ctrl+Shift+F5` |
-| **Hide Oriel**<br>Hide Oriel, or show it again. | `shortcuts.hide` | None | keys such as `Ctrl+Shift+F5` |
+| **Hide Barrette**<br>Hide Barrette, or show it again. | `shortcuts.hide` | None | keys such as `Ctrl+Shift+F5` |
 | **Play or pause**<br>Play or pause. | `shortcuts.play_pause` | None | keys such as `Ctrl+Shift+F5` |
 | **Next track**<br>Go to the next track. | `shortcuts.next` | None | keys such as `Ctrl+Shift+F5` |
 | **Previous track**<br>Go to the previous track. | `shortcuts.previous` | None | keys such as `Ctrl+Shift+F5` |

@@ -28,10 +28,10 @@ impl Tray {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSSquareStatusItemLength);
         if let Some(button) = item.button(mtm) {
             button.setImage(icon().as_deref());
-            button.setToolTip(Some(&NSString::from_str("Oriel")));
+            button.setToolTip(Some(&NSString::from_str("Barrette")));
         }
         let target = Target::new(mtm);
-        let shown = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Oriel"));
+        let shown = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Barrette"));
         for (place, name) in menu::ITEMS.iter().enumerate() {
             let Some(name) = name else {
                 shown.addItem(&NSMenuItem::separatorItem(mtm));
@@ -107,7 +107,7 @@ fn image(pixels: &Pixmap) -> Option<CFRetained<CGImage>> {
 define_class!(
     #[unsafe(super(objc2_foundation::NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielMenuTarget"]
+    #[name = "BarretteMenuTarget"]
     struct Target;
 
     unsafe impl NSObjectProtocol for Target {}

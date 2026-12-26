@@ -1,6 +1,6 @@
-# Using Oriel
+# Using Barrette
 
-Oriel is a small shape at the top of your screen. On a Mac with a notch it sits in the
+Barrette is a small shape at the top of your screen. On a Mac with a notch it sits in the
 notch, and everywhere else it draws one. It shows what is going on, and opens when you point
 at it.
 
@@ -26,8 +26,8 @@ at it.
 If you would rather click than point, change *Open with* in the settings of the panel. The
 shape can also be [an island](settings.md#panel) with some distance to the edge.
 
-Oriel has no icon in the Dock, the taskbar or the menu bar. The gear in the panel leads to
-the settings, and *Quit* is below the general ones. If you start Oriel once more while it
+Barrette has no icon in the Dock, the taskbar or the menu bar. The gear in the panel leads to
+the settings, and *Quit* is below the general ones. If you start Barrette once more while it
 runs, the panel opens. Would you like an icon with a menu after all? Switch on *Menu bar
 icon*, or *Tray icon* on Windows and Linux.
 
@@ -54,7 +54,7 @@ With more than one screen, *Screen* in the settings of the panel says which one 
 opens the panel there, or where the pointer went since.
 
 If the shape is in your way, switch on *Hide when idle*. Then it is only there when it has
-something to show. `oriel hide` and a shortcut of your choice take it off the screen
+something to show. `barrette hide` and a shortcut of your choice take it off the screen
 altogether.
 
 ## The pages
@@ -112,9 +112,9 @@ opens this page from anywhere, on other systems <kbd>Win</kbd><kbd>Alt</kbd><kbd
   <kbd>Space</kbd> or <kbd>Esc</kbd> closes it. *Preview* after a right-click does the same.
 - Rest the pointer on an entry to see more of one that does not fit into its row.
 - Pin what you need often. Pinned things stay when you clear the history.
-- *Undo* brings back what you deleted, for eight seconds. After that, or when Oriel quits, it
-  is gone from the disk too.
-- *Keep* in the settings says for how long: until Oriel quits, until the computer restarts,
+- *Undo* brings back what you deleted, for eight seconds. After that, or when Barrette
+  quits, it is gone from the disk too.
+- *Keep* in the settings says for how long: until Barrette quits, until the computer restarts,
   or until you delete it.
 
 What password managers mark as secret is not kept.
@@ -135,7 +135,7 @@ Press the shortcut and type. You do not have to open this page first.
 | `translate good morning` | The page for translations, with the text |
 | `github.com`, `192.168.1.1` | The website |
 | `someone@example.org` | A new mail |
-| `closed width`, `theme snow`, `quit` | Settings, themes and commands of Oriel |
+| `closed width`, `theme snow`, `quit` | Settings, themes and commands of Barrette |
 | Anything else | A search on the web |
 
 Bookmarks are names with a link, such as `Mail mail.example.org`. If a link has `%s` in it,
@@ -151,7 +151,7 @@ A month, and what happens on its days. Events come from
 - the calendar of your Mac, once you allow it, or
 - links, which most online calendars have in their settings, and files that end in `.ics`.
 
-Some minutes before something begins, Oriel says so. If it is a call, there is a button to
+Some minutes before something begins, Barrette says so. If it is a call, there is a button to
 join it.
 
 ### Notes
@@ -273,7 +273,7 @@ pages slide, push each other away, zoom or fade. Look for *Opening*, *Closing* a
 pages* in the section *Appearance*. As soon as you choose something there, the panel shows
 what it looks like.
 
-Oriel follows the wishes you have told your system: with less motion, things do not fly
+Barrette follows the wishes you have told your system: with less motion, things do not fly
 around, and with more contrast, text and borders stand out more. It also writes times,
 dates and numbers as your system does. *Clock*, *Dates* and *Numbers* in the general
 settings change that.
@@ -315,7 +315,7 @@ programs.
 
 The panel works with VoiceOver on macOS, Narrator on Windows and Orca on Linux. There is
 nothing to switch on. Open the panel with its shortcut, which also gives it the keyboard,
-and use the keys above. The closed shape is a button called *Oriel*.
+and use the keys above. The closed shape is a button called *Barrette*.
 
 - Every tab, button, switch, slider, field and menu has a name, and says how it is set. In
   the settings, it also says what a setting does.
@@ -343,16 +343,16 @@ nothing](performance.md).
 
 ## Where your things are
 
-`oriel path settings`, `oriel path data`, `oriel path notes` and `oriel path cache` print
-these places.
+`barrette path settings`, `barrette path data`, `barrette path notes` and `barrette path
+cache` print these places.
 
 | | Settings | Everything else |
 | --- | --- | --- |
-| macOS | `~/Library/Application Support/Oriel/settings.json` | the same folder |
-| Linux | `~/.config/oriel/settings.json` | `~/.local/share/oriel` |
-| Windows | `%APPDATA%\Oriel\settings.json` | `%LOCALAPPDATA%\Oriel` |
+| macOS | `~/Library/Application Support/Barrette/settings.json` | the same folder |
+| Linux | `~/.config/barrette/settings.json` | `~/.local/share/barrette` |
+| Windows | `%APPDATA%\Barrette\settings.json` | `%LOCALAPPDATA%\Barrette` |
 
-- To move to another computer, copy these folders while Oriel is not running.
-- The settings file has only what you changed. If it has a mistake in it, Oriel starts with
+- To move to another computer, copy these folders while Barrette is not running.
+- The settings file has only what you changed. If it has a mistake in it, Barrette starts with
   the defaults and leaves a copy next to it, `settings.json.broken`.
-- To begin anew, quit Oriel and delete the folders.
+- To begin anew, quit Barrette and delete the folders.

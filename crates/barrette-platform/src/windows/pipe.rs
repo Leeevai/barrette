@@ -1,4 +1,4 @@
-//! How one Oriel reaches the other that runs already: through a pipe that only the
+//! How one Barrette reaches the other that runs already: through a pipe that only the
 //! same person can open.
 
 use std::{
@@ -41,7 +41,7 @@ const PATIENCE: u32 = 2000;
 /// How much fits into the pipe while the other end is not reading, in bytes.
 const ROOM: u32 = 4096;
 
-/// Reaches the Oriel that runs. If there is none, it is not found.
+/// Reaches the Barrette that runs. If there is none, it is not found.
 pub(crate) fn connect() -> io::Result<File> {
     reach(&path(&person()?))
 }
@@ -146,7 +146,7 @@ impl Listener {
 
 /// Where the pipe of a person is.
 fn path(person: &str) -> String {
-    format!(r"\\.\pipe\Oriel-{person}")
+    format!(r"\\.\pipe\Barrette-{person}")
 }
 
 /// The number by which the system knows whoever runs this program.

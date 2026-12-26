@@ -171,13 +171,13 @@ pub enum Clip {
 pub enum Request {
     /// Open the panel, or close it.
     Toggle,
-    /// Open the panel, as starting Oriel once more does.
+    /// Open the panel, as starting Barrette once more does.
     Open,
     /// Open the panel on a view.
     Show(View),
     /// Translate what was copied last.
     Translate,
-    /// Hide Oriel until asked again, or show it again.
+    /// Hide Barrette until asked again, or show it again.
     Hide,
     /// Tell the player something.
     Media(MediaCommand),
@@ -270,7 +270,7 @@ pub enum Message {
     },
     /// What the camera does, while it is watched.
     Camera(Sight),
-    /// The newest version of Oriel, or why nobody knows.
+    /// The newest version of Barrette, or why nobody knows.
     Newest(Result<String, Lost>),
     /// The languages that can be translated.
     Languages(Vec<&'static str>),
@@ -335,7 +335,7 @@ pub enum Message {
     Sound(Sound),
     /// The person asked for something from outside the window.
     Asked(Request),
-    /// Another Oriel was started with these words, and waits for an answer.
+    /// Another Barrette was started with these words, and waits for an answer.
     Words {
         /// What stood behind the name of the program.
         words: Vec<String>,
@@ -489,7 +489,7 @@ pub trait Host {
     /// is needed from it, or turns it off.
     fn watch_camera(&mut self, lens: Option<&Lens>);
     /// Names for this start of the computer. The first one is the same until it restarts.
-    /// The others are what earlier versions of Oriel used.
+    /// The others are what earlier versions of Barrette used.
     fn boot_names(&self) -> Vec<String>;
     /// Puts something on the clipboard.
     fn copy(&mut self, clip: &Clip);

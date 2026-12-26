@@ -47,7 +47,7 @@ use std::{
 
 /// What the desktop knows this program as, which is also the name of its file
 /// among the applications.
-pub(crate) const ID: &str = "io.github.leeevai.Oriel";
+pub(crate) const ID: &str = "io.github.leeevai.Barrette";
 /// What is to happen within this many seconds waits for the display to ask for
 /// the next frame. A frame takes 0.0167 seconds on most displays.
 const SOON: f64 = 0.016;
@@ -450,7 +450,7 @@ impl Host for LinuxHost {
             self.bus.send(Order::Shortcuts(chords));
         }
         for keys in &failed {
-            eprintln!("oriel: cannot register the shortcut {keys}");
+            eprintln!("barrette: cannot register the shortcut {keys}");
         }
         failed
     }

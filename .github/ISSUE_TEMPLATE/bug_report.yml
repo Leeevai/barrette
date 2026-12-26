@@ -12,8 +12,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Oriel version
-      description: What `oriel version` says, or the menu of its icon
+      label: Barrette version
+      description: What `barrette version` says, or the menu of its icon
       placeholder: "0.1.0"
     validations:
       required: true
@@ -33,8 +33,8 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: What Oriel says
+      label: What Barrette says
       description: >
-        Quit Oriel, start it with `oriel --trace` in a terminal, and paste the lines that matter.
+        Quit Barrette, start it with `barrette --trace` in a terminal, and paste the lines that matter.
         They have the titles of what plays in them, but not what you copy.
       render: text

@@ -230,7 +230,7 @@ impl Panel {
         } else {
             Layer::Top
         };
-        let name = "oriel".into();
+        let name = "barrette".into();
         let mut window = Window {
             layer: globals.layers.get_layer_surface(
                 &surface,

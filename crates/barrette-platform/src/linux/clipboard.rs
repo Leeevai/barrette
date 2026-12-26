@@ -82,7 +82,7 @@ impl Clipboard {
         let (keeper, proxy) = (self.keeper.clone(), self.proxy.clone());
         let work = move || {
             if let Err(error) = keeper(&orders, &proxy) {
-                eprintln!("oriel: cannot use the clipboard: {error}");
+                eprintln!("barrette: cannot use the clipboard: {error}");
             }
         };
         let thread = std::thread::Builder::new().name("clipboard".into());

@@ -680,7 +680,7 @@ fn to_settings(ui: &mut Ui, state: &State, panel: &mut Panel) {
 fn connect(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let (title, hint, first) = match state.access {
         Access::Denied => (
-            "Oriel may not see your calendar",
+            "Barrette may not see your calendar",
             "You can change that in the settings of macOS",
             Some((
                 ["Open the settings", "Settings"],
@@ -693,7 +693,7 @@ fn connect(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
             Some((["Show my events", "This Mac"], Action::AskCalendar)),
         ),
         Access::Asked => (
-            "May Oriel see your calendar?",
+            "May Barrette see your calendar?",
             "macOS asks you that right now",
             None,
         ),
@@ -968,7 +968,11 @@ mod tests {
             });
             found.collect::<Vec<_>>()
         };
-        let title = named(&["Your events can be here", "Oriel may not see your calendar"])[0].1;
+        let title = named(&[
+            "Your events can be here",
+            "Barrette may not see your calendar",
+        ])[0]
+            .1;
         if is_stacked(&state) {
             let least = 41.0 + 6.0 * LEAST * bench.look.room;
             assert!(title.y >= (area.h * SHARE).max(least), "{case}");

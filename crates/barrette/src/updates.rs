@@ -126,16 +126,15 @@ impl Updates {
     }
 }
 
-/// What brings this Oriel up to date in a terminal. Packages have their own ways, and
+/// What brings this Barrette up to date in a terminal. Packages have their own ways, and
 /// so has everything on Windows.
 pub fn command() -> Option<&'static str> {
-    const INSTALLER: &str =
-        "curl -fsSL https://raw.githubusercontent.com/Leeevai/oriel/main/packaging/install.sh | sh";
+    const INSTALLER: &str = "curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/install.sh | sh";
     let replaces = if cfg!(target_os = "macos") {
         true
     } else if cfg!(target_os = "linux") {
         // It only puts something there.
-        let home = std::env::home_dir().map(|home| home.join(".local/bin/oriel"));
+        let home = std::env::home_dir().map(|home| home.join(".local/bin/barrette"));
         barrette_platform::program().is_ok_and(|program| Some(program) == home)
     } else {
         false
@@ -147,7 +146,7 @@ pub fn command() -> Option<&'static str> {
 /// project has another name by now, there is a link to that first.
 fn newest() -> Result<String, Lost> {
     let options = web::option("url", NEWEST)
-        + "head\nlocation\nproto-redir = \"=https\"\nmax-redirs = 5\nuser-agent = \"Oriel\"\n";
+        + "head\nlocation\nproto-redir = \"=https\"\nmax-redirs = 5\nuser-agent = \"Barrette\"\n";
     let said = web::curl(&options).map_err(Lost::Unreached)?;
     read(&String::from_utf8_lossy(&said))
 }
@@ -167,14 +166,14 @@ mod tests {
     const NOON: u64 = 1_800_000_000_000;
 
     fn file(name: &str) -> PathBuf {
-        let name = format!("oriel-updates-{}-{name}", std::process::id());
+        let name = format!("barrette-updates-{}-{name}", std::process::id());
         std::env::temp_dir().join(name).join("newest")
     }
 
     #[test]
     fn only_the_link_in_the_answer_is_read() {
         let said = "HTTP/2 302 \r\ndate: today\r\nlocation: \
-                    https://github.com/Leeevai/oriel/releases/tag/v0.4.1\r\nserver: x\r\n\r\n";
+                    https://github.com/Leeevai/barrette/releases/tag/v0.4.1\r\nserver: x\r\n\r\n";
         assert_eq!(read(said), Ok("0.4.1".into()));
         assert_eq!(
             read("HTTP/2 429 \r\nretry-after: 9\r\n"),

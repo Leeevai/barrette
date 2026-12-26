@@ -86,7 +86,8 @@ mod system {
 
         #[test]
         fn only_real_drives_count() {
-            let folder = std::env::temp_dir().join(format!("oriel-drives-{}", std::process::id()));
+            let folder =
+                std::env::temp_dir().join(format!("barrette-drives-{}", std::process::id()));
             for (name, real) in [("nvme0n1", true), ("sda", true), ("dm-0", false)] {
                 let drive = folder.join(name);
                 fs::create_dir_all(if real {
@@ -125,7 +126,7 @@ mod tests {
         };
         // The folder of the program is on a drive. The one for temporary files may not be.
         let folder = env::current_exe().unwrap().with_file_name("");
-        let path = folder.join(format!("oriel-drives-{}", process::id()));
+        let path = folder.join(format!("barrette-drives-{}", process::id()));
         // Some drives do not write what is the same everywhere.
         let bytes: Vec<u8> = (0..4_u32 << 20)
             .map(|byte| (byte.wrapping_mul(2_654_435_761) >> 24) as u8)

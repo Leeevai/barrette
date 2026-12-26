@@ -97,7 +97,7 @@ struct DelegateIvars {
 define_class!(
     #[unsafe(super(objc2_foundation::NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielDelegate"]
+    #[name = "BarretteDelegate"]
     #[ivars = DelegateIvars]
     struct Delegate;
 
@@ -437,7 +437,7 @@ impl Host for MacHost {
             let (gate, proxy) = Gate::new(self.proxy.clone());
             match media::Helper::start(proxy, trace) {
                 Ok(helper) => self.media = Some((gate, helper)),
-                Err(error) => eprintln!("oriel: cannot read what plays: {error}"),
+                Err(error) => eprintln!("barrette: cannot read what plays: {error}"),
             }
         } else if !on {
             self.media = None;
@@ -557,7 +557,7 @@ impl Host for MacHost {
 
     fn copy(&mut self, clip: &Clip) {
         clipboard::write(clip);
-        // What Oriel puts there is not read back as something new.
+        // What Barrette puts there is not read back as something new.
         if let Some(watcher) = &self.clipboard {
             watcher.skip();
         }
@@ -621,7 +621,7 @@ impl Host for MacHost {
         if self.shortcuts.is_none() {
             match keys::Shortcuts::new(self.proxy.clone()) {
                 Ok(shortcuts) => self.shortcuts = Some(shortcuts),
-                Err(error) => eprintln!("oriel: shortcuts are not available: {error}"),
+                Err(error) => eprintln!("barrette: shortcuts are not available: {error}"),
             }
         }
         match &mut self.shortcuts {

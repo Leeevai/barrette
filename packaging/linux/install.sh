@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Oriel from the archive that this file is in.
+# Installs Barrette from the archive that this file is in.
 #
 #   ./install.sh                     for you only, below ~/.local
 #   sudo ./install.sh /usr/local     for everybody
@@ -20,7 +20,7 @@ case "$prefix" in
 *) prefix="$PWD/$prefix" ;;
 esac
 to="${DESTDIR:-}$prefix"
-id=io.github.leeevai.Oriel
+id=io.github.leeevai.Barrette
 
 place() {
     if [ "$remove" ]; then
@@ -29,20 +29,20 @@ place() {
         install -D -m "$1" "$here/$2" "$to/$3"
     fi
 }
-place 755 oriel bin/oriel
+place 755 barrette bin/barrette
 place 644 $id.desktop share/applications/$id.desktop
-place 644 oriel.png share/icons/hicolor/256x256/apps/$id.png
+place 644 barrette.png share/icons/hicolor/256x256/apps/$id.png
 
 if [ "$remove" ]; then
-    echo "Oriel is gone from $prefix."
+    echo "Barrette is gone from $prefix."
     exit
 fi
 # Menus do not look for programs in every folder.
 case "$prefix" in
-/usr | /usr/local) program=oriel ;;
-*[!A-Za-z0-9/._-]*) program="\"$prefix/bin/oriel\"" ;;
-*) program="$prefix/bin/oriel" ;;
+/usr | /usr/local) program=barrette ;;
+*[!A-Za-z0-9/._-]*) program="\"$prefix/bin/barrette\"" ;;
+*) program="$prefix/bin/barrette" ;;
 esac
 escaped="$(printf '%s' "$program" | sed 's/[&|\\]/\\&/g')"
-sed "s|^Exec=oriel|Exec=$escaped|" "$here/$id.desktop" > "$to/share/applications/$id.desktop"
-echo "Oriel is in $prefix/bin. Start it from your applications, or with: $prefix/bin/oriel"
+sed "s|^Exec=barrette|Exec=$escaped|" "$here/$id.desktop" > "$to/share/applications/$id.desktop"
+echo "Barrette is in $prefix/bin. Start it from your applications, or with: $prefix/bin/barrette"

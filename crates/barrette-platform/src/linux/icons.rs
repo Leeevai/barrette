@@ -221,7 +221,7 @@ mod tests {
     use super::*;
 
     fn icons(name: &str, theme: &str, files: &[&str]) -> (Icons, PathBuf) {
-        let root = env::temp_dir().join(format!("oriel-icons-{name}-{}", std::process::id()));
+        let root = env::temp_dir().join(format!("barrette-icons-{name}-{}", std::process::id()));
         let write = |path: &str, text: &str| {
             let path = root.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();

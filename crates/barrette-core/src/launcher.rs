@@ -27,15 +27,15 @@ pub struct App {
 pub enum Hit {
     /// An application, by its place in the list.
     App(usize),
-    /// A page of Oriel.
+    /// A page of Barrette.
     Page(Page),
-    /// The settings of Oriel, one of their sections by its id, or one setting by its key.
+    /// The settings of Barrette, one of their sections by its id, or one setting by its key.
     Settings(&'static str),
     /// A theme to use.
     Theme(&'static Theme),
-    /// Hiding Oriel, until somebody opens it again.
+    /// Hiding Barrette, until somebody opens it again.
     Hide,
-    /// Ending Oriel.
+    /// Ending Barrette.
     Quit,
     /// The result of a calculation, as it is shown and as it is copied, and what has to be
     /// said about it.

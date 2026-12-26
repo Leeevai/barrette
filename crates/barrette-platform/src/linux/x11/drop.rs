@@ -78,7 +78,8 @@ impl Drops {
     fn ask(&mut self, link: &Link, window: Window, time: Timestamp) {
         if self.offers && !std::mem::replace(&mut self.asked, true) {
             let atoms = &link.atoms;
-            let (selection, kind, property) = (atoms.XdndSelection, atoms.URIS, atoms.ORIEL_DATA);
+            let (selection, kind, property) =
+                (atoms.XdndSelection, atoms.URIS, atoms.BARRETTE_DATA);
             link.conn
                 .convert_selection(window, selection, kind, property, time)
                 .ok();
@@ -152,7 +153,7 @@ impl Drops {
 
 /// The list that another program has put at the window.
 fn read(link: &Link, window: Window) -> Option<String> {
-    let property = link.atoms.ORIEL_DATA;
+    let property = link.atoms.BARRETTE_DATA;
     let reply = link
         .conn
         .get_property(true, window, property, AtomEnum::ANY, 0, 1 << 22);

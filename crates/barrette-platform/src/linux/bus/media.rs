@@ -445,7 +445,7 @@ fn read_picture(link: &str, trace: bool) -> Option<Vec<u8>> {
     if trace {
         let length = bytes.as_ref().map_or(0, Vec::len);
         let shown: String = link.chars().take(80).collect();
-        eprintln!("oriel: {length} bytes of artwork from {shown}");
+        eprintln!("barrette: {length} bytes of artwork from {shown}");
     }
     bytes.filter(|bytes| !bytes.is_empty())
 }
@@ -678,7 +678,7 @@ mod tests {
 
     #[test]
     fn a_picture_that_is_written_late_is_found() {
-        let path = std::env::temp_dir().join(format!("oriel-late-{}.png", std::process::id()));
+        let path = std::env::temp_dir().join(format!("barrette-late-{}.png", std::process::id()));
         let png = png(0xFF00_00FF);
         fs::write(&path, &png[..png.len() / 2]).unwrap();
         let link = formats::uri(path.to_str().unwrap());

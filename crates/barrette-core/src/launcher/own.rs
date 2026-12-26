@@ -1,4 +1,4 @@
-//! What Oriel itself has to offer in its launcher: settings, themes and commands.
+//! What Barrette itself has to offer in its launcher: settings, themes and commands.
 
 use super::Hit;
 use crate::{
@@ -27,12 +27,12 @@ pub(super) fn find(text: &str) -> Vec<(i32, Hit)> {
         }
     };
     for (name, belongs, hit) in [
-        ("Settings", "Oriel", Hit::Settings("")),
-        ("Oriel", "Settings", Hit::Settings("")),
-        ("Preferences", "Oriel", Hit::Settings("")),
-        ("Hide Oriel", "", Hit::Hide),
-        ("Quit Oriel", "", Hit::Quit),
-        ("Exit", "Oriel", Hit::Quit),
+        ("Settings", "Barrette", Hit::Settings("")),
+        ("Barrette", "Settings", Hit::Settings("")),
+        ("Preferences", "Barrette", Hit::Settings("")),
+        ("Hide Barrette", "", Hit::Hide),
+        ("Quit Barrette", "", Hit::Quit),
+        ("Exit", "Barrette", Hit::Quit),
         ("Themes", "Settings", Hit::Settings("appearance")),
     ] {
         add(name, belongs, hit);
@@ -106,7 +106,7 @@ mod tests {
     fn settings_are_found_by_their_names() {
         for (text, first) in [
             ("settings", ""),
-            ("Oriel settings", ""),
+            ("Barrette settings", ""),
             ("preferences", ""),
             ("closed width", "panel.idle_width"),
             ("width closed", "panel.idle_width"),
@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(found("quit"), ["quit"]);
         assert_eq!(found("exit"), ["quit"]);
         assert_eq!(found("hide")[0], "hide");
-        assert_eq!(found("oriel"), ["", "hide", "quit"]);
+        assert_eq!(found("barrette"), ["", "hide", "quit"]);
     }
 
     #[test]

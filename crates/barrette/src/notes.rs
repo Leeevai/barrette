@@ -84,7 +84,7 @@ impl Folder {
                         }
                     }
                     Err(error) => {
-                        eprintln!("oriel: could not write {}: {error}", path.display());
+                        eprintln!("barrette: could not write {}: {error}", path.display());
                         lock(&lost).push(file);
                         proxy.send(Message::NotesLost);
                     }
@@ -116,7 +116,7 @@ impl Folder {
             if path.exists()
                 && let Err(error) = trash(&path.to_string_lossy())
             {
-                eprintln!("oriel: could not delete {}: {error}", path.display());
+                eprintln!("barrette: could not delete {}: {error}", path.display());
             }
         });
     }
@@ -191,7 +191,7 @@ mod tests {
 
     /// A folder with a name of its own, which is not there yet, and what it says.
     fn folder(name: &str) -> (Folder, Proxy, Receiver<Message>) {
-        let name = format!("oriel-notes-{}-{name}", std::process::id());
+        let name = format!("barrette-notes-{}-{name}", std::process::id());
         let path = std::env::temp_dir().join(name);
         fs::remove_dir_all(&path).ok();
         fs::remove_file(&path).ok();

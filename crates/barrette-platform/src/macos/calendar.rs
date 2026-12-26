@@ -37,7 +37,7 @@ use std::{
 /// how long to wait for the others.
 const SETTLE: Duration = Duration::from_secs(1);
 
-/// What became of the question since Oriel runs.
+/// What became of the question since Barrette runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Question {
     Unasked,

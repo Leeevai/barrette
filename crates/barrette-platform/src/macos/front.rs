@@ -1,6 +1,6 @@
 //! Letting others stay the active application.
 //!
-//! Opening Oriel once more makes it the active one, which it does not have to be: its
+//! Opening Barrette once more makes it the active one, which it does not have to be: its
 //! window gets keys without that. The application from before would not get them back once
 //! the panel closes, so it becomes the active one again right away. Only sending files
 //! needs more than that, for as long as it goes on.

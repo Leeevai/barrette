@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::{PCWSTR, w};
 
 /// Where the name of the session is.
-const FOLDER: PCWSTR = w!("Software\\Oriel\\Session");
+const FOLDER: PCWSTR = w!("Software\\Barrette\\Session");
 const NAME: PCWSTR = w!("Name");
 
 /// A name for this session.
@@ -15,7 +15,7 @@ const NAME: PCWSTR = w!("Name");
 /// is gone when they log off is what comes closest to a restart.
 pub(crate) fn name() -> String {
     find().unwrap_or_else(|error| {
-        eprintln!("oriel: cannot name this session: {error}");
+        eprintln!("barrette: cannot name this session: {error}");
         "unknown".into()
     })
 }

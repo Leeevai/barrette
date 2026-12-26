@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn files_are_read_like_their_bytes() {
-        let path = std::env::temp_dir().join(format!("oriel-open-{}.png", std::process::id()));
+        let path = std::env::temp_dir().join(format!("barrette-open-{}.png", std::process::id()));
         let png = Pixmap::from_pixels(30, 9, vec![0xFFAA_BBCC; 270]).to_png();
         fs::write(&path, &png).unwrap();
         let opened = Picture::open(&path, 20).unwrap();

@@ -1,4 +1,4 @@
-//! How a command such as `oriel next` gets to the Oriel that runs already.
+//! How a command such as `barrette next` gets to the Barrette that runs already.
 
 use crate::{Folders, Message, Proxy};
 use std::{
@@ -26,7 +26,7 @@ const LONGEST: u64 = 4 << 20;
 /// why it could not be done.
 pub type Said = Result<String, String>;
 
-/// Asks the Oriel that runs. The error says that there is none.
+/// Asks the Barrette that runs. The error says that there is none.
 pub fn ask(folders: &Folders, words: &[String]) -> io::Result<Said> {
     let mut stream = connect(&folders.runtime)?;
     let mut question = serde_json::to_vec(words)?;
@@ -93,7 +93,7 @@ impl Answer {
 }
 
 impl Line {
-    /// Opens the line. This fails if another Oriel has it.
+    /// Opens the line. This fails if another Barrette has it.
     pub fn open(folders: &Folders) -> io::Result<Self> {
         Ok(Self {
             listener: Some(listener(&folders.runtime)?),
@@ -115,7 +115,7 @@ impl Line {
                     Ok(stream) => {
                         pause = PAUSES.0;
                         if let Err(error) = answer(stream, &proxy) {
-                            eprintln!("oriel: could not answer a command: {error}");
+                            eprintln!("barrette: could not answer a command: {error}");
                         }
                     }
                     // Often, whoever it was is just gone already.
@@ -150,7 +150,7 @@ fn answer(stream: impl Read + Write, proxy: &Proxy) -> io::Result<()> {
     let (answer, arrives) = Answer::new();
     proxy.send(Message::Words { words, answer });
     let said = arrives.recv_timeout(PATIENCE);
-    let said = said.unwrap_or_else(|_| Err("Oriel is busy and did not answer".into()));
+    let said = said.unwrap_or_else(|_| Err("Barrette is busy and did not answer".into()));
     let mut said = serde_json::to_vec(&said)?;
     said.push(b'\n');
     stream.get_mut().write_all(&said)
@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn words_go_there_and_an_answer_comes_back() {
-        let root = format!("/tmp/oriel-line-{}", std::process::id());
+        let root = format!("/tmp/barrette-line-{}", std::process::id());
         let folders = Folders::under(Path::new(&root));
         let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
         assert!(ask(&folders, &words("next")).is_err(), "nobody is there");

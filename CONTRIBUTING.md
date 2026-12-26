@@ -1,7 +1,7 @@
-# Contributing to Oriel
+# Contributing to Barrette
 
 Bugs, ideas and changes are all welcome. For something large, ask in the
-[discussions](https://github.com/Leeevai/oriel/discussions) first, so that nobody works for
+[discussions](https://github.com/Leeevai/barrette/discussions) first, so that nobody works for
 nothing.
 
 ## Build it
@@ -11,15 +11,15 @@ the one that you have up to date. On macOS, also install the Command Line Tools 
 `xcode-select --install`. Linux and Windows need nothing else.
 
 ```bash
-cargo run -p oriel
+cargo run -p barrette
 ```
 
-`oriel --trace` says what it hears and does. On macOS, `packaging/macos/bundle.sh quick`
+`barrette --trace` says what it hears and does. On macOS, `packaging/macos/bundle.sh quick`
 makes an application, which the calendar, translations and *Open at login* need.
 
 ## Tools
 
-Oriel can draw itself without a window, so most changes can be looked at right away:
+Barrette can draw itself without a window, so most changes can be looked at right away:
 
 | Command | What it does |
 | --- | --- |
@@ -71,7 +71,7 @@ Started by hand, the same workflow only builds.
 
 ### Sign it for macOS
 
-Without a signature that Apple knows, macOS refuses to open Oriel at first and takes every
+Without a signature that Apple knows, macOS refuses to open Barrette at first and takes every
 version for another application. Signing takes a membership in the [Apple Developer
 Program](https://developer.apple.com/programs/), and these secrets of the repository, under
 *Settings*, *Secrets and variables*, *Actions*:

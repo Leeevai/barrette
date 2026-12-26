@@ -46,7 +46,7 @@ impl Outside {
         let place = (output.number, layer);
         let surface = globals.compositor.create_surface(queue, ());
         let screen = Some(&output.output);
-        let name = "oriel-outside".into();
+        let name = "barrette-outside".into();
         let layer = globals
             .layers
             .get_layer_surface(&surface, screen, layer, name, queue, ());

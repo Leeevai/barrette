@@ -364,7 +364,7 @@ Exec=player --next
 
     #[test]
     fn applications_are_found_by_what_others_call_them() {
-        let root = env::temp_dir().join(format!("oriel-entries-{}", std::process::id()));
+        let root = env::temp_dir().join(format!("barrette-entries-{}", std::process::id()));
         let (own, shared) = (root.join("own"), root.join("shared"));
         for folder in [&own, &shared] {
             fs::create_dir_all(folder.join("applications/kde")).unwrap();

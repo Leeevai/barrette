@@ -62,4 +62,4 @@ jobs:
           merge-multiple: true
       - run: cd dist && sha256sum * | tee ../SHA256SUMS && mv ../SHA256SUMS .
       - run: packaging/notes.sh "${GITHUB_REF_NAME#v}" > notes.md
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Oriel ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Barrette ${GITHUB_REF_NAME#v}" --notes-file notes.md

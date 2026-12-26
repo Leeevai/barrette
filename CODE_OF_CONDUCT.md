@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Oriel is a small open-source project and we want working on it to be a
+Barrette is a small open-source project and we want working on it to be a
 pleasant experience for everyone.
 
 ## Our standards

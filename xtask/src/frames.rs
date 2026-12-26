@@ -192,7 +192,7 @@ pub(crate) struct Desk {
     film: [Picture; 2],
     /// Which picture of the camera was the last one.
     shown: u64,
-    /// What Oriel does on another thread, so that no frame waits for it.
+    /// What Barrette does on another thread, so that no frame waits for it.
     elsewhere: Duration,
 }
 

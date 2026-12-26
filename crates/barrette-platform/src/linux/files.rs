@@ -56,7 +56,7 @@ pub(crate) fn open(what: &str, token: Option<&str>) {
         None => vec!["xdg-open".into(), what.into()],
     };
     if let Err(error) = start(&words, token) {
-        eprintln!("oriel: cannot open {what}: {error}");
+        eprintln!("barrette: cannot open {what}: {error}");
     }
 }
 
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn the_trash_remembers_where_files_were() {
-        let root = env::temp_dir().join(format!("oriel-trash-{}", std::process::id()));
+        let root = env::temp_dir().join(format!("barrette-trash-{}", std::process::id()));
         let (work, home) = (root.join("work folder"), root.join("data/Trash"));
         fs::create_dir_all(&work).unwrap();
         for text in ["one", "two", "three"] {
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn programs_that_are_started_go_on_alone() {
-        let file = env::temp_dir().join(format!("oriel-started-{}", std::process::id()));
+        let file = env::temp_dir().join(format!("barrette-started-{}", std::process::id()));
         let words = ["touch".to_owned(), file.to_string_lossy().into_owned()];
         start(&words, None).unwrap();
         let there = (0..200).any(|_| {

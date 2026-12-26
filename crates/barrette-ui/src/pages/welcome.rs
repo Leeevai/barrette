@@ -1,4 +1,4 @@
-//! What the panel shows when Oriel starts for the first time.
+//! What the panel shows when Barrette starts for the first time.
 
 use crate::{Action, Event, Id, Key, Pointer, State, Ui, View, panel::Panel, widgets::Tone};
 use barrette_core::settings::OpenOn;
@@ -6,7 +6,7 @@ use barrette_draw::{Icon, Rect};
 
 /// Height of the lines at the top.
 const HEAD: f32 = 52.0;
-/// Height of something that Oriel does, or that can be chosen.
+/// Height of something that Barrette does, or that can be chosen.
 const ROW: f32 = 37.0;
 /// Height of the buttons, with some room above them.
 const FINISH: f32 = 37.0;
@@ -27,7 +27,7 @@ pub(super) fn draw(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel
     let look = ui.look;
     let mut head = area.cut_top(HEAD * look.room);
     let title = head.cut_top(24.0 * look.room);
-    ui.text(title, "Welcome to Oriel", &look.bold(17.0));
+    ui.text(title, "Welcome to Barrette", &look.bold(17.0));
     let about = [
         "It stays at the top of your screen, and out of your way.",
         "It stays out of your way.",
@@ -158,7 +158,7 @@ fn login(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         icon: Icon::Power,
         titles: &["Open at login"],
         more: &[
-            "Oriel is there when your computer starts.",
+            "Barrette is there when your computer starts.",
             "When your computer starts.",
             "With your computer.",
             "",

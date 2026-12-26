@@ -289,7 +289,7 @@ pub(crate) fn show_pointer(pointer: Pointer) {
 define_class!(
     #[unsafe(super(NSPanel))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielPanel"]
+    #[name = "BarrettePanel"]
     struct Panel;
 
     impl Panel {
@@ -303,7 +303,7 @@ define_class!(
         /// for everybody else.
         #[unsafe(method_id(accessibilityTitle))]
         fn accessibility_title(&self) -> Retained<NSString> {
-            ns_string!("Oriel").retain()
+            ns_string!("Barrette").retain()
         }
 
         /// The view knows it. A window only asks something of its own that has the keys.
@@ -361,7 +361,7 @@ struct ViewIvars {
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OrielView"]
+    #[name = "BarretteView"]
     #[ivars = ViewIvars]
     struct View;
 

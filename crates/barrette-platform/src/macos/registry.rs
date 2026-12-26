@@ -69,6 +69,6 @@ mod tests {
         assert!(numbers.get("Bytes (Read)") > Some(0.0));
         assert_eq!(numbers.get("Cookies"), None);
         assert!(drives[0].text("Statistics").is_none(), "that is no text");
-        assert!(parts(c"OrielHasNoSuchPart").is_empty());
+        assert!(parts(c"BarretteHasNoSuchPart").is_empty());
     }
 }

@@ -1,4 +1,4 @@
-//! Platform-independent models and logic for Oriel.
+//! Platform-independent models and logic for Barrette.
 //!
 //! Nothing in this crate touches the operating system. It defines the data
 //! model shared by the system integrations and the interface, and the logic

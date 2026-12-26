@@ -1,4 +1,4 @@
-//! Which Oriel this is, whether there is a newer one, where people find out more about it,
+//! Which Barrette this is, whether there is a newer one, where people find out more about it,
 //! and how it ends.
 
 use crate::{Action, State, Ui, panel::Panel, widgets::Tone};
@@ -50,7 +50,7 @@ pub(super) fn draw(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     ui.canvas.rounded(area, 12.0, look.card);
     let mut rows = area.inset_xy(12.0, AROUND);
     let mut line = rows.cut_top(ROW);
-    let name = format!("Oriel {VERSION}");
+    let name = format!("Barrette {VERSION}");
     let style = look.text(12.5);
     let width = ui.canvas.measure(&name, &style, f32::MAX).w.ceil();
     ui.text(line.cut_left(width.min(line.w)), &name, &style);

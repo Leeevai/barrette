@@ -15,7 +15,7 @@ use std::{
 };
 
 /// The program that translates on macOS.
-const PROGRAM: &str = "oriel-translate";
+const PROGRAM: &str = "barrette-translate";
 /// How long it stays after the last question.
 const IDLE: Duration = Duration::from_secs(30);
 /// How long to wait for an answer from it. The first one takes longest.
@@ -36,7 +36,7 @@ pub enum Means {
 }
 
 impl Means {
-    /// The server that is in the settings, or else what comes with Oriel.
+    /// The server that is in the settings, or else what comes with Barrette.
     pub fn find(address: &str, key: &str) -> Self {
         if !address.is_empty() {
             let (address, key) = (address.to_owned(), key.to_owned());

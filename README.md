@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="packaging/linux/oriel.png" width="96" alt="">
+<img src="packaging/linux/barrette.png" width="96" alt="">
 
-# Oriel
+# Barrette
 
 **Music, clipboard, files, stats and more, in the notch at the top of your screen.**
 
@@ -11,11 +11,11 @@ Free, open source, and written in Rust. For macOS, Linux and Windows.
 [Install](docs/install.md) · [Guide](docs/guide.md) · [Settings](docs/settings.md) ·
 [Command line](docs/command-line.md)
 
-<img src="docs/images/demo.webp" width="660" alt="Oriel opens at the top of the screen, plays the next track, shows the stats, takes a picture onto the shelf, finds a link in the clipboard history, calculates in the launcher and closes again">
+<img src="docs/images/demo.webp" width="660" alt="Barrette opens at the top of the screen, plays the next track, shows the stats, takes a picture onto the shelf, finds a link in the clipboard history, calculates in the launcher and closes again">
 
 </div>
 
-On a Mac with a notch, Oriel sits in the notch. Everywhere else it draws one at the top of
+On a Mac with a notch, Barrette sits in the notch. Everywhere else it draws one at the top of
 the screen, or a floating island: a Dynamic Island for your desktop. Point at it and it
 opens. Move away and it closes. On Windows and Linux, it hides until it has something to
 show. There is no icon in the Dock, the taskbar or the menu bar.
@@ -25,16 +25,16 @@ show. There is no icon in the Dock, the taskbar or the menu bar.
 **macOS** 14 or newer, and most **Linux** desktops:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Leeevai/oriel/main/packaging/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/install.sh | sh
 ```
 
 **Windows** 11: unpack the archive of the [latest
-release](https://github.com/Leeevai/oriel/releases/latest) and start `oriel.exe`. Windows 10
-from version 1809 on should work too, but nobody has tried it yet.
+release](https://github.com/Leeevai/barrette/releases/latest) and start `barrette.exe`.
+Windows 10 from version 1809 on should work too, but nobody has tried it yet.
 
-Neither Apple nor Microsoft knows who made Oriel, because that takes a paid account. They ask
-before they open a file from a browser. [The page about installing](docs/install.md) shows
-what to click, and has a disk image for the Mac and a package for Debian and Ubuntu.
+Neither Apple nor Microsoft knows who made Barrette, because that takes a paid account. They
+ask before they open a file from a browser. [The page about installing](docs/install.md)
+shows what to click, and has a disk image for the Mac and a package for Debian and Ubuntu.
 
 ## What it does
 
@@ -74,7 +74,7 @@ what to click, and has a disk image for the Mac and a package for Debian and Ubu
 
 ## Light
 
-Oriel runs all day, so it draws only when something changes, and measures only what you look
+Barrette runs all day, so it draws only when something changes, and measures only what you look
 at.
 
 | | Share of one processor core |
@@ -100,10 +100,10 @@ shortcuts for all of it. Changes show instantly.
 
 ## Private
 
-There is no account, no telemetry and no server. Oriel goes online only for calendar links
+There is no account, no telemetry and no server. Barrette goes online only for calendar links
 and a translation server that you enter, for artwork that a player on Linux has as a link,
 and to look for a new version if you want that. [Everything it
-loads](SECURITY.md#what-oriel-loads)
+loads](SECURITY.md#what-barrette-loads)
 
 Your clipboard history stays on your disk until the computer restarts, and it is not
 encrypted. What password managers mark as secret is not kept.
@@ -119,12 +119,12 @@ encrypted. What password managers mark as secret is not kept.
 
 ## Contributing
 
-[Bugs](https://github.com/Leeevai/oriel/issues) and
-[ideas](https://github.com/Leeevai/oriel/discussions) are welcome.
-[Contributing](CONTRIBUTING.md) says how to build Oriel and look at what you changed, and
+[Bugs](https://github.com/Leeevai/barrette/issues) and
+[ideas](https://github.com/Leeevai/barrette/discussions) are welcome.
+[Contributing](CONTRIBUTING.md) says how to build Barrette and look at what you changed, and
 [the architecture](docs/architecture.md) how it works.
 
-Oriel is under the [MIT license](LICENSE). Inter, which it draws text with, is under the
+Barrette is under the [MIT license](LICENSE). Inter, which it draws text with, is under the
 [SIL Open Font License](crates/barrette-draw/assets/Inter-LICENSE.txt), and the icons from
 [Phosphor](https://phosphoricons.com) are under the [MIT
 license](crates/barrette-draw/assets/Phosphor-LICENSE.txt).

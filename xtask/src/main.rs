@@ -1,4 +1,4 @@
-//! Chores for working on Oriel. Run them with `cargo xtask NAME`.
+//! Chores for working on Barrette. Run them with `cargo xtask NAME`.
 
 mod demo;
 mod film;

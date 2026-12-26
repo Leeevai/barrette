@@ -111,7 +111,7 @@ fn read(bitmap: HBITMAP) -> Option<Picture> {
     Some(Picture::new(Pixmap::from_pixels(width, height, pixels)))
 }
 
-/// Makes pixels the kind that Oriel draws, where colours are never brighter than the
+/// Makes pixels the kind that Barrette draws, where colours are never brighter than the
 /// pixel is opaque. Not everything that makes pictures for the system does that.
 fn mend(pixels: &mut [u32]) {
     let too_bright = |pixel: &u32| {
@@ -139,7 +139,7 @@ mod tests {
         // The upper half is red, the lower half is blue.
         let mut pixels = vec![0xFFFF_0000; 64 * 32];
         pixels.extend([0xFF00_00FF; 64 * 32]);
-        let name = format!("oriel-picture-{}.png", std::process::id());
+        let name = format!("barrette-picture-{}.png", std::process::id());
         let path = std::env::temp_dir().join(name);
         let file = Pixmap::from_pixels(64, 64, pixels).to_png();
         std::fs::write(&path, file).unwrap();

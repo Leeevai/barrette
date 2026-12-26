@@ -91,6 +91,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
+name = "barrette"
+version = "0.3.1"
+dependencies = [
+ "barrette-core",
+ "barrette-draw",
+ "barrette-platform",
+ "barrette-ui",
+ "jiff",
+ "serde_json",
+ "sys-locale",
+]
+
+[[package]]
 name = "barrette-core"
 version = "0.3.1"
 dependencies = [
@@ -1312,19 +1325,6 @@ checksum = "7e27344bab6bd370563c941d3bc338c1af8c6b93245abbe4a9a75f7c03a8c41f"
 dependencies = [
  "futures-core",
  "pin-project-lite",
-]
-
-[[package]]
-name = "oriel"
-version = "0.3.1"
-dependencies = [
- "barrette-core",
- "barrette-draw",
- "barrette-platform",
- "barrette-ui",
- "jiff",
- "serde_json",
- "sys-locale",
 ]
 
 [[package]]

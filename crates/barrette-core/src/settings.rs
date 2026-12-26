@@ -887,7 +887,7 @@ choices! {
 
     /// How long copied things are kept.
     Keep {
-        Session = "session" "Until Oriel quits",
+        Session = "session" "Until Barrette quits",
         #[default]
         Boot = "boot" "Until the computer restarts",
         Forever = "forever" "Until deleted",
@@ -965,11 +965,11 @@ impl Glance {
 }
 
 settings! {
-    /// Starting Oriel, and what is the same everywhere.
+    /// Starting Barrette, and what is the same everywhere.
     general: General, "General", "gear-six" {
-        /// Start Oriel when you log in.
+        /// Start Barrette when you log in.
         launch_at_login: bool = false, "Open at login", Kind::Toggle;
-        /// Show an icon with a menu in the menu bar or system tray. Without it, Oriel runs hidden.
+        /// Show an icon with a menu in the menu bar or system tray. Without it, Barrette runs hidden.
         tray_icon: bool = false, "Menu bar icon", Kind::Toggle;
         /// How times are written.
         clock: Clock = Clock::default(), "Clock", Kind::Choice(Clock::OPTIONS);
@@ -979,7 +979,7 @@ settings! {
         numbers: Numbers = Numbers::default(), "Numbers", Kind::Choice(Numbers::OPTIONS);
         /// Give a light tap on trackpads that can when the panel opens.
         haptics: bool = true, "Haptic feedback", Kind::Toggle;
-        /// Ask GitHub once a day for a newer Oriel, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded.
+        /// Ask GitHub once a day for a newer Barrette, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded.
         look_for_updates: bool = false, "Daily update check", Kind::Toggle;
     }
 
@@ -1014,7 +1014,7 @@ settings! {
         shadow: f32 = 45.0, "Shadow", percent(0.0, 100.0);
         /// A glow in the accent colour around the open panel.
         glow: f32 = 0.0, "Glow", percent(0.0, 100.0);
-        /// The typeface. Inter comes with Oriel, others have to be installed.
+        /// The typeface. Inter comes with Barrette, others have to be installed.
         font: String = String::new(), "Typeface", Kind::Font;
         /// Size of all text.
         font_size: f32 = 100.0, "Text size", percent(80.0, 140.0);
@@ -1214,7 +1214,7 @@ settings! {
         enabled: bool = true, "Shelf", Kind::Toggle;
         /// The most files to keep. The oldest one makes room for a new one.
         limit: u32 = 50, "Limit", number(1.0, 500.0, 1.0, "");
-        /// Leave the files on the shelf when Oriel or the computer starts again.
+        /// Leave the files on the shelf when Barrette or the computer starts again.
         keep: bool = true, "Keep between starts", Kind::Toggle;
         /// Open the panel when you drag files to it.
         open_on_drag: bool = true, "Open for dragged files", Kind::Toggle;
@@ -1271,7 +1271,7 @@ settings! {
     notes: Notes, "Notes", "notepad" {
         /// Write things down on a page.
         enabled: bool = true, "Notes", Kind::Toggle;
-        /// The folder they are in, such as ~/Documents/Notes. Empty for a folder of Oriel.
+        /// The folder they are in, such as ~/Documents/Notes. Empty for a folder of Barrette.
         folder: String = String::new(), "Folder", Kind::Text("One of its own");
         /// How large the text is.
         size: f32 = 13.0, "Size of the text", number(10.0, 22.0, 1.0, "pt");
@@ -1372,8 +1372,8 @@ settings! {
         stats: String = String::new(), "Open the stats", Kind::Shortcut;
         /// Open the mirror.
         mirror: String = String::new(), "Open the mirror", Kind::Shortcut;
-        /// Hide Oriel, or show it again.
-        hide: String = String::new(), "Hide Oriel", Kind::Shortcut;
+        /// Hide Barrette, or show it again.
+        hide: String = String::new(), "Hide Barrette", Kind::Shortcut;
         /// Play or pause.
         play_pause: String = String::new(), "Play or pause", Kind::Shortcut;
         /// Go to the next track.
@@ -1388,8 +1388,8 @@ pub fn reference() -> String {
     let mut text = String::from(
         "# Settings\n\n\
          <!-- Written by `cargo xtask docs` from crates/barrette-core/src/settings.rs. -->\n\n\
-         Change these on the settings page, with `oriel set KEY VALUE`, or in the settings\n\
-         file while Oriel is not running. `oriel path settings` prints where that file is.\n\
+         Change these on the settings page, with `barrette set KEY VALUE`, or in the settings\n\
+         file while Barrette is not running. `barrette path settings` prints where that file is.\n\
          It has only what you changed. A value that is missing or wrong in it gets its default.\n",
     );
     for section in SECTIONS {

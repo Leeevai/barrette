@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Oriel</string>
+    <string>Barrette</string>
     <key>CFBundleExecutable</key>
-    <string>oriel</string>
+    <string>barrette</string>
     <key>CFBundleIconFile</key>
-    <string>oriel</string>
+    <string>barrette</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.leeevai.Oriel</string>
+    <string>io.github.leeevai.Barrette</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Oriel</string>
+    <string>Barrette</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -25,7 +25,7 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
     <!-- Large blocks of memory go back to the system, also those of its frameworks.
-         Otherwise it keeps them for Oriel, and they count as used. -->
+         Otherwise it keeps them for Barrette, and they count as used. -->
     <key>LSEnvironment</key>
     <dict>
         <key>MallocLargeCache</key>
@@ -36,11 +36,11 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSCameraUsageDescription</key>
-    <string>Oriel shows what the camera sees while its mirror is open. It never keeps a picture.</string>
+    <string>Barrette shows what the camera sees while its mirror is open. It never keeps a picture.</string>
     <key>NSCameraUseContinuityCameraDeviceType</key>
     <true/>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Oriel shows your next events in its panel. It never changes them.</string>
+    <string>Barrette shows your next events in its panel. It never changes them.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>

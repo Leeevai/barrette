@@ -1,6 +1,6 @@
 //! Talking to servers, through `curl`.
 //!
-//! Every system that Oriel runs on has it, and it knows better than anybody how to
+//! Every system that Barrette runs on has it, and it knows better than anybody how to
 //! do this. Anyone can see the arguments of a program, so what it is asked for goes
 //! another way.
 

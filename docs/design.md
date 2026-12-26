@@ -1,6 +1,6 @@
 # Design
 
-The rules that keep the look and the movement of Oriel in one piece. They come from looking
+The rules that keep the look and the movement of Barrette in one piece. They come from looking
 at every page, every movement and every setting at its limits, again and again, and changing
 what was not right. Whoever adds something can hold it against them.
 

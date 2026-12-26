@@ -1,4 +1,4 @@
-//! The clipboard: what was copied, and what Oriel puts there.
+//! The clipboard: what was copied, and what Barrette puts there.
 //!
 //! Other programs may have it open for a while, or take their time to hand over
 //! what they only promised. So a thread of its own reads and writes it.
@@ -79,7 +79,7 @@ impl Clipboard {
             }
         };
         if let Err(error) = done {
-            eprintln!("oriel: cannot follow the clipboard: {error}");
+            eprintln!("barrette: cannot follow the clipboard: {error}");
         }
     }
 
@@ -134,7 +134,7 @@ pub(crate) fn text(window: HWND) -> Option<String> {
     Open::new(window, HURRIED)?.text()
 }
 
-/// What was copied, unless it was Oriel that put it there.
+/// What was copied, unless it was Barrette that put it there.
 fn read(window: HWND) -> Option<Message> {
     let open = Open::new(window, PATIENT)?;
     let owner = unsafe { GetClipboardOwner() }.ok();
@@ -170,7 +170,7 @@ fn read(window: HWND) -> Option<Message> {
 fn write(window: HWND, clip: &Clip) {
     let formats = formats(clip);
     let Some(open) = Open::new(window, PATIENT) else {
-        eprintln!("oriel: another program does not let go of the clipboard");
+        eprintln!("barrette: another program does not let go of the clipboard");
         return;
     };
     unsafe { EmptyClipboard() }.ok();

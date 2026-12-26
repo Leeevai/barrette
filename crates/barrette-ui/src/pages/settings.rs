@@ -168,7 +168,7 @@ impl List {
         }
         if looks && about::is_meant(&local.settings_search) {
             groups.push(Group {
-                title: Some("Oriel"),
+                title: Some("Barrette"),
                 about: true,
                 ..Group::default()
             });
@@ -423,7 +423,7 @@ pub(crate) fn name(place: &str) -> (Icon, &'static str, &'static str) {
     match (section, settings::entry(place)) {
         (Some(section), Some(entry)) => (icon(section), entry.name(), section.title),
         (Some(section), None) => (icon(section), section.title, "Settings"),
-        _ => (Icon::GearSix, "Settings", "Oriel"),
+        _ => (Icon::GearSix, "Settings", "Barrette"),
     }
 }
 
@@ -1242,7 +1242,7 @@ mod tests {
                 draw(ui, AREA, &state, &mut panel);
             });
         }
-        let place = "https://github.com/Leeevai/oriel";
+        let place = "https://github.com/Leeevai/barrette";
         let complain = Action::OpenLink(format!("{place}/issues/new/choose"));
         assert_eq!(panel.actions, [Action::Quit, complain, Action::Close]);
     }
@@ -1274,7 +1274,7 @@ mod tests {
         for y in y {
             bench.click(500.0 - 34.0, y, |ui| draw(ui, AREA, &state, &mut panel));
         }
-        let news = "https://github.com/Leeevai/oriel/releases/tag/v999.0.0";
+        let news = "https://github.com/Leeevai/barrette/releases/tag/v999.0.0";
         let copy = Action::Copy("command".into());
         assert_eq!(
             panel.actions,

@@ -1,7 +1,7 @@
 //! Reads what plays on macOS, from inside a program the system trusts.
 //!
 //! Current macOS only tells its own programs what plays. This library is loaded
-//! into `perl`, which counts as one, by Oriel. It reports on its output, one
+//! into `perl`, which counts as one, by Barrette. It reports on its output, one
 //! line of JSON per change, and takes commands on its input.
 //!
 //! The framework answers on the main queue, which the system drains on whatever
@@ -123,9 +123,9 @@ fn notification_name(pointer: *mut c_void, symbol: &CStr) -> String {
     string.unwrap_or_else(|| symbol.to_string_lossy().into_owned())
 }
 
-/// Says on the error output what happens, when `ORIEL_TRACE` is set.
+/// Says on the error output what happens, when `BARRETTE_TRACE` is set.
 fn trace(what: impl FnOnce() -> String) {
-    if std::env::var_os("ORIEL_TRACE").is_some() {
+    if std::env::var_os("BARRETTE_TRACE").is_some() {
         eprintln!("barrette-nowplaying: {}", what());
     }
 }

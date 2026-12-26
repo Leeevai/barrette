@@ -1,14 +1,14 @@
 #!/bin/sh
-# Installs the latest release of Oriel on macOS or Linux, or brings it up to date.
+# Installs the latest release of Barrette on macOS or Linux, or brings it up to date.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Leeevai/oriel/main/packaging/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/install.sh | sh
 #
-# On macOS it goes into /Applications, with a command `oriel` where the shell finds it, and
+# On macOS it goes into /Applications, with a command `barrette` where the shell finds it, and
 # on Linux below ~/.local. Nothing here needs root.
-# ORIEL_FROM names another place that has the files of a release.
+# BARRETTE_FROM names another place that has the files of a release.
 set -eu
 
-from="${ORIEL_FROM:-https://github.com/Leeevai/oriel/releases/latest/download}"
+from="${BARRETTE_FROM:-https://github.com/Leeevai/barrette/releases/latest/download}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -18,7 +18,7 @@ get() {
 }
 
 fail() {
-    echo "oriel: $1" >&2
+    echo "barrette: $1" >&2
     exit 1
 }
 
@@ -41,12 +41,12 @@ else
     echo "$sum" | shasum -a 256 -c - > /dev/null || fail "$file is not what it should be"
 fi
 
-# Whether a file is a way to Oriel: a link to it, or what `add_command` writes.
-leads_to_oriel() {
+# Whether a file is a way to Barrette: a link to it, or what `add_command` writes.
+leads_to_barrette() {
     case "$(readlink "$1" || true)" in
-    */Oriel.app/Contents/MacOS/oriel) return 0 ;;
+    */Barrette.app/Contents/MacOS/barrette) return 0 ;;
     esac
-    grep -qs '/Oriel.app/Contents/MacOS/oriel" "\$@"$' "$1"
+    grep -qs '/Barrette.app/Contents/MacOS/barrette" "\$@"$' "$1"
 }
 
 # Whether the shell looks for programs in a folder.
@@ -57,40 +57,40 @@ is_searched() {
     return 1
 }
 
-# Has terminals know `oriel`, the program in $1, and says where that is. Versions up to
+# Has terminals know `barrette`, the program in $1, and says where that is. Versions up to
 # 0.2.2 do not find everything when a link leads to them, so this is a script.
 add_command() {
-    place="$(command -v oriel || true)"
+    place="$(command -v barrette || true)"
     if [ -z "$place" ]; then
-        place="$HOME/.local/bin/oriel"
+        place="$HOME/.local/bin/barrette"
         for folder in "$HOME/.local/bin" "$HOME/bin" /opt/homebrew/bin /usr/local/bin; do
             if is_searched "$folder" && [ -w "$folder" ]; then
-                place="$folder/oriel"
+                place="$folder/barrette"
                 break
             fi
         done
     fi
     if [ -e "$place" ] || [ -L "$place" ]; then
-        if ! leads_to_oriel "$place"; then
-            echo "$place is something else, and stays. The command for Oriel is $1"
+        if ! leads_to_barrette "$place"; then
+            echo "$place is something else, and stays. The command for Barrette is $1"
             return
         fi
     fi
     folder="${place%/*}"
-    printf '#!/bin/sh\n# From the installer of Oriel.\nexec "%s" "$@"\n' "$1" > "$work/oriel"
-    chmod 755 "$work/oriel"
+    printf '#!/bin/sh\n# From the installer of Barrette.\nexec "%s" "$@"\n' "$1" > "$work/barrette"
+    chmod 755 "$work/barrette"
     # Where only an administrator can write, a link that is there already does as well.
-    if ! { mkdir -p "$folder" && mv -f "$work/oriel" "$place"; } 2> /dev/null &&
+    if ! { mkdir -p "$folder" && mv -f "$work/barrette" "$place"; } 2> /dev/null &&
         [ ! -x "$place" ]; then
-        echo "Nothing can be put into $folder. The command for Oriel is $1"
+        echo "Nothing can be put into $folder. The command for Barrette is $1"
         return
     fi
     if is_searched "$folder"; then
-        echo "In a terminal, the command is oriel. It is in $folder."
+        echo "In a terminal, the command is barrette. It is in $folder."
         return
     fi
     echo "The command for a terminal is $place."
-    echo "To have it found as oriel in every new one, run this once:"
+    echo "To have it found as barrette in every new one, run this once:"
     case "${SHELL##*/}" in
     fish) echo "    fish_add_path $folder" ;;
     bash) echo "    echo 'export PATH=\"$folder:\$PATH\"' >> ~/.bash_profile" ;;
@@ -109,20 +109,20 @@ if [ ! -w "$folder" ]; then
     folder="$HOME/Applications"
     mkdir -p "$folder"
 fi
-app="$folder/Oriel.app"
+app="$folder/Barrette.app"
 mkdir image
 hdiutil attach -quiet -nobrowse -readonly -mountpoint image "$file"
 trap 'hdiutil detach -quiet "$work/image" || true; rm -rf "$work"' EXIT
 if [ -d "$app" ]; then
     # The one that runs writes what has changed before it ends.
-    "$app/Contents/MacOS/oriel" quit > /dev/null 2>&1 || true
+    "$app/Contents/MacOS/barrette" quit > /dev/null 2>&1 || true
     for _ in 1 2 3 4 5; do
-        pgrep -qx oriel || break
+        pgrep -qx barrette || break
         sleep 1
     done
     rm -rf "$app"
 fi
-ditto image/Oriel.app "$app"
+ditto image/Barrette.app "$app"
 open "$app"
-echo "Oriel is in $folder. Point at the top of your screen."
-add_command "$app/Contents/MacOS/oriel"
+echo "Barrette is in $folder. Point at the top of your screen."
+add_command "$app/Contents/MacOS/barrette"

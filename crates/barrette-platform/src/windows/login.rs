@@ -8,8 +8,8 @@ const STARTS: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 /// Which of that they switched off, in the settings or in the Task Manager.
 const SWITCHES: PCWSTR =
     w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run");
-/// What Oriel is called in both.
-pub(crate) const NAME: PCWSTR = w!("Oriel");
+/// What Barrette is called in both.
+pub(crate) const NAME: PCWSTR = w!("Barrette");
 
 /// Whether the system starts this program.
 pub(crate) fn is_on(name: PCWSTR) -> bool {
@@ -49,7 +49,7 @@ mod tests {
     #[test]
     fn the_program_can_be_started_with_the_session() {
         // Not the real name, so that nothing changes for whoever runs this.
-        let name = w!("Oriel test");
+        let name = w!("Barrette test");
         assert!(!is_on(name));
         set(name, true).unwrap();
         assert!(is_on(name));
