@@ -32,6 +32,9 @@ curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/ins
 release](https://github.com/Leeevai/barrette/releases/latest) and start `barrette.exe`.
 Windows 10 from version 1809 on should work too, but nobody has tried it yet.
 
+Barrette was called Oriel until version 0.3.1, and [takes over everything from
+it](docs/install.md#coming-from-oriel).
+
 Neither Apple nor Microsoft knows who made Barrette, because that takes a paid account. They
 ask before they open a file from a browser. [The page about installing](docs/install.md)
 shows what to click, and has a disk image for the Mac and a package for Debian and Ubuntu.

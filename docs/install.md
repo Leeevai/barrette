@@ -4,6 +4,7 @@
 - [Linux](#linux)
 - [Windows](#windows)
 - [New versions](#new-versions)
+- [Coming from Oriel](#coming-from-oriel)
 - [Build it yourself](#build-it-yourself)
 - [Checksums](#checksums)
 
@@ -103,6 +104,22 @@ When there is one, a dot is on the gear at the top of the panel, and the setting
 link to what is new. Where one command installs Barrette, that is there to be copied, since it
 also updates. For packages, and on Windows, get the new file from the link. [What GitHub
 learns from this](../SECURITY.md#what-barrette-loads) is on the page about security.
+
+## Coming from Oriel
+
+Until version 0.3.1, Barrette was called Oriel. The first time that Barrette starts, it ends an
+Oriel that still runs, and moves your settings, notes, shelf, timers, counters and clipboard
+history to its own folders. If Oriel opened at login, Barrette does. Oriel itself goes like
+this:
+
+- **With the command for macOS or Linux:** the script removes it.
+- **On a Mac, by hand:** start Barrette once, then move *Oriel* from *Applications* to the
+  trash.
+- **Debian and Ubuntu:** the new package takes the place of the old one.
+- **Windows:** start Barrette once, then delete the folder with `oriel.exe`.
+
+Oriel 0.3.1 and older do not find Barrette when they look for a new version. Commands in your
+own scripts and shortcuts begin with `barrette` instead of `oriel` now.
 
 ## Build it yourself
 
