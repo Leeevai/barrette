@@ -58,6 +58,9 @@ Versioning](https://semver.org/).
   no room for it. Before, it never got more than 70% of the line.
 - Barrette goes on when nobody can take what it says on the error output any more, because
   the terminal was closed or the disk with the log is full. Before, that ended it.
+- Settings that a later version wrote stay in the file when an earlier one changes it, and
+  so do values and pages that it does not know. Before, they were gone after the first
+  change.
 
 ## [0.4.0] - 2026-12-26
 

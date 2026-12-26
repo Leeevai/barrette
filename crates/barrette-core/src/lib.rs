@@ -13,6 +13,7 @@ pub mod format;
 pub mod fuzzy;
 pub mod keys;
 pub mod kind;
+pub mod later;
 pub mod launcher;
 pub mod marks;
 pub mod media;

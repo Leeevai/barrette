@@ -7,10 +7,10 @@
 
 pub(crate) mod words;
 
-use crate::{keys::Chord, kind, themes::THEMES, translate};
+use crate::{keys::Chord, kind, later::Rest, themes::THEMES, translate};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-use std::sync::LazyLock;
+use serde_json::{Map, Value, json};
+use std::{collections::BTreeMap, sync::LazyLock};
 
 /// The values a setting can have.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -465,33 +465,50 @@ impl Settings {
         let mut all = serde_json::to_value(&*self).unwrap_or_default();
         let (section, name) = key.split_once('.').unwrap_or_default();
         all[section][name] = value;
-        match serde_json::from_value(all) {
-            Ok(changed) => {
-                *self = changed;
-                true
-            }
-            Err(_) => false,
-        }
+        let Ok(changed) = serde_json::from_value(all) else {
+            return false;
+        };
+        let mut strange = std::mem::replace(self, changed).strange;
+        strange.values.remove(key);
+        self.strange = strange;
+        true
     }
 
-    /// Reads a settings file. What is missing, unknown or wrong in it gets its
-    /// default, and everything else is kept. If the file as a whole makes no sense,
-    /// this says where it goes wrong.
+    /// Reads a settings file. What is missing or wrong in it gets its default, and
+    /// everything else is kept. What is wrong or unknown here may be right for a later
+    /// version, so [`to_json`](Self::to_json) writes it again. If the file as a whole makes
+    /// no sense, this says where it goes wrong.
     pub fn from_json(text: &str) -> Result<Self, String> {
-        let file = parse(text).map_err(|error| error.to_string())?;
+        let mut file = parse(text).map_err(|error| error.to_string())?;
+        if !file.is_object() {
+            return Err("it has no settings in it".into());
+        }
         let mut all = serde_json::to_value(Self::default()).unwrap_or_default();
+        let mut strange = Vec::new();
         for entry in entries() {
             let (section, name) = entry.key.split_once('.').unwrap_or_default();
-            let found = file.get(section).and_then(|section| section.get(name));
-            if let Some(value) = found.and_then(|value| entry.accept(value)) {
+            let Some(found) = file.get(section).and_then(|section| section.get(name)) else {
+                continue;
+            };
+            let value = entry.accept(found);
+            if !value.as_ref().is_some_and(|value| is_same(value, found)) {
+                strange.push((entry.key, found.clone()));
+            }
+            if let Some(value) = value {
                 all[section][name] = value;
             }
         }
         let mut settings: Self = serde_json::from_value(all).map_err(|error| error.to_string())?;
-        // Until version 0.3.0, a file that did not say so meant that it stays in sight.
+        // Until version 0.4.0, a file that did not say so meant that it stays in sight.
         if file.get("version").is_some() && file.pointer("/panel/hide_idle").is_none() {
             settings.panel.hide_idle = false;
         }
+        let used = settings.values();
+        let with_used = strange.into_iter().map(|(key, found)| {
+            let used = used.get(key).cloned().unwrap_or_default();
+            (key, (found, used))
+        });
+        settings.strange.values = with_used.collect();
         if has_all(&file) {
             // Nor do the shortcuts that everybody had.
             for (keys, before, usual) in [
@@ -517,6 +534,16 @@ impl Settings {
                 settings.panel.pages.push(Page::Mirror);
             }
         }
+        // Of a list with options, those that are not known stay, whatever is chosen here.
+        for entry in entries().filter(|entry| !matches!(entry.kind, Kind::Order(_))) {
+            let (section, name) = entry.key.split_once('.').unwrap_or_default();
+            if let Some(Value::Object(section)) = file.get_mut(section) {
+                section.remove(name);
+            }
+        }
+        // Whoever writes the file next puts its own there.
+        file.as_object_mut().map(|file| file.remove("version"));
+        settings.strange.rest = Rest::of(file, &used.0);
         Ok(settings)
     }
 
@@ -539,17 +566,34 @@ impl Settings {
     }
 
     /// Writes a settings file, with what somebody changed and the version that wrote it.
-    /// Everything else gets the defaults of the version that reads it.
+    /// Everything else gets the defaults of the version that reads it. What this version did
+    /// not understand when it read the file is in it again.
+    ///
+    /// For that to work, a key means the same in every version, and so does each of its
+    /// values. What means something else needs a key of its own.
     pub fn to_json(&self) -> String {
         let values = self.values();
-        let mut file = json!({ "version": env!("CARGO_PKG_VERSION") });
-        for entry in entries() {
-            let value = values.get(entry.key);
-            // This had another default once, so a file has to say what it is.
-            let unclear = HIDES && entry.key == "panel.hide_idle";
-            if unclear || value != Self::defaults().get(entry.key) {
-                let (section, name) = entry.key.split_once('.').unwrap_or_default();
-                file[section][name] = json!(value);
+        let mut file = values.0.clone();
+        self.strange.rest.put_back(&mut file);
+        file["version"] = env!("CARGO_PKG_VERSION").into();
+        for section in SECTIONS {
+            for entry in section.entries {
+                let (value, name) = (values.get(entry.key), &entry.key[section.id.len() + 1..]);
+                // This had another default once, so a file has to say what it is.
+                let unclear = HIDES && entry.key == "panel.hide_idle";
+                match self.strange.values.get(entry.key) {
+                    Some((found, used)) if value == Some(used) => {
+                        file[section.id][name] = found.clone();
+                    }
+                    _ if unclear => {}
+                    _ if value == Self::defaults().get(entry.key) => {
+                        file[section.id].as_object_mut().map(|all| all.remove(name));
+                    }
+                    _ => {}
+                }
+            }
+            if file[section.id].as_object().is_some_and(Map::is_empty) {
+                file.as_object_mut().map(|all| all.remove(section.id));
             }
         }
         serde_json::to_string_pretty(&file).unwrap_or_default() + "\n"
@@ -566,6 +610,25 @@ fn parse(text: &str) -> serde_json::Result<Value> {
 fn has_all(file: &Value) -> bool {
     // Nobody writes this one by hand, since the system decides it.
     file.pointer("/general/launch_at_login").is_some() && file.get("version").is_none()
+}
+
+/// What a settings file says that this version does not understand. A later one may have
+/// written it, so it stays in the file.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Strange {
+    /// Settings that are not known.
+    rest: Rest,
+    /// Values that a setting cannot have, and what it has instead. They stay until somebody
+    /// chooses something else.
+    values: BTreeMap<&'static str, (Value, Value)>,
+}
+
+/// Whether two values say the same. A number can be written in several ways.
+fn is_same(one: &Value, other: &Value) -> bool {
+    match (one.as_f64(), other.as_f64()) {
+        (Some(one), Some(other)) => (one - other).abs() <= 1e-6 * other.abs(),
+        _ => one == other,
+    }
 }
 
 /// Whether the closed shape hides at first. Everywhere but on a Mac, windows have their
@@ -659,6 +722,8 @@ macro_rules! settings {
         #[serde(default)]
         pub struct Settings {
             $($(#[doc = $about])+ pub $section: $Section,)+
+            #[serde(skip)]
+            strange: Strange,
         }
 
         $(
@@ -1713,7 +1778,99 @@ mod tests {
         assert_eq!(settings.panel.shape, Shape::Auto);
         assert_eq!(settings.player, Player::default());
         assert_eq!(settings.clipboard.ignore_apps, ["1Password"]);
-        assert_eq!(Settings::from_json("[]"), Ok(Settings::default()));
+        assert!(Settings::from_json("[]").is_err());
+    }
+
+    /// What is in a settings file after somebody has changed something.
+    fn changed(file: &Value, change: impl FnOnce(&mut Settings)) -> Value {
+        let mut settings = Settings::from_json(&file.to_string()).unwrap();
+        change(&mut settings);
+        let mut file: Value = serde_json::from_str(&settings.to_json()).unwrap();
+        let version = file.as_object_mut().unwrap().remove("version");
+        assert_eq!(version, Some(env!("CARGO_PKG_VERSION").into()));
+        if HIDES {
+            // There, the file always says it, and it is not what this is about.
+            let panel = file["panel"].as_object_mut().unwrap();
+            assert!(panel.remove("hide_idle").is_some());
+            if panel.is_empty() {
+                file.as_object_mut().unwrap().remove("panel");
+            }
+        }
+        file
+    }
+
+    #[test]
+    fn what_a_later_version_wrote_stays_in_the_file() {
+        let mut file = json!({
+            "version": "9.1.0",
+            "panel": {
+                "width": 2000,
+                "shape": "hexagon",
+                "pages": ["home", "mail", "notes", "stats"],
+                "tilt": { "x": 3 },
+                "corner": 12.5,
+            },
+            "appearance": { "accent": "accent-1", "accent_from": "custom" },
+            "mail": { "server": "mail.example", "every": 5 },
+            "stats": { "home": "all" },
+        });
+        let mut expected = file.clone();
+        expected.as_object_mut().unwrap().remove("version");
+        // It is what this version wants, so there is no reason to write it.
+        file["shelf"] = json!({ "limit": Settings::default().shelf.limit });
+        assert_eq!(changed(&file, |_| {}), expected);
+
+        let after = changed(&file, |settings| {
+            assert_eq!(settings.panel.width, 900.0, "as wide as it can be here");
+            assert_eq!(settings.panel.shape, Shape::Auto);
+            assert_eq!(settings.panel.pages, [Page::Home, Page::Notes, Page::Stats]);
+            assert!(settings.set("shelf.limit", &json!(7)));
+        });
+        expected["shelf"] = json!({ "limit": 7 });
+        assert_eq!(after, expected, "nothing else has changed");
+        // Nor does it matter how often that happens.
+        assert_eq!(changed(&after, |_| {}), expected);
+    }
+
+    #[test]
+    fn what_somebody_chooses_takes_the_place_of_what_nobody_understands() {
+        let file = json!({ "panel": {
+            "width": 2000,
+            "shape": "hexagon",
+            "pages": ["home", "mail", "notes"],
+        }});
+        let after = changed(&file, |settings| {
+            // These are what is shown already, but now somebody wants them.
+            assert!(settings.set("panel.width", &json!(900)));
+            assert!(settings.set("panel.shape", &json!("auto")));
+            assert!(settings.set("panel.pages", &json!(["notes", "home"])));
+        });
+        let pages = json!(["mail", "notes", "home"]);
+        assert_eq!(
+            after,
+            json!({ "panel": { "width": 900.0, "pages": pages } })
+        );
+        let after = changed(&after, |settings| {
+            for key in ["panel.width", "panel.pages"] {
+                assert!(settings.set(key, &entry(key).unwrap().default()));
+            }
+        });
+        assert_eq!(after, json!({}));
+    }
+
+    #[test]
+    fn a_file_of_version_0_2_2_stays_as_it_is() {
+        let file = json!({
+            "appearance": { "accent": "#ff375f", "accent_from": "custom", "font_size": 110.0 },
+            "clipboard": { "ignore_apps": ["Keys"], "keep": "forever" },
+            "panel": { "open_delay": 250, "pages": ["home", "notes"], "width": 640.0 },
+            "shortcuts": { "toggle": "CmdOrCtrl+Shift+Space" },
+        });
+        let mut whole = file.clone();
+        whole["version"] = json!("0.2.2");
+        assert_eq!(changed(&whole, |_| {}), file);
+        let settings = Settings::from_json(&whole.to_string()).unwrap();
+        assert!(settings.strange == Strange::default(), "it knows all of it");
     }
 
     #[test]

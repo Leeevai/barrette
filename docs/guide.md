@@ -399,4 +399,6 @@ cache` print these places.
 - To move to another computer, copy these folders while Barrette is not running.
 - The settings file has only what you changed. If it has a mistake in it, Barrette starts with
   the defaults and leaves a copy next to it, `settings.json.broken`.
+- An earlier version leaves the settings that it does not know as they are, so you can go
+  back to one and return.
 - To start from scratch, quit Barrette and delete the folders.

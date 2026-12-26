@@ -181,6 +181,14 @@ Everything is kept in [readable files](guide.md#where-your-things-are), as JSON 
 A file is written some seconds after something in it changed, or when Barrette ends, and always
 as a whole: what was in it stays until the new text is complete.
 
+People go back to an earlier version, or have another one on their other computer. So what a
+version writes is a promise to all the others:
+
+- What a version does not know in a file, it writes again when it changes that file: settings,
+  values of a setting, pages in a list. A value stays until somebody chooses another one.
+- A name in a file means the same for ever, and so does each of its values. What is to mean
+  something else gets a new name.
+
 A command such as `barrette next` is handed to the Barrette that runs already, through a
 socket in a folder that only you can open, or a named pipe on Windows that only you can use.
 What programs say with `barrette say` can come thousands of times in a second. The interface
