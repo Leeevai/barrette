@@ -137,7 +137,7 @@ it out.
   smaller than the screen. Some players, such as mpv and VLC, fill the screen by themselves,
   and hide the menu bar and the Dock for that, which the system tells. The panel hides while
   *Hide in full screen* is on, and comes back for a shortcut.
-- With *Where I work*, the screen is that of the first window in the same list that belongs
+- With *Active screen*, the screen is that of the first window in the same list that belongs
   to the active application. Barrette looks when another application, space or screen becomes
   the active one, and for a shortcut, never in between. So it hears of a window that was
   dragged to another screen a little later.

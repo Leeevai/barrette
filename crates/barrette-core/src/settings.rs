@@ -80,7 +80,7 @@ const fn number(min: f64, max: f64, step: f64, unit: &'static str) -> Kind {
 /// What stands for the screen that somebody works on, in place of the name of one.
 pub const WORKED_ON: &str = "active";
 /// The same, for people.
-pub const WORKED_ON_NAME: &str = "Where I work";
+pub const WORKED_ON_NAME: &str = "Active screen";
 
 /// What 0 means where it is no limit.
 const NO_LIMIT: &str = "No limit";
@@ -377,7 +377,7 @@ impl Entry {
                 let text = value.as_str().unwrap_or_default();
                 let empty = match self.kind {
                     Kind::Font => "Inter",
-                    Kind::Screen => "Main screen",
+                    Kind::Screen => "Automatic",
                     _ => "None",
                 };
                 match (self.kind, text) {
@@ -662,7 +662,7 @@ choices! {
     /// How times are written.
     Clock {
         #[default]
-        Auto = "auto" "Like the system",
+        Auto = "auto" "System",
         TwentyFour = "24" "24 hours",
         Twelve = "12" "12 hours",
     }
@@ -670,7 +670,7 @@ choices! {
     /// The order in dates.
     Dates {
         #[default]
-        Auto = "auto" "Like the system",
+        Auto = "auto" "System",
         DayFirst = "day" "8 December",
         MonthFirst = "month" "December 8",
     }
@@ -678,7 +678,7 @@ choices! {
     /// The signs in numbers.
     Numbers {
         #[default]
-        Auto = "auto" "Like the system",
+        Auto = "auto" "System",
         Point = "point" "1,234.5",
         Comma = "comma" "1.234,5",
         Space = "space" "1 234,5",
@@ -691,14 +691,14 @@ choices! {
         Aurora = "aurora" "Aurora",
         Artwork = "artwork" "Blurred artwork",
         Gradient = "gradient" "Gradient",
-        Solid = "solid" "One colour",
+        Solid = "solid" "Solid colour",
     }
 
     /// Where the accent colour comes from.
     Accent {
         #[default]
         Artwork = "artwork" "Artwork",
-        Custom = "custom" "Own colour",
+        Custom = "custom" "Custom",
     }
 
     /// How icons are drawn.
@@ -778,8 +778,8 @@ choices! {
     /// What opens the panel.
     OpenOn {
         #[default]
-        Hover = "hover" "Pointing at it",
-        Click = "click" "A click",
+        Hover = "hover" "Hover",
+        Click = "click" "Click",
     }
 
     /// The pages of the panel.
@@ -801,8 +801,8 @@ choices! {
     /// The outline of the mirror.
     MirrorShape {
         #[default]
-        Wide = "wide" "All of the page",
-        Photo = "photo" "A photo",
+        Wide = "wide" "Wide",
+        Photo = "photo" "Photo",
         Round = "round" "Round",
     }
 
@@ -817,8 +817,8 @@ choices! {
     /// The page the panel opens with.
     FirstPage {
         #[default]
-        Last = "last" "The last one",
-        First = "first" "The first one",
+        Last = "last" "Last used",
+        First = "first" "First",
     }
 
     /// Where the launcher searches the web.
@@ -834,7 +834,7 @@ choices! {
         Kagi = "kagi" "Kagi",
         Perplexity = "perplexity" "Perplexity",
         Wikipedia = "wikipedia" "Wikipedia",
-        None = "none" "Nothing",
+        None = "none" "None",
     }
 
     /// The shape of the artwork.
@@ -859,9 +859,9 @@ choices! {
     /// What takes the place of the player while nothing plays.
     Idle {
         #[default]
-        Clock = "clock" "The time",
-        Hands = "hands" "A clock with hands",
-        Player = "player" "An empty player",
+        Clock = "clock" "Digital clock",
+        Hands = "hands" "Analogue clock",
+        Player = "player" "Empty player",
     }
 
     /// Where the colour of something in the player comes from.
@@ -891,7 +891,7 @@ choices! {
     /// The day on which weeks begin.
     WeekStart {
         #[default]
-        Auto = "auto" "As the system has it",
+        Auto = "auto" "System",
         Monday = "monday" "Monday",
         Saturday = "saturday" "Saturday",
         Sunday = "sunday" "Sunday",
@@ -937,8 +937,8 @@ choices! {
     /// How measurements over time are drawn.
     Graph {
         #[default]
-        Area = "area" "Filled curve",
-        Line = "line" "Curve",
+        Area = "area" "Area",
+        Line = "line" "Line",
         Bars = "bars" "Bars",
         Dots = "dots" "Dots",
     }
@@ -984,15 +984,15 @@ settings! {
         /// Show an icon with a menu in the menu bar or system tray. Without it, Barrette runs hidden.
         tray_icon: bool = false, "Menu bar icon", Kind::Toggle;
         /// How times are written.
-        clock: Clock = Clock::default(), "Clock", Kind::Choice(Clock::OPTIONS);
+        clock: Clock = Clock::default(), "Time format", Kind::Choice(Clock::OPTIONS);
         /// How dates are written.
-        dates: Dates = Dates::default(), "Dates", Kind::Choice(Dates::OPTIONS);
+        dates: Dates = Dates::default(), "Date format", Kind::Choice(Dates::OPTIONS);
         /// How numbers are written. You can always type them in any of these ways.
-        numbers: Numbers = Numbers::default(), "Numbers", Kind::Choice(Numbers::OPTIONS);
+        numbers: Numbers = Numbers::default(), "Number format", Kind::Choice(Numbers::OPTIONS);
         /// Give a light tap on trackpads that can when the panel opens.
         haptics: bool = true, "Haptic feedback", Kind::Toggle;
         /// Ask GitHub once a day for a newer Barrette, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded.
-        look_for_updates: bool = false, "Daily update check", Kind::Toggle;
+        look_for_updates: bool = false, "Check for updates daily", Kind::Toggle;
     }
 
     /// Colours, shapes, type and motion.
@@ -1026,14 +1026,14 @@ settings! {
         shadow: f32 = 45.0, "Shadow", percent(0.0, 100.0);
         /// A glow in the accent colour around the open panel.
         glow: f32 = 0.0, "Glow", percent(0.0, 100.0);
-        /// The typeface. Inter comes with Barrette, others have to be installed.
-        font: String = String::new(), "Typeface", Kind::Font;
+        /// The font of all text. Inter comes with Barrette, others have to be installed.
+        font: String = String::new(), "Font", Kind::Font;
         /// Size of all text.
         font_size: f32 = 100.0, "Text size", percent(80.0, 140.0);
         /// How clearly grey text and hints stand out.
         contrast: f32 = 100.0, "Text contrast", percent(70.0, 250.0);
         /// How icons are drawn.
-        icons: Icons = Icons::default(), "Icons", Kind::Choice(Icons::OPTIONS);
+        icons: Icons = Icons::default(), "Icon style", Kind::Choice(Icons::OPTIONS);
         /// Space between the edge of the panel and what is on it.
         padding: f32 = 18.0, "Padding", number(8.0, 32.0, 1.0, "pt");
         /// How things move. Off also saves a little energy.
@@ -1052,7 +1052,7 @@ settings! {
     panel: Panel, "Panel", "app-window" {
         /// The shape at the top of the screen. Automatic draws a notch, which hides behind a real one.
         shape: Shape = Shape::default(), "Shape", Kind::Choice(Shape::OPTIONS);
-        /// The screen to be on. It can also go along to the one with the window you use.
+        /// The screen to be on. Automatic takes the one with a notch, or else the main one. Active screen goes along to the one with the window you use.
         screen: String = String::new(), "Screen", Kind::Screen;
         /// Width of the open panel.
         width: f32 = 540.0, "Width", number(280.0, 900.0, 10.0, "pt");
@@ -1078,7 +1078,7 @@ settings! {
         closed_right: Vec<Glance> = Vec::new(),
             "Right when closed", Kind::Order(Glance::OPTIONS);
         /// What opens the panel.
-        open_on: OpenOn = OpenOn::default(), "Open with", Kind::Choice(OpenOn::OPTIONS);
+        open_on: OpenOn = OpenOn::default(), "Open on", Kind::Choice(OpenOn::OPTIONS);
         /// How long to point at the closed shape until it opens. A pointer that only passes does not open it.
         open_delay: u32 = 90, "Opening delay", number(0.0, 1500.0, 10.0, "ms");
         /// How long the panel stays open after the pointer left it.
@@ -1087,13 +1087,13 @@ settings! {
         hide_fullscreen: bool = true, "Hide in full screen", Kind::Toggle;
         /// The pages of the panel, in the order of their icons.
         pages: Vec<Page> = Page::ALL.to_vec(), "Pages", Kind::Order(Page::OPTIONS);
-        /// Pages that come first and always keep their icon. A right click on an icon pins it, too.
+        /// Pages that come first and always keep their icon. You can also right-click an icon to pin its page.
         pinned: Vec<Page> = Vec::new(), "Pinned pages", Kind::Order(Page::OPTIONS);
         /// Where the icons are on a screen with a notch. There is room for more of them below it. Automatic puts them there when fewer than six fit beside it.
         icons: PageIcons = PageIcons::default(), "Page icons", Kind::Choice(PageIcons::OPTIONS);
         /// The page the panel opens with. What a shortcut shows does not stay.
         first_page: FirstPage = FirstPage::default(),
-            "Opens with", Kind::Choice(FirstPage::OPTIONS);
+            "Start page", Kind::Choice(FirstPage::OPTIONS);
         /// Swipe sideways to go to the next page.
         swipe: bool = true, "Swipe between pages", Kind::Toggle;
         /// Show the time at the top of the panel.
@@ -1162,7 +1162,7 @@ settings! {
         /// Remember what you copy.
         enabled: bool = true, "Clipboard history", Kind::Toggle;
         /// How long copied things are kept.
-        keep: Keep = Keep::default(), "Keep", Kind::Choice(Keep::OPTIONS);
+        keep: Keep = Keep::default(), "Keep history", Kind::Choice(Keep::OPTIONS);
         /// The most things to keep besides pinned ones. Older ones go once you leave the
         /// settings.
         limit: u32 = 0, "Limit", limit(10000.0, 50.0);
@@ -1229,33 +1229,33 @@ settings! {
         /// The most files to keep. The oldest one makes room for a new one.
         limit: u32 = 50, "Limit", number(1.0, 500.0, 1.0, "");
         /// Leave the files on the shelf when Barrette or the computer starts again.
-        keep: bool = true, "Keep between starts", Kind::Toggle;
+        keep: bool = true, "Keep after a restart", Kind::Toggle;
         /// Open the panel when you drag files to it.
         open_on_drag: bool = true, "Open for dragged files", Kind::Toggle;
         /// Take files off the shelf once they were shared or dragged out.
         clear_after_use: bool = false, "Clear after use", Kind::Toggle;
         /// Show the number of files beside the closed shape.
-        badge: bool = true, "Show the number", Kind::Toggle;
+        badge: bool = true, "Show file count", Kind::Toggle;
     }
 
-    /// Finding and opening applications, links and everything else by typing.
+    /// Finding and opening apps, links and everything else by typing.
     launcher: Launcher, "Launcher", "rocket-launch" {
-        /// Find applications by a few letters of their names.
+        /// Find apps by a few letters of their names.
         enabled: bool = true, "Launcher", Kind::Toggle;
         /// Start the launcher when you type while the panel is open.
-        types: bool = true, "Just type", Kind::Toggle;
+        types: bool = true, "Type to search", Kind::Toggle;
         /// Work out calculations such as 80 + 10%, and amounts such as 10 km in miles.
         calculate: bool = true, "Calculate and convert", Kind::Toggle;
-        /// Where everything else is searched. It opens in your browser.
-        engine: Engine = Engine::default(), "Search the web with", Kind::Choice(Engine::OPTIONS);
+        /// Where to search the web for everything else. It opens in your browser.
+        engine: Engine = Engine::default(), "Search engine", Kind::Choice(Engine::OPTIONS);
         /// Links with their names, such as Mail mail.example.org. With %s in a link, its name
         /// starts a search there.
         bookmarks: Vec<String> = Vec::new(), "Bookmarks", Kind::List("Name https://…, and more");
-        /// Applications that always come first.
-        pinned: Vec<String> = Vec::new(), "Pinned applications", Kind::List("Names, with commas");
-        /// How large the icons of applications are.
-        icons: f32 = 40.0, "Size of the icons", number(28.0, 64.0, 2.0, "pt");
-        /// Write the names of applications below their icons.
+        /// Apps that always come first.
+        pinned: Vec<String> = Vec::new(), "Pinned apps", Kind::List("Names, with commas");
+        /// How large the icons of apps are.
+        icons: f32 = 40.0, "Icon size", number(28.0, 64.0, 2.0, "pt");
+        /// Write the names of apps below their icons.
         names: bool = true, "Show names", Kind::Toggle;
     }
 
@@ -1268,17 +1268,17 @@ settings! {
         /// Links to calendars, which most online calendars have in their settings, or files
         /// that end in .ics.
         links: Vec<String> = Vec::new(), "Calendar links", Kind::List("https://…, and more");
-        /// How often links are read again.
-        refresh: u32 = 30, "Read links every", number(5.0, 720.0, 5.0, "min");
+        /// How often the events of links are loaded again.
+        refresh: u32 = 30, "Refresh links every", number(5.0, 720.0, 5.0, "min");
         /// Say it before something begins. At 0, nothing is said.
         remind: u32 = 5, "Remind me before", number(0.0, 60.0, 1.0, "min");
         /// Play a sound with the reminder.
         sound: bool = false, "Sound", Kind::Toggle;
         /// The day on which weeks begin.
         week_start: WeekStart = WeekStart::default(),
-            "Weeks begin on", Kind::Choice(WeekStart::OPTIONS);
+            "First day of the week", Kind::Choice(WeekStart::OPTIONS);
         /// Show the numbers of the weeks in the year.
-        week_numbers: bool = false, "Numbers of weeks", Kind::Toggle;
+        week_numbers: bool = false, "Week numbers", Kind::Toggle;
     }
 
     /// Notes, which are text files in a folder.
@@ -1286,19 +1286,19 @@ settings! {
         /// Write things down on a page.
         enabled: bool = true, "Notes", Kind::Toggle;
         /// The folder they are in, such as ~/Documents/Notes. Empty for a folder of Barrette.
-        folder: String = String::new(), "Folder", Kind::Text("One of its own");
+        folder: String = String::new(), "Folder", Kind::Text("Default folder");
         /// How large the text is.
-        size: f32 = 13.0, "Size of the text", number(10.0, 22.0, 1.0, "pt");
+        size: f32 = 13.0, "Text size", number(10.0, 22.0, 1.0, "pt");
         /// Show what Markdown stands for, such as `#`, `- [ ]` and `**`. The files stay plain
         /// text.
         marks: bool = true, "Show Markdown", Kind::Toggle;
         /// Show how many words a note has.
-        words: bool = true, "Count words", Kind::Toggle;
+        words: bool = true, "Word count", Kind::Toggle;
     }
 
-    /// Counting down, counting up, and working in rounds.
+    /// Countdowns, a stopwatch, and Focus, which many know as Pomodoro.
     timers: Timers, "Timers", "timer" {
-        /// Keep countdowns, a stopwatch and rounds of work on a page.
+        /// Keep countdowns, a stopwatch and Focus on a page.
         enabled: bool = true, "Timers", Kind::Toggle;
         /// The countdowns that start with one click, such as 5 min or Tea 4 min.
         quick: Vec<String> = ["1 min", "3 min", "5 min", "10 min", "15 min", "20 min", "30 min", "1 h"]
@@ -1307,16 +1307,16 @@ settings! {
         closed: bool = true, "Show the time left", Kind::Toggle;
         /// Play a sound when a countdown, a round or a break is over.
         sound: bool = true, "Sound", Kind::Toggle;
-        /// How long a round of work is.
-        work: u32 = 25, "Work", number(1.0, 120.0, 1.0, "min");
+        /// How long a round of focus is.
+        work: u32 = 25, "Focus time", number(1.0, 120.0, 1.0, "min");
         /// How long the break after a round is.
         pause: u32 = 5, "Short break", number(1.0, 60.0, 1.0, "min");
         /// How long the break after several rounds is.
         long_pause: u32 = 15, "Long break", number(1.0, 90.0, 1.0, "min");
-        /// How many rounds there are until a long break.
-        rounds: u32 = 4, "Rounds", number(1.0, 8.0, 1.0, "");
+        /// How many rounds of focus there are until a long break.
+        rounds: u32 = 4, "Long break after", number(1.0, 8.0, 1.0, "");
         /// Start the next round or break right away. Otherwise it waits for a click.
-        goes_on: bool = true, "Go on by itself", Kind::Toggle;
+        goes_on: bool = true, "Auto-continue", Kind::Toggle;
     }
 
     /// Counting things such as glasses of water, and the days until something.
@@ -1336,13 +1336,13 @@ settings! {
         /// The language that text is translated into.
         to: String = translate::AUTO.into(), "Translate into", Kind::Choice(translate::OR_OWN);
         /// What text is translated into if it is in the first language already.
-        second: String = translate::AUTO.into(), "Otherwise into", Kind::Choice(translate::OR_OTHER);
+        second: String = translate::AUTO.into(), "Second language", Kind::Choice(translate::OR_OTHER);
         /// The address of a server with LibreTranslate that translates instead of macOS. Everything on the page is sent to it.
         server: String = String::new(), "Server", Kind::Text("translate.example.org");
         /// The key for the server, if it wants one.
-        key: String = String::new(), "Key for the server", Kind::Text("None");
+        key: String = String::new(), "API key", Kind::Text("None");
         /// How large the text is. Long texts are a bit smaller.
-        size: f32 = 15.0, "Size of the text", number(10.0, 24.0, 1.0, "pt");
+        size: f32 = 15.0, "Text size", number(10.0, 24.0, 1.0, "pt");
     }
 
     /// Yourself, as the camera sees you.
@@ -1350,16 +1350,16 @@ settings! {
         /// Look at yourself on a page. The camera is only on while you do.
         enabled: bool = true, "Mirror", Kind::Toggle;
         /// Turn the camera on when the page opens. Otherwise, it waits for a click.
-        starts: bool = false, "Turn on by itself", Kind::Toggle;
+        starts: bool = false, "Turn on automatically", Kind::Toggle;
         /// Show you as mirrors do. Otherwise, you look as you do to others.
         flipped: bool = true, "Swap left and right", Kind::Toggle;
         /// The outline of the picture.
         shape: MirrorShape = MirrorShape::default(),
             "Shape", Kind::Choice(MirrorShape::OPTIONS);
         /// How close you are.
-        zoom: f32 = 1.0, "Closer", number(1.0, 3.0, 0.1, "x");
+        zoom: f32 = 1.0, "Zoom", number(1.0, 3.0, 0.1, "x");
         /// The name of the camera, if there are several. Empty for the one that the system suggests.
-        camera: String = String::new(), "Camera", Kind::Text("The usual one");
+        camera: String = String::new(), "Camera", Kind::Text("Default");
     }
 
     /// Keys that work in every app.
@@ -1796,7 +1796,7 @@ mod tests {
         assert_eq!(parse("clipboard.limit", "no limit"), Some(json!(0)));
         assert_eq!(parse("panel.shape", "Island"), Some(json!("island")));
         assert_eq!(
-            parse("panel.screen", "where I work"),
+            parse("panel.screen", "active Screen"),
             Some(json!(WORKED_ON))
         );
         assert_eq!(
@@ -1856,7 +1856,7 @@ mod tests {
         assert_eq!(show("stats.home", json!(["cpu", "gpu"])), "CPU, GPU");
         assert_eq!(show("player.ignore_apps", json!([])), "None");
         assert_eq!(show("appearance.font", json!("")), "Inter");
-        assert_eq!(show("panel.screen", json!(WORKED_ON)), "Where I work");
+        assert_eq!(show("panel.screen", json!(WORKED_ON)), "Active screen");
     }
 
     #[test]

@@ -111,7 +111,7 @@ mod tests {
             ("closed width", "panel.idle_width"),
             ("width closed", "panel.idle_width"),
             ("panel wid", "panel.width"),
-            ("clock", "general.clock"),
+            ("time format", "general.clock"),
             ("stats interval", "stats.interval"),
             ("accent color", "appearance.accent"),
             ("Background colour", "appearance.background_color"),

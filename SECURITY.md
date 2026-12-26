@@ -13,8 +13,8 @@ Everything is in [folders of your own](docs/guide.md#where-your-things-are) that
 of the computer cannot open. Nothing is encrypted, so any program that runs as you can read
 it, like most of your files.
 
-- **What you copied**, until the computer restarts. *Keep* in the settings changes that to
-  *Until Barrette quits*, which writes nothing, or to *Until deleted*.
+- **What you copied**, until the computer restarts. *Keep history* in the settings changes
+  that to *Until Barrette quits*, which writes nothing, or to *Until deleted*.
 - What password managers mark as secret is not kept. *Ignored apps* are never looked at. A
   password that is not marked, such as one copied from a text file, is kept like any other
   text. Delete it with <kbd>⌘</kbd><kbd>⌫</kbd>, or <kbd>Ctrl</kbd><kbd>⌫</kbd> elsewhere.

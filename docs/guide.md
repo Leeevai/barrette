@@ -21,10 +21,10 @@ at it.
   open while you type or drag something. After a shortcut, it also stays until the pointer
   has been on it.
 - **Go to another page** with its icon at the top, or by swiping sideways.
-- **Right-click** files, copies, notes, applications and counters for everything that can be
+- **Right-click** files, copies, notes, apps and counters for everything that can be
   done with them.
 
-If you would rather click than point, change *Open with* in the settings of the panel. The
+If you would rather click than point, change *Open on* in the settings of the panel. The
 shape can also be [an island](settings.md#panel) with some distance to the edge.
 
 Barrette has no icon in the Dock, the taskbar or the menu bar. The gear in the panel leads to
@@ -51,7 +51,7 @@ When something does not fit, the title goes first, then the last of what you add
 number of files.
 
 With more than one screen, *Screen* in the settings of the panel says which one it is on.
-*Where I work* takes it along to the screen with the window that you use, and a shortcut
+*Active screen* takes it along to the screen with the window that you use, and a shortcut
 opens the panel there, or where the pointer went since.
 
 If the shape is in your way, switch on *Hide when idle*. Then it is only there when it has
@@ -100,8 +100,8 @@ You decide which pages there are, and in which order: *Pages* in the settings of
 Where there is no room for all of their icons, such as beside a notch, the others are in the
 menu of “…”.
 
-Click on an icon with the right button to pin its page, or to hide it. Pinned pages come
-first and always keep their icon. *Pinned pages* in the settings has their order.
+Right-click an icon to pin its page, or to hide it. Pinned pages come first and always keep
+their icon. *Pinned pages* in the settings changes their order.
 
 On a MacBook, *Page icons* puts the row below the notch, where there is room for more of
 them. A panel that is too narrow for six icons beside the notch does so by itself.
@@ -151,8 +151,8 @@ opens this page from anywhere, on other systems <kbd>Win</kbd><kbd>Alt</kbd><kbd
 - Pin what you need often. Pinned things stay when you clear the history.
 - *Undo* brings back what you deleted, for eight seconds. After that, or when Barrette
   quits, it is gone from the disk too.
-- *Keep* in the settings says for how long: until Barrette quits, until the computer restarts,
-  or until you delete it.
+- *Keep history* in the settings says for how long: until Barrette quits, until the computer
+  restarts, or until you delete it.
 
 What password managers mark as secret is not kept.
 
@@ -260,7 +260,7 @@ Type what you want to count. While you type, the field says how it reads that:
 | `Birthday 14 Feb` | The same, every year |
 
 Dates can also be written like `14.2.27`, `2027-02-14`, `next Friday` or `in 30 days`. One
-like `3/5/2027` is read in the order of your system, or in the one that *Dates* in the
+like `3/5/2027` is read in the order of your system, or in the one that *Date format* in the
 settings has.
 
 ### Translate
@@ -280,15 +280,15 @@ See how you look before a call. The camera turns on when you click, and off as s
 turn to another page or the panel closes. Nothing that it sees is kept or sent.
 
 The buttons on the picture swap left and right, switch the camera and turn it off. In the
-settings, the picture can be a photo or round, and come closer. *Turn on by itself* saves
-the click.
+settings, the picture can be a photo or round, and *Zoom* brings you closer. *Turn on
+automatically* saves the click.
 
 ## Settings and themes
 
 ![The settings](images/settings.webp)
 
 The gear at the top right leads to more than 150 [settings](settings.md). Type there to find
-one by what it does. Every change can be seen right away, and one click sets it back.
+one by what it does. Every change can be seen right away, and the arrow beside it resets it.
 
 Is the panel too wide for you, or the closed shape? *Width* goes down to about half of what
 it is at first, and *Closed width* to little more than a dot. While you change one of them,
@@ -312,9 +312,9 @@ pages* in the section *Appearance*. As soon as you choose something there, the p
 what it looks like.
 
 Barrette follows the wishes you have told your system: with less motion, things do not fly
-around, and with more contrast, text and borders stand out more. It also writes times,
-dates and numbers as your system does. *Clock*, *Dates* and *Numbers* in the general
-settings change that.
+around, and with more contrast, text and borders stand out more. It also writes times, dates
+and numbers as your system does. *Time format*, *Date format* and *Number format* in the
+general settings change that.
 
 ## Keys
 
@@ -395,4 +395,4 @@ cache` print these places.
 - To move to another computer, copy these folders while Barrette is not running.
 - The settings file has only what you changed. If it has a mistake in it, Barrette starts with
   the defaults and leaves a copy next to it, `settings.json.broken`.
-- To begin anew, quit Barrette and delete the folders.
+- To start from scratch, quit Barrette and delete the folders.

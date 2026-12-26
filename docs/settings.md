@@ -14,11 +14,11 @@ Starting Barrette, and what is the same everywhere.
 | --- | --- | --- | --- |
 | **Open at login**<br>Start Barrette when you log in. | `general.launch_at_login` | Off | `on`, `off` |
 | **Menu bar icon**<br>Show an icon with a menu in the menu bar or system tray. Without it, Barrette runs hidden. | `general.tray_icon` | Off | `on`, `off` |
-| **Clock**<br>How times are written. | `general.clock` | Like the system | `auto` (Like the system), `24` (24 hours), `12` (12 hours) |
-| **Dates**<br>How dates are written. | `general.dates` | Like the system | `auto` (Like the system), `day` (8 December), `month` (December 8) |
-| **Numbers**<br>How numbers are written. You can always type them in any of these ways. | `general.numbers` | Like the system | `auto` (Like the system), `point` (1,234.5), `comma` (1.234,5), `space` (1 234,5), `apostrophe` (1’234.5) |
+| **Time format**<br>How times are written. | `general.clock` | System | `auto` (System), `24` (24 hours), `12` (12 hours) |
+| **Date format**<br>How dates are written. | `general.dates` | System | `auto` (System), `day` (8 December), `month` (December 8) |
+| **Number format**<br>How numbers are written. You can always type them in any of these ways. | `general.numbers` | System | `auto` (System), `point` (1,234.5), `comma` (1.234,5), `space` (1 234,5), `apostrophe` (1’234.5) |
 | **Haptic feedback**<br>Give a light tap on trackpads that can when the panel opens. Only on macOS. | `general.haptics` | On | `on`, `off` |
-| **Daily update check**<br>Ask GitHub once a day for a newer Barrette, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded. | `general.look_for_updates` | Off | `on`, `off` |
+| **Check for updates daily**<br>Ask GitHub once a day for a newer Barrette, which puts a dot on the settings. Nothing about you is sent, and nothing is downloaded. | `general.look_for_updates` | Off | `on`, `off` |
 
 ## Appearance
 
@@ -28,13 +28,13 @@ Themes set several of these at once: Midnight, Artwork, Graphite, Snow, Paper, O
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Background**<br>What is behind everything on the panel. Aurora is light in the colours of what is playing. | `appearance.background` | Aurora | `aurora` (Aurora), `artwork` (Blurred artwork), `gradient` (Gradient), `solid` (One colour) |
+| **Background**<br>What is behind everything on the panel. Aurora is light in the colours of what is playing. | `appearance.background` | Aurora | `aurora` (Aurora), `artwork` (Blurred artwork), `gradient` (Gradient), `solid` (Solid colour) |
 | **Background colour**<br>The colour of the panel, and the first colour of a gradient. | `appearance.background_color` | #000000 | a colour such as `#7c9cff` or `orange` |
 | **Second colour**<br>The colour a gradient ends with, and the light of aurora while nothing plays. | `appearance.gradient_color` | #2b1b54 | a colour such as `#7c9cff` or `orange` |
 | **Gradient direction**<br>The direction of the gradient. 180° goes from top to bottom. | `appearance.gradient_angle` | 180° | 0 to 360° |
 | **Colour strength**<br>How strongly aurora and blurred artwork colour the background. | `appearance.artwork_strength` | 45% | 5 to 100% |
 | **Opacity**<br>How solid the open panel is. The screen shines through below 100%. | `appearance.opacity` | 100% | 30 to 100% |
-| **Accent**<br>Where the accent colour comes from. Artwork picks one that suits what is playing. | `appearance.accent_from` | Artwork | `artwork` (Artwork), `custom` (Own colour) |
+| **Accent**<br>Where the accent colour comes from. Artwork picks one that suits what is playing. | `appearance.accent_from` | Artwork | `artwork` (Artwork), `custom` (Custom) |
 | **Accent colour**<br>The accent colour while nothing plays. Once you change it, it is your own and always used. | `appearance.accent` | #7c9cff | a colour such as `#7c9cff` or `orange` |
 | **Corner radius**<br>Radius of the bottom corners of the open panel. | `appearance.corner_radius` | 26 pt | 0 to 48 pt |
 | **Corner smoothing**<br>How gradually corners bend. 0% gives plain quarter circles. | `appearance.corner_smoothing` | 60% | 0 to 100% |
@@ -42,10 +42,10 @@ Themes set several of these at once: Midnight, Artwork, Graphite, Snow, Paper, O
 | **Border**<br>Visibility of the thin line around the open panel. | `appearance.border` | 15% | 0 to 100% |
 | **Shadow**<br>Darkness of the shadow below the open panel. | `appearance.shadow` | 45% | 0 to 100% |
 | **Glow**<br>A glow in the accent colour around the open panel. | `appearance.glow` | 0% | 0 to 100% |
-| **Typeface**<br>The typeface. Inter comes with Barrette, others have to be installed. | `appearance.font` | Inter | an installed font family |
+| **Font**<br>The font of all text. Inter comes with Barrette, others have to be installed. | `appearance.font` | Inter | an installed font family |
 | **Text size**<br>Size of all text. | `appearance.font_size` | 100% | 80 to 140% |
 | **Text contrast**<br>How clearly grey text and hints stand out. | `appearance.contrast` | 100% | 70 to 250% |
-| **Icons**<br>How icons are drawn. | `appearance.icons` | Filled | `filled` (Filled), `outlined` (Outlined) |
+| **Icon style**<br>How icons are drawn. | `appearance.icons` | Filled | `filled` (Filled), `outlined` (Outlined) |
 | **Padding**<br>Space between the edge of the panel and what is on it. | `appearance.padding` | 18 pt | 8 to 32 pt |
 | **Motion**<br>How things move. Off also saves a little energy. | `appearance.motion` | Smooth | `smooth` (Smooth), `snappy` (Snappy), `bouncy` (Bouncy), `off` (Off) |
 | **Motion speed**<br>How fast things move. | `appearance.motion_speed` | 100% | 40 to 250% |
@@ -60,7 +60,7 @@ Where the panel is, how large it is and when it opens.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Shape**<br>The shape at the top of the screen. Automatic draws a notch, which hides behind a real one. | `panel.shape` | Automatic | `auto` (Automatic), `notch` (Notch), `island` (Island) |
-| **Screen**<br>The screen to be on. It can also go along to the one with the window you use. | `panel.screen` | Main screen | the name of a screen, or `active` (Where I work) |
+| **Screen**<br>The screen to be on. Automatic takes the one with a notch, or else the main one. Active screen goes along to the one with the window you use. | `panel.screen` | Automatic | the name of a screen, or `active` (Active screen) |
 | **Width**<br>Width of the open panel. | `panel.width` | 540 pt | 280 to 900 pt |
 | **Height**<br>Height of the pages. Pages with lists show more rows. | `panel.height` | 100% | 80 to 180% |
 
@@ -92,7 +92,7 @@ Where the panel is, how large it is and when it opens.
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Open with**<br>What opens the panel. | `panel.open_on` | Pointing at it | `hover` (Pointing at it), `click` (A click) |
+| **Open on**<br>What opens the panel. | `panel.open_on` | Hover | `hover` (Hover), `click` (Click) |
 | **Opening delay**<br>How long to point at the closed shape until it opens. A pointer that only passes does not open it. | `panel.open_delay` | 90 ms | 0 to 1500 ms |
 | **Closing delay**<br>How long the panel stays open after the pointer left it. | `panel.close_delay` | 350 ms | 0 to 3000 ms |
 | **Hide in full screen**<br>Stay out of the way of apps that fill the screen. | `panel.hide_fullscreen` | On | `on`, `off` |
@@ -102,9 +102,9 @@ Where the panel is, how large it is and when it opens.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Pages**<br>The pages of the panel, in the order of their icons. | `panel.pages` | Home, Shelf, Clipboard, Launcher, Calendar, Notes, Stats, Timers, Counters, Translate, Mirror | any of `home` (Home), `shelf` (Shelf), `clipboard` (Clipboard), `launcher` (Launcher), `calendar` (Calendar), `notes` (Notes), `stats` (Stats), `timers` (Timers), `counters` (Counters), `translate` (Translate), `mirror` (Mirror) |
-| **Pinned pages**<br>Pages that come first and always keep their icon. A right click on an icon pins it, too. | `panel.pinned` | None | any of `home` (Home), `shelf` (Shelf), `clipboard` (Clipboard), `launcher` (Launcher), `calendar` (Calendar), `notes` (Notes), `stats` (Stats), `timers` (Timers), `counters` (Counters), `translate` (Translate), `mirror` (Mirror) |
+| **Pinned pages**<br>Pages that come first and always keep their icon. You can also right-click an icon to pin its page. | `panel.pinned` | None | any of `home` (Home), `shelf` (Shelf), `clipboard` (Clipboard), `launcher` (Launcher), `calendar` (Calendar), `notes` (Notes), `stats` (Stats), `timers` (Timers), `counters` (Counters), `translate` (Translate), `mirror` (Mirror) |
 | **Page icons**<br>Where the icons are on a screen with a notch. There is room for more of them below it. Automatic puts them there when fewer than six fit beside it. | `panel.icons` | Automatic | `auto` (Automatic), `beside` (Beside the notch), `below` (Below the notch) |
-| **Opens with**<br>The page the panel opens with. What a shortcut shows does not stay. | `panel.first_page` | The last one | `last` (The last one), `first` (The first one) |
+| **Start page**<br>The page the panel opens with. What a shortcut shows does not stay. | `panel.first_page` | Last used | `last` (Last used), `first` (First) |
 | **Swipe between pages**<br>Swipe sideways to go to the next page. | `panel.swipe` | On | `on`, `off` |
 | **Show the time**<br>Show the time at the top of the panel. | `panel.show_clock` | Off | `on`, `off` |
 | **Show the battery**<br>Show the charge of the battery at the top of the panel. | `panel.show_battery` | On | `on`, `off` |
@@ -126,7 +126,7 @@ What is playing, whichever app it comes from.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Player**<br>Show what is playing. | `player.enabled` | On | `on`, `off` |
-| **When nothing plays**<br>What the home page shows while nothing plays. | `player.idle` | The time | `clock` (The time), `hands` (A clock with hands), `player` (An empty player) |
+| **When nothing plays**<br>What the home page shows while nothing plays. | `player.idle` | Digital clock | `clock` (Digital clock), `hands` (Analogue clock), `player` (Empty player) |
 | **Artwork when closed**<br>Show the artwork beside the closed shape. | `player.closed_artwork` | On | `on`, `off` |
 | **Title when closed**<br>Show the title beside the closed shape. | `player.closed_title` | Off | `on`, `off` |
 | **Visualizer**<br>The moving picture beside the closed shape. It follows the music only in time, not in sound. | `player.visualizer` | Bars | `bars` (Bars), `mirror` (Mirrored bars), `wave` (Wave), `dots` (Dots), `rings` (Rings), `off` (None) |
@@ -152,7 +152,7 @@ Everything you copy.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Clipboard history**<br>Remember what you copy. | `clipboard.enabled` | On | `on`, `off` |
-| **Keep**<br>How long copied things are kept. | `clipboard.keep` | Until the computer restarts | `session` (Until Barrette quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
+| **Keep history**<br>How long copied things are kept. | `clipboard.keep` | Until the computer restarts | `session` (Until Barrette quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
 | **Limit**<br>The most things to keep besides pinned ones. Older ones go once you leave the settings. | `clipboard.limit` | No limit | 0 (no limit) to 10000 |
 | **Pictures**<br>Remember copied pictures. | `clipboard.images` | On | `on`, `off` |
 | **Files**<br>Remember copied files. | `clipboard.files` | On | `on`, `off` |
@@ -176,7 +176,7 @@ What the computer is doing.
 | **On the home page**<br>What to show beside the player on the home page. | `stats.home` | CPU, Memory, Disk | any of `cpu` (CPU), `memory` (Memory), `disk` (Disk), `disk_speed` (Disk speed), `network` (Network), `gpu` (GPU), `battery` (Battery), `power` (Power), `health` (Battery health), `temperature` (Temperature), `load` (Load), `swap` (Swap), `traffic` (Total traffic), `address` (IP address), `uptime` (Uptime) |
 | **Home page style**<br>How it is drawn there. | `stats.home_style` | Bars | `bars` (Bars), `rings` (Rings), `graphs` (Graphs), `numbers` (Numbers) |
 | **On the stats page**<br>What to show on the stats page. | `stats.page` | CPU, Memory, Disk, Disk speed, Network, GPU, Battery, Power, Battery health, Temperature, Load, Swap, Total traffic, IP address, Uptime | any of `cpu` (CPU), `memory` (Memory), `disk` (Disk), `disk_speed` (Disk speed), `network` (Network), `gpu` (GPU), `battery` (Battery), `power` (Power), `health` (Battery health), `temperature` (Temperature), `load` (Load), `swap` (Swap), `traffic` (Total traffic), `address` (IP address), `uptime` (Uptime) |
-| **Graphs**<br>How graphs are drawn. | `stats.graph` | Filled curve | `area` (Filled curve), `line` (Curve), `bars` (Bars), `dots` (Dots) |
+| **Graphs**<br>How graphs are drawn. | `stats.graph` | Area | `area` (Area), `line` (Line), `bars` (Bars), `dots` (Dots) |
 | **Busiest apps**<br>List the apps that use the most. | `stats.processes` | On | `on`, `off` |
 | **Temperature**<br>The unit of temperatures. | `stats.temperature` | Celsius | `celsius` (Celsius), `fahrenheit` (Fahrenheit) |
 | **Warn above**<br>Use a warning colour above this share. | `stats.warn_above` | 85% | 50 to 100% |
@@ -194,25 +194,25 @@ Files you put aside for a while.
 | --- | --- | --- | --- |
 | **Shelf**<br>Keep files on the shelf by dropping them on the panel. | `shelf.enabled` | On | `on`, `off` |
 | **Limit**<br>The most files to keep. The oldest one makes room for a new one. | `shelf.limit` | 50 | 1 to 500 |
-| **Keep between starts**<br>Leave the files on the shelf when Barrette or the computer starts again. | `shelf.keep` | On | `on`, `off` |
+| **Keep after a restart**<br>Leave the files on the shelf when Barrette or the computer starts again. | `shelf.keep` | On | `on`, `off` |
 | **Open for dragged files**<br>Open the panel when you drag files to it. | `shelf.open_on_drag` | On | `on`, `off` |
 | **Clear after use**<br>Take files off the shelf once they were shared or dragged out. | `shelf.clear_after_use` | Off | `on`, `off` |
-| **Show the number**<br>Show the number of files beside the closed shape. | `shelf.badge` | On | `on`, `off` |
+| **Show file count**<br>Show the number of files beside the closed shape. | `shelf.badge` | On | `on`, `off` |
 
 ## Launcher
 
-Finding and opening applications, links and everything else by typing.
+Finding and opening apps, links and everything else by typing.
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Launcher**<br>Find applications by a few letters of their names. | `launcher.enabled` | On | `on`, `off` |
-| **Just type**<br>Start the launcher when you type while the panel is open. | `launcher.types` | On | `on`, `off` |
+| **Launcher**<br>Find apps by a few letters of their names. | `launcher.enabled` | On | `on`, `off` |
+| **Type to search**<br>Start the launcher when you type while the panel is open. | `launcher.types` | On | `on`, `off` |
 | **Calculate and convert**<br>Work out calculations such as 80 + 10%, and amounts such as 10 km in miles. | `launcher.calculate` | On | `on`, `off` |
-| **Search the web with**<br>Where everything else is searched. It opens in your browser. | `launcher.engine` | Google | `google` (Google), `duckduckgo` (DuckDuckGo), `bing` (Bing), `brave` (Brave), `ecosia` (Ecosia), `startpage` (Startpage), `qwant` (Qwant), `kagi` (Kagi), `perplexity` (Perplexity), `wikipedia` (Wikipedia), `none` (Nothing) |
+| **Search engine**<br>Where to search the web for everything else. It opens in your browser. | `launcher.engine` | Google | `google` (Google), `duckduckgo` (DuckDuckGo), `bing` (Bing), `brave` (Brave), `ecosia` (Ecosia), `startpage` (Startpage), `qwant` (Qwant), `kagi` (Kagi), `perplexity` (Perplexity), `wikipedia` (Wikipedia), `none` (None) |
 | **Bookmarks**<br>Links with their names, such as Mail mail.example.org. With %s in a link, its name starts a search there. | `launcher.bookmarks` | None | texts separated by commas |
-| **Pinned applications**<br>Applications that always come first. | `launcher.pinned` | None | texts separated by commas |
-| **Size of the icons**<br>How large the icons of applications are. | `launcher.icons` | 40 pt | 28 to 64 pt |
-| **Show names**<br>Write the names of applications below their icons. | `launcher.names` | On | `on`, `off` |
+| **Pinned apps**<br>Apps that always come first. | `launcher.pinned` | None | texts separated by commas |
+| **Icon size**<br>How large the icons of apps are. | `launcher.icons` | 40 pt | 28 to 64 pt |
+| **Show names**<br>Write the names of apps below their icons. | `launcher.names` | On | `on`, `off` |
 
 ## Calendar
 
@@ -223,11 +223,11 @@ A month at a glance, and what happens on its days.
 | **Calendar**<br>Show a calendar on a page. | `calendar.enabled` | On | `on`, `off` |
 | **Calendar of this Mac**<br>Show the events of the calendar app that comes with macOS. The system asks you first. Only on macOS. | `calendar.system` | Off | `on`, `off` |
 | **Calendar links**<br>Links to calendars, which most online calendars have in their settings, or files that end in .ics. | `calendar.links` | None | texts separated by commas |
-| **Read links every**<br>How often links are read again. | `calendar.refresh` | 30 min | 5 to 720 min |
+| **Refresh links every**<br>How often the events of links are loaded again. | `calendar.refresh` | 30 min | 5 to 720 min |
 | **Remind me before**<br>Say it before something begins. At 0, nothing is said. | `calendar.remind` | 5 min | 0 to 60 min |
 | **Sound**<br>Play a sound with the reminder. | `calendar.sound` | Off | `on`, `off` |
-| **Weeks begin on**<br>The day on which weeks begin. | `calendar.week_start` | As the system has it | `auto` (As the system has it), `monday` (Monday), `saturday` (Saturday), `sunday` (Sunday) |
-| **Numbers of weeks**<br>Show the numbers of the weeks in the year. | `calendar.week_numbers` | Off | `on`, `off` |
+| **First day of the week**<br>The day on which weeks begin. | `calendar.week_start` | System | `auto` (System), `monday` (Monday), `saturday` (Saturday), `sunday` (Sunday) |
+| **Week numbers**<br>Show the numbers of the weeks in the year. | `calendar.week_numbers` | Off | `on`, `off` |
 
 ## Notes
 
@@ -237,25 +237,25 @@ Notes, which are text files in a folder.
 | --- | --- | --- | --- |
 | **Notes**<br>Write things down on a page. | `notes.enabled` | On | `on`, `off` |
 | **Folder**<br>The folder they are in, such as ~/Documents/Notes. Empty for a folder of Barrette. | `notes.folder` | None | text |
-| **Size of the text**<br>How large the text is. | `notes.size` | 13 pt | 10 to 22 pt |
+| **Text size**<br>How large the text is. | `notes.size` | 13 pt | 10 to 22 pt |
 | **Show Markdown**<br>Show what Markdown stands for, such as `#`, `- [ ]` and `**`. The files stay plain text. | `notes.marks` | On | `on`, `off` |
-| **Count words**<br>Show how many words a note has. | `notes.words` | On | `on`, `off` |
+| **Word count**<br>Show how many words a note has. | `notes.words` | On | `on`, `off` |
 
 ## Timers
 
-Counting down, counting up, and working in rounds.
+Countdowns, a stopwatch, and Focus, which many know as Pomodoro.
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Timers**<br>Keep countdowns, a stopwatch and rounds of work on a page. | `timers.enabled` | On | `on`, `off` |
+| **Timers**<br>Keep countdowns, a stopwatch and Focus on a page. | `timers.enabled` | On | `on`, `off` |
 | **Quick countdowns**<br>The countdowns that start with one click, such as 5 min or Tea 4 min. | `timers.quick` | 1 min, 3 min, 5 min, 10 min, 15 min, 20 min, 30 min, 1 h | texts separated by commas |
 | **Show the time left**<br>Show what is left of the next one beside the closed shape. | `timers.closed` | On | `on`, `off` |
 | **Sound**<br>Play a sound when a countdown, a round or a break is over. | `timers.sound` | On | `on`, `off` |
-| **Work**<br>How long a round of work is. | `timers.work` | 25 min | 1 to 120 min |
+| **Focus time**<br>How long a round of focus is. | `timers.work` | 25 min | 1 to 120 min |
 | **Short break**<br>How long the break after a round is. | `timers.pause` | 5 min | 1 to 60 min |
 | **Long break**<br>How long the break after several rounds is. | `timers.long_pause` | 15 min | 1 to 90 min |
-| **Rounds**<br>How many rounds there are until a long break. | `timers.rounds` | 4 | 1 to 8 |
-| **Go on by itself**<br>Start the next round or break right away. Otherwise it waits for a click. | `timers.goes_on` | On | `on`, `off` |
+| **Long break after**<br>How many rounds of focus there are until a long break. | `timers.rounds` | 4 | 1 to 8 |
+| **Auto-continue**<br>Start the next round or break right away. Otherwise it waits for a click. | `timers.goes_on` | On | `on`, `off` |
 
 ## Counters
 
@@ -275,10 +275,10 @@ Text in other languages. On macOS, nothing has to leave the computer for it.
 | --- | --- | --- | --- |
 | **Translate**<br>Translate text on a page. | `translate.enabled` | On | `on`, `off` |
 | **Translate into**<br>The language that text is translated into. | `translate.to` | Your language | `auto` (Your language), `ar` (Arabic), `az` (Azerbaijani), `eu` (Basque), `bn` (Bengali), `bg` (Bulgarian), `ca` (Catalan), `zh` (Chinese, simplified), `zh-TW` (Chinese, traditional), `cs` (Czech), `da` (Danish), `nl` (Dutch), `en` (English), `eo` (Esperanto), `et` (Estonian), `fi` (Finnish), `fr` (French), `gl` (Galician), `de` (German), `el` (Greek), `he` (Hebrew), `hi` (Hindi), `hu` (Hungarian), `id` (Indonesian), `ga` (Irish), `it` (Italian), `ja` (Japanese), `ko` (Korean), `lv` (Latvian), `lt` (Lithuanian), `ms` (Malay), `nb` (Norwegian), `fa` (Persian), `pl` (Polish), `pt` (Portuguese), `ro` (Romanian), `ru` (Russian), `sk` (Slovak), `sl` (Slovenian), `es` (Spanish), `sv` (Swedish), `tl` (Tagalog), `th` (Thai), `tr` (Turkish), `uk` (Ukrainian), `ur` (Urdu), `vi` (Vietnamese) |
-| **Otherwise into**<br>What text is translated into if it is in the first language already. | `translate.second` | Automatic | `auto` (Automatic), `ar` (Arabic), `az` (Azerbaijani), `eu` (Basque), `bn` (Bengali), `bg` (Bulgarian), `ca` (Catalan), `zh` (Chinese, simplified), `zh-TW` (Chinese, traditional), `cs` (Czech), `da` (Danish), `nl` (Dutch), `en` (English), `eo` (Esperanto), `et` (Estonian), `fi` (Finnish), `fr` (French), `gl` (Galician), `de` (German), `el` (Greek), `he` (Hebrew), `hi` (Hindi), `hu` (Hungarian), `id` (Indonesian), `ga` (Irish), `it` (Italian), `ja` (Japanese), `ko` (Korean), `lv` (Latvian), `lt` (Lithuanian), `ms` (Malay), `nb` (Norwegian), `fa` (Persian), `pl` (Polish), `pt` (Portuguese), `ro` (Romanian), `ru` (Russian), `sk` (Slovak), `sl` (Slovenian), `es` (Spanish), `sv` (Swedish), `tl` (Tagalog), `th` (Thai), `tr` (Turkish), `uk` (Ukrainian), `ur` (Urdu), `vi` (Vietnamese) |
+| **Second language**<br>What text is translated into if it is in the first language already. | `translate.second` | Automatic | `auto` (Automatic), `ar` (Arabic), `az` (Azerbaijani), `eu` (Basque), `bn` (Bengali), `bg` (Bulgarian), `ca` (Catalan), `zh` (Chinese, simplified), `zh-TW` (Chinese, traditional), `cs` (Czech), `da` (Danish), `nl` (Dutch), `en` (English), `eo` (Esperanto), `et` (Estonian), `fi` (Finnish), `fr` (French), `gl` (Galician), `de` (German), `el` (Greek), `he` (Hebrew), `hi` (Hindi), `hu` (Hungarian), `id` (Indonesian), `ga` (Irish), `it` (Italian), `ja` (Japanese), `ko` (Korean), `lv` (Latvian), `lt` (Lithuanian), `ms` (Malay), `nb` (Norwegian), `fa` (Persian), `pl` (Polish), `pt` (Portuguese), `ro` (Romanian), `ru` (Russian), `sk` (Slovak), `sl` (Slovenian), `es` (Spanish), `sv` (Swedish), `tl` (Tagalog), `th` (Thai), `tr` (Turkish), `uk` (Ukrainian), `ur` (Urdu), `vi` (Vietnamese) |
 | **Server**<br>The address of a server with LibreTranslate that translates instead of macOS. Everything on the page is sent to it. | `translate.server` | None | text |
-| **Key for the server**<br>The key for the server, if it wants one. | `translate.key` | None | text |
-| **Size of the text**<br>How large the text is. Long texts are a bit smaller. | `translate.size` | 15 pt | 10 to 24 pt |
+| **API key**<br>The key for the server, if it wants one. | `translate.key` | None | text |
+| **Text size**<br>How large the text is. Long texts are a bit smaller. | `translate.size` | 15 pt | 10 to 24 pt |
 
 ## Mirror
 
@@ -287,10 +287,10 @@ Yourself, as the camera sees you.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Mirror**<br>Look at yourself on a page. The camera is only on while you do. | `mirror.enabled` | On | `on`, `off` |
-| **Turn on by itself**<br>Turn the camera on when the page opens. Otherwise, it waits for a click. | `mirror.starts` | Off | `on`, `off` |
+| **Turn on automatically**<br>Turn the camera on when the page opens. Otherwise, it waits for a click. | `mirror.starts` | Off | `on`, `off` |
 | **Swap left and right**<br>Show you as mirrors do. Otherwise, you look as you do to others. | `mirror.flipped` | On | `on`, `off` |
-| **Shape**<br>The outline of the picture. | `mirror.shape` | All of the page | `wide` (All of the page), `photo` (A photo), `round` (Round) |
-| **Closer**<br>How close you are. | `mirror.zoom` | 1 x | 1 to 3 x |
+| **Shape**<br>The outline of the picture. | `mirror.shape` | Wide | `wide` (Wide), `photo` (Photo), `round` (Round) |
+| **Zoom**<br>How close you are. | `mirror.zoom` | 1 x | 1 to 3 x |
 | **Camera**<br>The name of the camera, if there are several. Empty for the one that the system suggests. | `mirror.camera` | None | text |
 
 ## Shortcuts

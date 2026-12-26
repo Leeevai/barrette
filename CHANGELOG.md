@@ -32,6 +32,11 @@ Versioning](https://semver.org/).
   left of the closed shape, that there is no icon anywhere else, and that the gear has the
   settings, *Quit* and a switch for every page.
 - When the panel closes for the first time, a notice shows for a moment where it went.
+- Settings have the names that you know from other apps: *Font* instead of *Typeface*, *Open
+  on* and *Start page* instead of *Open with* and *Opens with*, *Search engine*, *Icon
+  size*, *Week numbers*, *Second language*, *API key*, *Auto-continue*. What your system
+  decides is called *System* everywhere. The keys for the settings file and for `barrette
+  set` stay.
 
 ### Fixed
 

@@ -89,7 +89,7 @@ the first time. Windows does not ask. If the page says *No access to the camera*
   came or went.
 - The taskbar says when an application takes a whole screen. The panel hides while *Hide in
   full screen* is on, and comes back for a shortcut.
-- With *Where I work*, Windows says when another window comes to the front or was moved.
+- With *Active screen*, Windows says when another window comes to the front or was moved.
   Where the pointer is, Barrette only asks for a shortcut.
 - With *Announce the volume*, Windows tells when the volume or the device for sound changes.
   It still shows its own display too.

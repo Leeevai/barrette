@@ -121,11 +121,12 @@ knows where its window is on the screen, so places count from the corner of the 
   panel is always behind such an application, and so is the notice about a low battery. Sway
   does not say which screen it is. So the one that the application was on counts, and every
   screen for one that starts like that.
-- With *Where I work*, the window manager or compositor says which window is in front. In an
-  X11 session, Barrette also asks where the pointer is when you use a shortcut. Wayland tells
-  that to nobody, but new windows come up on the screen where you work, so Barrette looks where
-  an invisible one does. KDE Plasma says nothing about other windows: there, the panel only
-  goes along when you use a shortcut. On GNOME, Barrette only hears of windows that use X11.
+- With *Active screen*, the window manager or compositor says which window is in front. In
+  an X11 session, Barrette also asks where the pointer is when you use a shortcut. Wayland
+  tells that to nobody, but new windows come up on the screen where you work, so Barrette looks
+  where an invisible one does. KDE Plasma says nothing about other windows: there, the panel
+  only goes along when you use a shortcut. On GNOME, Barrette only hears of windows that use
+  X11.
 - With *Announce the volume*, PulseAudio or PipeWire tells when the volume or the device
   changes, through its socket. For PipeWire that takes `pipewire-pulse`, which desktops
   have. A server on another computer is not asked.
