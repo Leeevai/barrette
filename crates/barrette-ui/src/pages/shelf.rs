@@ -15,6 +15,8 @@ const GAP: f32 = 4.0;
 const CLEAR: f32 = 34.0;
 /// Longest side of the picture of a file.
 const PICTURE: f32 = 46.0;
+/// What to do about a file that is away.
+const AWAY: &str = "Not here now. Connect its drive, or remove it from the shelf.";
 /// How far the pointer goes with the button held before a file is dragged.
 const DRAG_START: f32 = 8.0;
 
@@ -70,7 +72,9 @@ fn send_zone(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
     let look = ui.look;
     let lit = ground(ui, area, Target::Send, panel);
     let id = Id::new("send");
-    let can = !state.shelf.is_empty();
+    let items = state.shelf.items().iter();
+    let here = items.filter(|item| !item.away).count();
+    let can = here > 0;
     let mut response = ui.interact(id, area);
     let hovered = can && response.hovered;
     if can {
@@ -78,7 +82,7 @@ fn send_zone(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         ui.point_with(&response, Pointer::Hand);
         ui.focus_ring(&response, area, 14.0);
         if response.clicked {
-            panel.actions.push(Action::Share(state.shelf.paths()));
+            panel.actions.push(Action::Share(state.shelf.here()));
         }
     }
     let bright = ui.ease_bool(id, hovered, area);
@@ -106,8 +110,9 @@ fn send_zone(ui: &mut Ui, area: Rect, state: &State, panel: &mut Panel) {
         ui.text(rows, why, &style);
         return;
     }
-    let hint = match (panel.local.dropping, state.shelf.len()) {
+    let hint = match (panel.local.dropping, here) {
         (Some(_), _) => String::from("Drop to send"),
+        (None, 0) if !state.shelf.is_empty() => String::from("Nothing to send"),
         (None, 0) => String::from("Drop files here"),
         (None, 1) => String::from("Send 1 file"),
         (None, count) => format!("Send {count} files"),
@@ -240,26 +245,36 @@ fn draw_tile(ui: &mut Ui, tile: Rect, item: &ShelfItem, state: &State, panel: &m
     let look = ui.look;
     let id = tile_id(item);
     let response = ui.tile(id, tile, 10.0);
-    ui.point_with(&response, Pointer::Hand);
-    let details = if item.is_dir {
+    if !item.away {
+        ui.point_with(&response, Pointer::Hand);
+    }
+    let details = if item.away {
+        String::from("Not here now")
+    } else if item.is_dir {
         String::from("Folder")
     } else {
         format::file_size(item.size, state.region())
     };
-    ui.tip(&response, tile, &format!("{}  ·  {details}", item.path));
+    let tip = if item.away {
+        format!("{AWAY}  ·  {}", item.path)
+    } else {
+        format!("{}  ·  {details}", item.path)
+    };
+    ui.tip(&response, tile, &tip);
     ui.label(&response, &item.name);
     // One click only takes hold of it, but Enter opens it.
     let entered = response.clicked && response.focused;
-    if entered || response.pressed == Some(2) {
+    if !item.away && (entered || response.pressed == Some(2)) {
         panel.actions.push(Action::Open(item.path.clone()));
     }
-    if response.pressed.is_some() {
+    if !item.away && response.pressed.is_some() {
         panel.local.press = response.drag;
         panel.local.dragging = false;
     }
     if let (Some(started), Some(at)) = (panel.local.press, response.drag)
         && started.distance(at) > DRAG_START
         && !panel.local.dragging
+        && !item.away
     {
         panel.local.dragging = true;
         panel.actions.push(Action::Drag(vec![item.path.clone()]));
@@ -267,34 +282,50 @@ fn draw_tile(ui: &mut Ui, tile: Rect, item: &ShelfItem, state: &State, panel: &m
     let done = ui.actions(id, tile, &response, || {
         let path = item.path.clone();
         let paths = vec![path.clone()];
+        let off = Action::Unshelve(item.id);
+        if item.away {
+            return vec![(Icon::XCircle, "Remove from the shelf", off)];
+        }
         vec![
             (Icon::ArrowSquareOut, "Open", Action::Open(path.clone())),
             (Icon::FolderOpen, files::REVEAL, Action::Reveal(path)),
             (Icon::Copy, "Copy", Action::CopyFiles(paths.clone())),
             (Icon::Broadcast, share_name(), Action::Share(paths)),
-            (
-                Icon::XCircle,
-                "Remove from the shelf",
-                Action::Unshelve(item.id),
-            ),
+            (Icon::XCircle, "Remove from the shelf", off),
         ]
     });
     panel.actions.extend(done);
     let mut inside = tile.centered(tile.w - 4.0, 90.0);
     let size = PICTURE * (1.0 - 0.06 * ui.pressed(id, &response, tile));
     let mark = inside.cut_top(56.0).centered(size, size);
+    let color = if item.away { look.faint } else { look.text };
     match state.pictures.get(&item.path) {
-        Some(picture) => ui.picture(fitted(mark, picture), 4.0, picture),
-        None => ui
+        Some(picture) if !item.away => ui.picture(fitted(mark, picture), 4.0, picture),
+        _ => ui
             .canvas
-            .icon(mark.inset(5.0), icon(item), look.icons, look.text),
+            .icon(mark.inset(5.0), icon(item), look.icons, color),
     }
     inside.cut_top(3.0);
-    let style = look.text(11.0).align(Align::Center);
-    let [name, rest] = named(ui, &item.name, &style, inside.w);
+    let style = TextStyle {
+        color: if item.away { look.dim } else { look.text },
+        ..look.text(11.0).align(Align::Center)
+    };
+    let [name, rest] = if item.away {
+        // The other line is for why it cannot be used.
+        [ui.shortened(&item.name, &style, inside.w), String::new()]
+    } else {
+        named(ui, &item.name, &style, inside.w)
+    };
     ui.text(inside.cut_top(14.0), &name, &style);
     if rest.is_empty() {
-        ui.text(inside, &details, &look.dim(10.0).align(Align::Center));
+        let style = look.dim(10.0).align(Align::Center);
+        let is_wide = ui.canvas.measure(&details, &style, f32::MAX).w > inside.w;
+        let shown = if item.away && is_wide {
+            "Not here"
+        } else {
+            &details
+        };
+        ui.text(inside, shown, &style);
     } else {
         ui.text(inside, &rest, &style);
         ui.about(id, |part| part.more.clone_from(&details));
@@ -543,6 +574,38 @@ mod tests {
         bench.click(LEFT + 60.0, 55.0 + 9.0 + 37.0, &mut page);
         bench.send(crate::Event::Left, &mut page);
         assert_eq!(panel.actions, [Action::Reveal("/tmp/a.txt".into())]);
+    }
+
+    #[test]
+    fn a_file_on_a_drive_that_is_not_connected_can_only_be_taken_off() {
+        let (mut state, mut panel) = with_files(&["a.txt", "b.txt"]);
+        state.shelf.miss("/tmp/a.txt");
+        let mut bench = Bench::new(500, 300);
+        let mut page = |ui: &mut Ui| {
+            draw(ui, AREA, &state, &mut panel);
+            ui.overlays(Rect::new(0.0, 0.0, 500.0, 300.0));
+        };
+        let press = |button, clicks| crate::Event::Pressed {
+            button,
+            clicks,
+            held: crate::Modifiers::default(),
+        };
+        let at = |x: f32| crate::Event::Moved(Point::new(LEFT + x, 55.0));
+        // Opened, and pulled away.
+        bench.send(at(36.0), &mut page);
+        bench.send(press(crate::Button::Primary, 2), &mut page);
+        bench.send(at(70.0), &mut page);
+        bench.send(crate::Event::Released(crate::Button::Primary), &mut page);
+        bench.send(at(36.0), &mut page);
+        bench.send(press(crate::Button::Secondary, 1), &mut page);
+        bench.paint(&mut page);
+        bench.click(LEFT + 60.0, 55.0 + 9.0 + 12.0, &mut page);
+        bench.send(crate::Event::Left, &mut page);
+        let id = state.shelf.items()[0].id;
+        assert_eq!(panel.actions, [Action::Unshelve(id)]);
+        panel.actions.clear();
+        bench.click(SEND / 2.0, 55.0, |ui| draw(ui, AREA, &state, &mut panel));
+        assert_eq!(panel.actions, [Action::Share(vec!["/tmp/b.txt".into()])]);
     }
 
     #[test]

@@ -232,6 +232,17 @@ pub struct Found {
     pub is_dir: bool,
 }
 
+/// What became of files that were on the shelf before.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seen {
+    /// These are where they were.
+    pub here: Vec<Found>,
+    /// These cannot be reached. Their drive may not be connected.
+    pub away: Vec<String>,
+    /// These were deleted, or moved.
+    pub gone: Vec<String>,
+}
+
 /// Something that happened on another thread, told on the main thread.
 #[derive(Debug)]
 pub enum Message {
@@ -320,6 +331,8 @@ pub enum Message {
     Peeked(Peek),
     /// Files that are to go on the shelf, and were looked at.
     Found(Vec<Found>),
+    /// Files that were on the shelf before were looked at once more.
+    Seen(Seen),
     /// What was chosen in the clipboard history was read, or could not be.
     TakenOut {
         /// Which entry that is.

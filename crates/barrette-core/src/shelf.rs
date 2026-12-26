@@ -13,6 +13,8 @@ pub struct ShelfItem {
     /// Size in bytes, `0` for folders and unknown files.
     pub size: u64,
     pub is_dir: bool,
+    /// Whether nobody can reach it now, since its drive is not connected.
+    pub away: bool,
     /// Unix milliseconds when the file was dropped.
     pub added: u64,
 }
@@ -57,9 +59,33 @@ impl Shelf {
             name: file_name(path),
             size,
             is_dir,
+            away: false,
             added: now,
         });
         Some(id)
+    }
+
+    /// Adds a file that was there before. It counts as away until somebody has looked.
+    pub fn expect(&mut self, path: &str, now: u64) {
+        if self.add(path, 0, false, now).is_some() {
+            self.miss(path);
+        }
+    }
+
+    /// Takes in that a file cannot be reached.
+    pub fn miss(&mut self, path: &str) {
+        for item in self.items.iter_mut().filter(|item| item.path == path) {
+            item.away = true;
+        }
+    }
+
+    /// Takes in that a file is where it was. Returns whether it was away before.
+    pub fn find(&mut self, path: &str, size: u64, is_dir: bool) -> bool {
+        let mut items = self.items.iter_mut();
+        items.find(|item| item.path == path).is_some_and(|item| {
+            (item.size, item.is_dir) = (size, is_dir);
+            std::mem::take(&mut item.away)
+        })
     }
 
     pub fn remove(&mut self, id: u64) -> Option<ShelfItem> {
@@ -82,6 +108,12 @@ impl Shelf {
 
     pub fn paths(&self) -> Vec<String> {
         self.items.iter().map(|i| i.path.clone()).collect()
+    }
+
+    /// Where the files are that can be reached.
+    pub fn here(&self) -> Vec<String> {
+        let here = self.items.iter().filter(|item| !item.away);
+        here.map(|item| item.path.clone()).collect()
     }
 
     pub fn len(&self) -> usize {
@@ -129,6 +161,20 @@ mod tests {
         assert_eq!(shelf.paths(), vec!["/c"]);
         shelf.set_max_items(0);
         assert_eq!(shelf.len(), 1, "there is always room for one");
+    }
+
+    #[test]
+    fn files_can_be_away_and_come_back() {
+        let mut shelf = Shelf::new(5);
+        shelf.add("/a", 1, false, 1);
+        shelf.expect("/b", 1);
+        shelf.expect("/a", 2);
+        assert_eq!((shelf.paths().len(), shelf.here()), (2, vec!["/a".into()]));
+        assert!(shelf.find("/b", 7, true), "it has come back");
+        assert!(!shelf.find("/b", 8, true) && !shelf.find("/c", 1, false));
+        assert_eq!((shelf.items()[1].size, shelf.items()[1].is_dir), (8, true));
+        shelf.miss("/a");
+        assert_eq!(shelf.here(), ["/b"]);
     }
 
     #[test]

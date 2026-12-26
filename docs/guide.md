@@ -135,6 +135,10 @@ A place for files on their way somewhere.
 The files stay where they are. The shelf only remembers them. That is why a picture in a web
 page or an attachment in a mail has to be saved before it can go there.
 
+*Not here now* means that Barrette cannot reach a file, mostly because its drive is not
+connected. It can be used again as soon as the drive is back. A file that was deleted or
+moved leaves the shelf when Barrette starts.
+
 ### Clipboard
 
 ![The clipboard history](images/clipboard.webp)

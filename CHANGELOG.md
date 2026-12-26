@@ -83,6 +83,9 @@ Versioning](https://semver.org/).
   when things are only kept until Barrette quits. They said that nothing is written.
 - Settings, notes, timers and the clipboard history are whole after a power cut. A file that
   was written shortly before could be empty then.
+- Files on a drive that is not connected stay on the shelf when Barrette starts. They say
+  *Not here now* until the drive is back. Before, they left the shelf for good, and a drive
+  that did not answer held up the start.
 
 ## [0.4.0] - 2026-12-26
 

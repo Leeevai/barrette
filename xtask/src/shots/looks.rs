@@ -535,6 +535,33 @@ pub(super) const LOOKS: &[Shot] = &[
     }),
     Shot::new("shelf-light", 200.0, SHELF).with(light),
     Shot::new("shelf-names", 200.0, SHELF).with(long_names),
+    Shot::new("shelf-away", 200.0, SHELF).with(some_away),
+    Shot::new("shelf-away-light", 200.0, SHELF).with(|state| {
+        light(state);
+        some_away(state);
+    }),
+    Shot::new("shelf-away-narrow", 230.0, SHELF)
+        .with(|state| {
+            state.settings.panel.width = NARROWEST;
+            state.settings.appearance.font_size = 140.0;
+            long_names(state);
+            some_away(state);
+        })
+        .then(|shell, state, now| move_to(shell, state, (150.0, 100.0), now)),
+    Shot::new("shelf-away-menu", 200.0, SHELF)
+        .with(some_away)
+        .then(|shell, state, now| {
+            click(shell, state, (145.0, 70.0), Button::Secondary, now);
+        }),
+    Shot::new("shelf-away-tip", 240.0, SHELF)
+        .with(some_away)
+        .then(|shell, state, now| move_to(shell, state, (145.0, 100.0), now)),
+    Shot::new("shelf-all-away", 200.0, SHELF).with(|state| {
+        long_names(state);
+        for path in state.shelf.paths() {
+            state.shelf.miss(&path);
+        }
+    }),
     Shot::new("shelf-bar", 200.0, SHELF)
         .with(long_names)
         .then(|shell, state, now| move_to(shell, state, (300.0, 160.0), now)),
@@ -1369,6 +1396,13 @@ fn long_names(state: &mut State) {
         "Everything we packed for the lake.zip",
     ] {
         state.shelf.add(&format!("/tmp/{name}"), 48_210, false, 0);
+    }
+}
+
+/// A drive with some of the files on the shelf is not connected.
+fn some_away(state: &mut State) {
+    for path in state.shelf.paths().iter().step_by(2) {
+        state.shelf.miss(path);
     }
 }
 

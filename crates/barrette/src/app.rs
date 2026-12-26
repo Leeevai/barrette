@@ -4,6 +4,7 @@ use crate::{
     clips::Store,
     command::{self, Command},
     disk::Disk,
+    drives::Drives,
     feeds::{Feeds, Times},
     files::Kept,
     notes,
@@ -29,7 +30,7 @@ use barrette_core::{
 use barrette_draw::{Pixmap, Size};
 use barrette_platform::{
     Answer, Clip, Display, Event, Folders, Found, Frame, Handler, Host, Lens, Line, Message,
-    Request, Said, Sight, SystemEvent, Wanted,
+    Request, Said, Seen, Sight, SystemEvent, Wanted,
 };
 use barrette_ui::{
     Action, Camera, Cover, Forgotten, Keyboard, News, Peek, Screen, Shell, State, View, Wishes,
@@ -106,6 +107,8 @@ struct Watching {
     apps: bool,
     /// The notes are read when their page opens.
     notes: bool,
+    /// The files on the shelf are looked at when their page opens.
+    shelf: bool,
     /// Whether the page is open that says what can be done about the calendar.
     calendar_page: bool,
     /// Whoever translates gets ready when the page for that opens.
@@ -152,6 +155,8 @@ pub struct App {
     shelf_file: Kept,
     /// Who looks at files that can be anywhere, also on a computer that does not answer.
     elsewhere: Disk,
+    /// Who looks at the files on the shelf once more.
+    drives: Drives,
     updates: Updates,
     /// Whether to say on the error output what happens.
     pub trace: bool,
@@ -253,6 +258,7 @@ impl App {
             uses_file: kept("launcher.json"),
             shelf_file: kept("shelf.json"),
             elsewhere: Disk::default(),
+            drives: Drives::default(),
             updates: Updates::new(folders.cache.join("newest"), &disk),
             notes_folder: notes::Folder::new(folders.notes(&state.settings.notes.folder)),
             notes_save_at: None,
@@ -540,6 +546,7 @@ impl App {
             clicks: self.shell.is_open(),
             apps: self.shell.is_open() && view == View::Page(Page::Launcher),
             notes: self.shell.is_open() && view == View::Page(Page::Notes),
+            shelf: self.shell.is_open() && view == View::Page(Page::Shelf),
             calendar_page: self.shell.is_open() && view == View::Page(Page::Calendar),
             translate: self.shell.is_open() && view == View::Page(Page::Translate),
             calendar: (settings.calendar.enabled && settings.calendar.system)
@@ -587,6 +594,10 @@ impl App {
         }
         if wanted.notes && !self.watching.notes {
             self.notes_folder.find(&mut self.state.notes, host.proxy());
+        }
+        if wanted.shelf && !self.watching.shelf {
+            let paths = self.state.shelf.paths();
+            self.drives.look(paths, false, &host.proxy());
         }
         if wanted.calendar_page && !self.watching.calendar_page {
             host.check_calendar();
@@ -1374,12 +1385,29 @@ impl App {
     /// Puts files on the shelf.
     fn put_on_shelf(&mut self, host: &mut dyn Host, files: &[Found]) {
         for Found { path, size, is_dir } in files {
-            let added = self.state.shelf.add(path, *size, *is_dir, self.state.unix);
-            if added.is_some() {
+            let shelf = &mut self.state.shelf;
+            let added = shelf.add(path, *size, *is_dir, self.state.unix);
+            if added.is_some() || shelf.find(path, *size, *is_dir) {
                 host.picture_of(path, FILE_SIDE);
             }
         }
         self.shelf_changed(host.now());
+    }
+
+    /// Takes in what became of files that were on the shelf before.
+    fn see_shelf(&mut self, host: &mut dyn Host, seen: &Seen) {
+        for Found { path, size, is_dir } in &seen.here {
+            if self.state.shelf.find(path, *size, *is_dir) {
+                host.picture_of(path, FILE_SIDE);
+            }
+        }
+        for path in &seen.away {
+            self.state.shelf.miss(path);
+        }
+        if !seen.gone.is_empty() {
+            self.state.shelf.remove_paths(&seen.gone);
+            self.shelf_changed(host.now());
+        }
     }
 
     /// Has the names of the files on the shelf written, and lets go of the pictures of
@@ -1735,10 +1763,10 @@ impl Handler for App {
         self.counted = host.now();
         self.state.uses = self.uses_file.load().unwrap_or_default();
         if let Some(shelf::Paths(paths)) = self.shelf_file.load() {
-            let files = paths.into_iter().map(look_at);
-            let files = files.filter_map(|(file, is_there)| is_there.then_some(file));
-            let files: Vec<_> = files.collect();
-            self.put_on_shelf(host, &files);
+            for path in &paths {
+                self.state.shelf.expect(path, self.state.unix);
+            }
+            self.drives.look(paths, true, &host.proxy());
         }
         host.show_tray(self.state.settings.general.tray_icon);
         self.register_shortcuts(host);
@@ -1802,6 +1830,7 @@ impl Handler for App {
                 }
             }
             Message::Found(files) => self.put_on_shelf(host, &files),
+            Message::Seen(seen) => self.see_shelf(host, &seen),
             Message::Taken(files) => {
                 if self.state.settings.shelf.clear_after_use {
                     self.state.shelf.remove_paths(&files);
@@ -3765,20 +3794,50 @@ mod tests {
     fn files_stay_on_the_shelf_between_starts() {
         let (mut app, mut host, folder) = start("stays");
         let name = |name: &str| folder.join(name).to_string_lossy().into_owned();
-        let (here, gone) = (name("here.txt"), name("gone.txt"));
-        for path in [&here, &gone] {
+        let (here, gone, away) = (name("here.txt"), name("gone.txt"), name("drive/away.txt"));
+        for path in [&here, &gone, &away] {
             files::write(Path::new(path), "text").unwrap();
         }
-        shelve(&mut app, &mut host, &[&here, &gone]);
+        shelve(&mut app, &mut host, &[&here, &gone, &away]);
         app.stop(&mut host);
         fs::remove_file(&gone).unwrap();
+        fs::remove_file(&away).unwrap();
         let again = |folder: &Path| {
             let (mut app, mut host) = (App::new(Folders::under(folder)), Recorder::default());
             app.start(&mut host);
             (app, host)
         };
         let (mut app, mut host) = again(&folder);
-        assert_eq!(app.state.shelf.paths(), [here]);
+        assert_eq!(app.state.shelf.len(), 3, "nobody waits for a slow drive");
+        app.drives.finish();
+        deliver(&mut app, &mut host);
+        assert_eq!(app.state.shelf.paths(), [&*here, &*away]);
+        assert_eq!(app.state.shelf.here(), [&*here]);
+        let pictures = |host: &Recorder| {
+            let asked = host.asked.iter();
+            asked.filter(|asked| asked.starts_with("picture")).count()
+        };
+        assert_eq!(pictures(&host), 1);
+
+        // The drive is connected, and somebody looks at the shelf.
+        files::write(Path::new(&away), "text").unwrap();
+        let shelf = View::Page(Page::Shelf);
+        app.message(&mut host, Message::Asked(Request::Show(shelf)));
+        deliver(&mut app, &mut host);
+        assert_eq!(app.state.shelf.here(), [&*here, &*away]);
+        assert_eq!(
+            pictures(&host),
+            2,
+            "only the one that was away has none yet"
+        );
+        // While Barrette runs, a file that goes may be back in a moment.
+        fs::remove_file(&here).unwrap();
+        app.message(&mut host, Message::Asked(Request::Toggle));
+        app.message(&mut host, Message::Asked(Request::Show(shelf)));
+        deliver(&mut app, &mut host);
+        assert_eq!(app.state.shelf.here(), [&*away]);
+        assert_eq!(app.state.shelf.len(), 2);
+
         app.perform(&mut host, Action::Set("shelf.keep", false.into()));
         app.stop(&mut host);
         assert!(again(&folder).0.state.shelf.is_empty());
