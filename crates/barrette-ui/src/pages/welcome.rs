@@ -29,8 +29,10 @@ pub(super) fn draw(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel
     let title = head.cut_top(24.0 * look.room);
     ui.text(title, "Welcome to Barrette", &look.bold(17.0));
     let about = [
-        "It stays at the top of your screen, and out of your way.",
-        "It stays out of your way.",
+        "It lives here, at the top of the screen. There is no icon anywhere else.",
+        "It lives here, and has no icon elsewhere.",
+        "It has no icon elsewhere.",
+        "It lives here.",
     ];
     let style = look.dim(12.0);
     let about = ui.fitting(&about, &style, head.w);
@@ -39,21 +41,7 @@ pub(super) fn draw(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel
     area.cut_bottom(FINISH * look.room - 28.0);
     let height = ROW * look.room;
     ui.scroll("welcome", area, ROWS as f32 * height, |ui, mut full| {
-        let hovers = state.settings.panel.open_on == OpenOn::Hover;
-        let point = Thing {
-            icon: Icon::CursorClick,
-            titles: if hovers {
-                &["Point up here"]
-            } else {
-                &["Click up here"]
-            },
-            more: &[
-                "It opens, and closes when you leave.",
-                "It closes when you leave.",
-                "It opens.",
-            ],
-        };
-        explain(ui, full.cut_top(height), &point);
+        opening(ui, full.cut_top(height), state, panel);
         let toggle = Thing {
             icon: Icon::Keyboard,
             titles: &["Open the panel", "Panel"],
@@ -73,16 +61,21 @@ pub(super) fn draw(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel
         };
         let key = "shortcuts.clipboard";
         keys(ui, full.cut_top(height), &clipboard, key, state, panel);
-        let files = Thing {
-            icon: Icon::Tray,
-            titles: &["Drop files here"],
+        let gear = Thing {
+            icon: Icon::GearSix,
+            titles: &[
+                "The gear has the settings and Quit",
+                "Settings and Quit",
+                "The gear",
+            ],
             more: &[
-                "They wait on the shelf until you need them.",
-                "They wait until you need them.",
-                "They wait on the shelf.",
+                "It is at the top right. Pages that you do not need can be switched off there.",
+                "You can switch off pages there.",
+                "It is at the top right.",
+                "At the top right",
             ],
         };
-        explain(ui, full.cut_top(height), &files);
+        explain(ui, full.cut_top(height), &gear);
         login(ui, full.cut_top(height), state, panel);
     });
     finish(ui, buttons, state, panel);
@@ -94,6 +87,54 @@ struct Thing<'a> {
     icon: Icon,
     titles: &'a [&'a str],
     more: &'a [&'a str],
+}
+
+/// Says where to point once this page is gone, and what is there then.
+fn opening(ui: &mut Ui, area: Rect, state: &State, panel: &Panel) {
+    let settings = &state.settings.panel;
+    let notch = panel.place.notch.is_some();
+    let places: &[&str] = if notch {
+        &["the notch"]
+    } else if !settings.hide_idle {
+        &["the shape up here", "the shape"]
+    } else if (settings.position - 50.0).abs() < 10.0 {
+        &[
+            "the top edge, in the middle",
+            "the top, in the middle",
+            "the top edge",
+            "the top",
+        ]
+    } else {
+        &["the top edge", "the top"]
+    };
+    let act = match settings.open_on {
+        OpenOn::Hover => "Point at",
+        OpenOn::Click => "Click",
+    };
+    let titles: Vec<String> = places
+        .iter()
+        .map(|place| format!("{act} {place}"))
+        .collect();
+    let titles: Vec<&str> = titles.iter().map(String::as_str).collect();
+    let thing = Thing {
+        icon: Icon::CursorClick,
+        titles: &titles,
+        more: if settings.hide_idle && !notch {
+            &[
+                "It opens. After this page, there is only a thin strip until you do that.",
+                "Only a thin strip is there until then.",
+                "A thin strip is there.",
+                "It is a thin strip.",
+            ]
+        } else {
+            &[
+                "It opens. After this page, it also closes when you leave.",
+                "It opens, and closes when you leave.",
+                "It opens.",
+            ]
+        },
+    };
+    explain(ui, area, &thing);
 }
 
 /// A row that only says something.
@@ -261,6 +302,49 @@ mod tests {
         for x in [18.0, 80.0, 490.0] {
             let login = Action::Set("general.launch_at_login", true.into());
             assert_eq!(click(x, middle(4)), (View::Welcome, vec![login]), "{x}");
+        }
+    }
+
+    #[test]
+    fn it_says_where_to_point_when_it_is_gone() {
+        let notch = Rect::new(660.0, 0.0, 180.0, 32.0);
+        for (hides, notch, position, open_on, title) in [
+            (
+                false,
+                None,
+                50.0,
+                OpenOn::Hover,
+                "Point at the shape up here",
+            ),
+            (false, None, 50.0, OpenOn::Click, "Click the shape up here"),
+            (
+                true,
+                None,
+                50.0,
+                OpenOn::Hover,
+                "Point at the top edge, in the middle",
+            ),
+            (true, None, 0.0, OpenOn::Hover, "Point at the top edge"),
+            (true, Some(notch), 50.0, OpenOn::Hover, "Point at the notch"),
+        ] {
+            let size = Size {
+                w: 1500.0,
+                h: 900.0,
+            };
+            let scale = 1.0;
+            let screen = Screen { size, scale, notch };
+            let mut state = State::new(Settings::default(), screen);
+            let settings = &mut state.settings.panel;
+            (settings.hide_idle, settings.position) = (hides, position);
+            settings.open_on = open_on;
+            let mut panel = Panel::new(&state);
+            let mut bench = Bench::new(WIDTH as usize, HEIGHT as usize);
+            let area = Rect::new(0.0, 0.0, WIDTH, HEIGHT);
+            let spoken = bench.describe(|ui| draw(ui, area, &state, &mut panel));
+            let said = |part: &crate::spoken::Part| part.name.starts_with(&format!("{title}. "));
+            let part = spoken.parts.iter().find(|part| said(part));
+            let part = part.unwrap_or_else(|| panic!("{title}: {:?}", spoken.parts));
+            assert_eq!(part.name.contains("strip"), hides && notch.is_none());
         }
     }
 

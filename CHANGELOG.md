@@ -28,6 +28,9 @@ Versioning](https://semver.org/).
   as Pomodoro.
 - *Barrette may not see your calendar* sounded like a guess. The page says *No access to
   your calendar* now, and the mirror says *No access to the camera*.
+- The welcome page says what nobody could know: where to point when only a thin strip is
+  left of the closed shape, that there is no icon anywhere else, and that the gear has the
+  settings, *Quit* and a switch for every page.
 
 ### Fixed
 

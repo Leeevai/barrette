@@ -100,6 +100,7 @@ pub(super) const LIMITED: &[&str] = &[
     "settings-colour",
     "settings-newer",
     "welcome",
+    "welcome-strip",
     "translate-old",
     "notes-list",
     "notes-delete",
@@ -1002,6 +1003,10 @@ pub(super) const LOOKS: &[Shot] = &[
     Shot::new("welcome-notch", 360.0, WELCOME).with(|state| {
         nothing_plays(state);
         notch(state);
+    }),
+    Shot::new("welcome-strip", 360.0, WELCOME).with(|state| {
+        nothing_plays(state);
+        state.settings.panel.hide_idle = true;
     }),
     Shot::new("welcome-narrow", 360.0, WELCOME).with(|state| {
         nothing_plays(state);
