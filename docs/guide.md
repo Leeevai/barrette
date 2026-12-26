@@ -214,7 +214,8 @@ What you type can say how it looks, as in Markdown:
 | `---` | a line across the note |
 | `[words](https://…)`, `https://…` | a link, which opens with <kbd>⌘</kbd> or <kbd>Ctrl</kbd> and a click |
 
-The files stay plain text. *Show Markdown* in the settings shows them as they are.
+The files stay plain text. To see them as they are, switch off *Markdown formatting* in the
+settings.
 
 ### Stats
 

@@ -1289,9 +1289,9 @@ settings! {
         folder: String = String::new(), "Folder", Kind::Text("Default folder");
         /// How large the text is.
         size: f32 = 13.0, "Text size", number(10.0, 22.0, 1.0, "pt");
-        /// Show what Markdown stands for, such as `#`, `- [ ]` and `**`. The files stay plain
-        /// text.
-        marks: bool = true, "Show Markdown", Kind::Toggle;
+        /// Show `#` as a heading, `- [ ]` as a box to tick and `**` as bold. Off shows plain
+        /// text, which the files always are.
+        marks: bool = true, "Markdown formatting", Kind::Toggle;
         /// Show how many words a note has.
         words: bool = true, "Word count", Kind::Toggle;
     }

@@ -37,6 +37,8 @@ Versioning](https://semver.org/).
   size*, *Week numbers*, *Second language*, *API key*, *Auto-continue*. What your system
   decides is called *System* everywhere. The keys for the settings file and for `barrette
   set` stay.
+- *Show Markdown* did the opposite of what the guide said. It is *Markdown formatting* now:
+  on, notes have headings, boxes to tick and bold words, and off, they are plain text.
 
 ### Fixed
 

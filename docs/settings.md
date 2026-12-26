@@ -238,7 +238,7 @@ Notes, which are text files in a folder.
 | **Notes**<br>Write things down on a page. | `notes.enabled` | On | `on`, `off` |
 | **Folder**<br>The folder they are in, such as ~/Documents/Notes. Empty for a folder of Barrette. | `notes.folder` | None | text |
 | **Text size**<br>How large the text is. | `notes.size` | 13 pt | 10 to 22 pt |
-| **Show Markdown**<br>Show what Markdown stands for, such as `#`, `- [ ]` and `**`. The files stay plain text. | `notes.marks` | On | `on`, `off` |
+| **Markdown formatting**<br>Show `#` as a heading, `- [ ]` as a box to tick and `**` as bold. Off shows plain text, which the files always are. | `notes.marks` | On | `on`, `off` |
 | **Word count**<br>Show how many words a note has. | `notes.words` | On | `on`, `off` |
 
 ## Timers
