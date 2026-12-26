@@ -1,10 +1,19 @@
 #!/bin/sh
-# Prints what the changelog says about a version, such as: packaging/notes.sh 1.2.3
+# Prints what the page of a release says, such as: packaging/notes.sh 1.2.3
+# First comes which file is for whom, and then what the changelog says about the version.
 #
 # Release pages break lines where the text does, so every paragraph comes in one line.
 # If the changelog says nothing about it, this fails.
 set -eu
 cd "$(dirname "$0")/.."
+
+page="https://github.com/Leeevai/barrette/blob/v$1/docs/install.md"
+cat << FILES
+- **[Mac]($page#macos):** \`Barrette-$1-macos.dmg\`, or [one command]($page#with-one-command)
+- **[Windows]($page#windows):** \`Barrette-$1-windows-x64.zip\` for most computers, \`arm64\` for those with a Snapdragon
+- **[Linux]($page#linux):** \`barrette_$1_amd64.deb\` for Debian and Ubuntu, \`barrette-$1-linux-x86_64.tar.gz\` for all others, \`arm64\` and \`aarch64\` for ARM processors
+
+FILES
 
 awk -v version="$1" '
     function flush() { if (line != "") print line; line = "" }
