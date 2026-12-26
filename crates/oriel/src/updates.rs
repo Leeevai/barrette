@@ -143,18 +143,20 @@ pub fn command() -> Option<&'static str> {
     replaces.then_some(INSTALLER)
 }
 
-/// Asks GitHub. It answers with a link to the release, and that is all that is read.
+/// Asks GitHub. It answers with a link to the release, and that is all that is read. If the
+/// project has another name by now, there is a link to that first.
 fn newest() -> Result<String, Lost> {
-    let options = web::option("url", NEWEST) + "head\nuser-agent = \"Oriel\"\n";
+    let options = web::option("url", NEWEST)
+        + "head\nlocation\nproto-redir = \"=https\"\nmax-redirs = 5\nuser-agent = \"Oriel\"\n";
     let said = web::curl(&options).map_err(Lost::Unreached)?;
     read(&String::from_utf8_lossy(&said))
 }
 
-/// The version in the headers of the answer.
+/// The version in the headers of the answers.
 fn read(said: &str) -> Result<String, Lost> {
-    let mut lines = said.lines().filter_map(|line| line.split_once(':'));
-    let link = lines.find(|(name, _)| name.eq_ignore_ascii_case("location"));
-    let version = link.and_then(|(_, link)| versions::of_release(link));
+    let lines = said.lines().filter_map(|line| line.split_once(':'));
+    let mut links = lines.filter(|(name, _)| name.eq_ignore_ascii_case("location"));
+    let version = links.find_map(|(_, link)| versions::of_release(link));
     version.ok_or(Lost::Unclear)
 }
 
@@ -179,6 +181,15 @@ mod tests {
             Err(Lost::Unclear)
         );
         assert_eq!(read(""), Err(Lost::Unclear));
+    }
+
+    #[test]
+    fn a_project_with_a_new_name_is_followed() {
+        let moved = "HTTP/2 301 \r\nlocation: https://github.com/a/new/releases/latest\r\n\r\n";
+        assert_eq!(read(moved), Err(Lost::Unclear), "that is only half the way");
+        let found = "HTTP/2 302 \r\nLocation: https://github.com/a/new/releases/tag/v1.2.3\r\n\r\n";
+        let page = "HTTP/2 200 \r\ncontent-type: text/html\r\n\r\n";
+        assert_eq!(read(&[moved, found, page].concat()), Ok("1.2.3".into()));
     }
 
     #[test]
