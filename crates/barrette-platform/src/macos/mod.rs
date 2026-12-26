@@ -70,6 +70,9 @@ const SOON: f64 = 0.016;
 
 /// How often to look for the pointer while the panel is open, in seconds.
 const LOOKS: f64 = 0.5;
+/// How long the display may take to ask for it, in seconds. One that has slept, or is gone,
+/// may never do so.
+const SILENT: f64 = 0.25;
 
 /// Runs the program as an application that only lives in its window.
 pub(crate) fn run(handler: Box<dyn Handler>) -> Result<(), String> {
@@ -214,6 +217,17 @@ fn after(seconds: f64, again: bool, what: impl Fn() + 'static) -> Retained<NSTim
     unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(seconds, again, &block) }
 }
 
+/// Whether the display is to ask for the next frame, for what happens at `time`, and in how
+/// many seconds to go on without having heard from it.
+fn waits(time: Option<f64>, clock: &Clock) -> (bool, Option<f64>) {
+    let soon = time.is_some_and(|time| time - clock.now() < SOON);
+    let wait = time.map(|time| match soon {
+        true => SILENT,
+        false => (time - clock.elapsed()).max(0.0),
+    });
+    (soon, wait)
+}
+
 impl MacHost {
     fn new(mtm: MainThreadMarker) -> Self {
         let (sender, inbox) = channel();
@@ -293,6 +307,14 @@ impl MacHost {
                 link.setPreferredFrameRateRange(range);
             }
             link.setPaused(!on);
+        }
+    }
+
+    /// The display has not asked for a frame for too long. Whatever it was asked with is
+    /// given up, so that the next frame begins with something new.
+    fn ask_anew(&mut self) {
+        if let Some(link) = self.link.take_if(|_| !self.clock.in_step()) {
+            link.invalidate();
         }
     }
 }
@@ -399,16 +421,19 @@ impl Host for MacHost {
 
     fn wake_at(&mut self, time: Option<f64>) {
         self.stop_timer();
-        let soon = time.is_some_and(|time| time - self.clock.now() < SOON);
+        let (soon, wait) = waits(time, &self.clock);
         self.animate(soon);
-        let Some(time) = time.filter(|_| !soon) else {
+        let Some(wait) = wait else {
             return;
         };
-        let wait = time - self.clock.elapsed();
-        let block = RcBlock::new(|_timer: NonNull<NSTimer>| with(Runtime::wake));
-        let timer = unsafe {
-            NSTimer::scheduledTimerWithTimeInterval_repeats_block(wait.max(0.0), false, &block)
-        };
+        let timer = after(wait, false, move || {
+            with(move |runtime| {
+                if soon {
+                    runtime.host.ask_anew();
+                }
+                runtime.wake();
+            });
+        });
         // The system may group this with other work, to wake up less often.
         timer.setTolerance((wait * 0.1).clamp(0.001, 0.25));
         self.timer = Some(timer);
@@ -721,5 +746,21 @@ fn read_preferences() -> Preferences {
         more_contrast: workspace.accessibilityDisplayShouldIncreaseContrast(),
         screen_reader: workspace.isVoiceOverEnabled(),
         ..Preferences::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_waits_for_a_display_alone() {
+        let clock = Clock::new();
+        assert_eq!(waits(None, &clock), (false, None), "nothing is to happen");
+        // The display asks for a frame, but should it be silent, there is a way on.
+        assert_eq!(waits(Some(0.0), &clock), (true, Some(SILENT)));
+        assert_eq!(waits(Some(clock.now()), &clock), (true, Some(SILENT)));
+        let (soon, wait) = waits(Some(clock.now() + 5.0), &clock);
+        assert!(!soon && wait.is_some_and(|wait| (4.0..=5.0).contains(&wait)));
     }
 }

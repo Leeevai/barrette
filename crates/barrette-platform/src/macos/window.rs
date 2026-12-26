@@ -186,6 +186,7 @@ impl Window {
             self.view
                 .displayLinkWithTarget_selector(&self.view, sel!(tick:))
         };
+        link.setPaused(true);
         unsafe { link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes) };
         link
     }

@@ -6,6 +6,11 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- On a Mac, a movement goes on even if the display does not ask for the next picture.
+  Before, the panel could then stand still until the pointer came.
+
 ## [0.4.0] - 2026-12-26
 
 Oriel is called Barrette now. Two other applications for the notch have the old name, and it

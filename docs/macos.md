@@ -18,7 +18,8 @@ twice a second and only while the panel is open.
 
 Everything in it is drawn by `barrette-draw` into memory that the window server shows without
 copying it. While something moves, a `CADisplayLink` asks for frames in step with the
-display, up to its highest rate. The window and its pixels change in one transaction. When
+display, up to its highest rate. If the display is silent for a quarter of a second, Barrette goes
+on by itself and makes a new link. The window and its pixels change in one transaction. When
 the movement is over, the link stops and nothing runs any more.
 
 ## Now playing
