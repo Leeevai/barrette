@@ -1,6 +1,6 @@
 //! Players, which all say what they play in the same way: MPRIS.
 
-use super::lock;
+use super::{Watch, insist, lock};
 use crate::{Message, Proxy, covers, linux::formats};
 use barrette_core::media::{MediaCommand, MediaState};
 use barrette_ui::Cover;
@@ -9,6 +9,7 @@ use std::{
     borrow::Cow,
     collections::HashMap,
     fs,
+    num::NonZeroUsize,
     process::{Command, Stdio},
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -31,6 +32,10 @@ const MOST: u64 = 16 << 20;
 /// When to look for a picture again that is not there, in seconds. Some players are still
 /// writing it, and a network can be away for a moment.
 const AGAIN: [u64; 2] = [1, 5];
+/// How long a player has to do what it is told.
+const PATIENCE: Duration = Duration::from_secs(3);
+/// How long all players have to say what they play before the first one is shown.
+const START: Duration = Duration::from_millis(300);
 
 type Properties = HashMap<String, OwnedVariant>;
 
@@ -56,6 +61,24 @@ struct Player {
     track: String,
     /// Counts up. The highest number did something last.
     turn: u64,
+    wire: Option<Arc<Wire>>,
+}
+
+/// Where a player is asked and told things. Every one has its own, as it may be frozen, and
+/// nobody else should have to wait for it.
+struct Wire {
+    /// Has it be asked what it plays. One question answers everything that waits here.
+    news: mpmc::Sender<()>,
+    errands: mpmc::Sender<Errand>,
+    _work: [Watch; 2],
+}
+
+/// Something that a player is to do.
+#[derive(Clone, Copy, Debug)]
+enum Errand {
+    Do(MediaCommand),
+    /// Come to the front.
+    Raise,
 }
 
 impl Players {
@@ -85,17 +108,22 @@ impl Players {
         let sought = MessageStream::for_match_rule(sought.build()?, conn, None).await?;
         let named = MessageStream::for_match_rule(named.build()?, conn, None).await?;
         let news = select(named, select(changed, sought)).map(News::Said);
-        let (found, covers) = mpmc::unbounded();
-        let mut news = select(news, covers.map(News::Found));
+        let (found, inbox) = mpmc::unbounded();
+        let mut news = select(news, inbox.clone());
 
         lock(&self.known).clear();
-        let (bus, path) = ("org.freedesktop.DBus", "/org/freedesktop/DBus");
-        let names = conn
-            .call_method(Some(bus), path, Some(bus), "ListNames", &())
-            .await?;
-        let names: Vec<String> = names.body().deserialize()?;
-        for name in names {
-            self.appeared(name).await;
+        for (name, owner) in self.running().await? {
+            self.appeared(name, owner, &found);
+        }
+        // Whoever answers at once is there from the start, instead of one after the other.
+        let count = lock(&self.known).len();
+        let answers = async {
+            for _ in 0..count {
+                inbox.recv().await.ok();
+            }
+        };
+        if let Some(runtime) = SharedRuntime::running() {
+            runtime.timeout(START, answers).await.ok();
         }
         let mut shown = Shown {
             proxy,
@@ -108,6 +136,10 @@ impl Players {
         while let Some(news) = news.next().await {
             let message = match news {
                 News::Said(message) => message?,
+                News::Changed => {
+                    shown.show(self.current());
+                    continue;
+                }
                 News::Found(found) => {
                     if shown.take(found) {
                         shown.show(self.current());
@@ -116,18 +148,19 @@ impl Players {
                 }
             };
             let header = message.header();
-            let member = header.member().map(|member| member.as_str());
-            if member == Some("NameOwnerChanged") {
+            if header
+                .member()
+                .is_some_and(|member| member == "NameOwnerChanged")
+            {
                 let (name, _, new): (String, String, String) = message.body().deserialize()?;
                 lock(&self.known).retain(|player| player.name != name);
                 if !new.is_empty() {
-                    self.appeared(name).await;
+                    self.appeared(name, new, &shown.found);
                 }
-            } else {
-                let owner = header.sender().map(|sender| sender.to_string());
-                self.changed(&owner.unwrap_or_default()).await;
+                shown.show(self.current());
+            } else if let Some(owner) = header.sender() {
+                self.ask_again(owner.as_str());
             }
-            shown.show(self.current());
         }
         Ok(())
     }
@@ -143,6 +176,76 @@ impl Players {
             .cloned()
     }
 
+    /// The names of all players that run, and who has them.
+    async fn running(&self) -> zbus::Result<Vec<(String, String)>> {
+        let (bus, path) = ("org.freedesktop.DBus", "/org/freedesktop/DBus");
+        let conn = &self.conn;
+        let names = conn
+            .call_method(Some(bus), path, Some(bus), "ListNames", &())
+            .await?;
+        let names: Vec<String> = names.body().deserialize()?;
+        let mut running = Vec::new();
+        for name in names.into_iter().filter(|name| is_player(name)) {
+            let owner = conn
+                .call_method(Some(bus), path, Some(bus), "GetNameOwner", &name.as_str())
+                .await;
+            // It may be gone already.
+            if let Ok(owner) = owner.and_then(|reply| reply.body().deserialize()) {
+                running.push((name, owner));
+            }
+        }
+        Ok(running)
+    }
+
+    /// There is another name on the bus.
+    fn appeared(&self, name: String, owner: String, found: &mpmc::Sender<News>) {
+        if !is_player(&name) {
+            return;
+        }
+        let (news, asked) = mpmc::bounded(NonZeroUsize::MIN);
+        let (errands, told) = mpmc::unbounded();
+        let wire = Wire {
+            news,
+            errands,
+            _work: [
+                zruntime::spawn(self.clone().follow(name.clone(), asked, found.clone())),
+                zruntime::spawn(self.clone().obey(name.clone(), told)),
+            ],
+        };
+        let player = Player {
+            name,
+            owner,
+            wire: Some(Arc::new(wire)),
+            ..Player::default()
+        };
+        lock(&self.known).push(player);
+    }
+
+    /// Something about the players of this program is different now.
+    fn ask_again(&self, owner: &str) {
+        let known = lock(&self.known);
+        let wires = known.iter().filter(|player| player.owner == owner);
+        for wire in wires.filter_map(|player| player.wire.as_ref()) {
+            wire.news.try_send(()).ok();
+        }
+    }
+
+    /// Asks a player what it plays, now and whenever that changed.
+    async fn follow(self, name: String, news: mpmc::Receiver<()>, found: mpmc::Sender<News>) {
+        let about = insist(|| self.properties(&name, ABOUT)).await;
+        self.change(&name, |player| player.introduce(&about.unwrap_or_default()));
+        loop {
+            // All of it is asked for, since the position is never told by itself.
+            if let Ok(properties) = insist(|| self.properties(&name, PLAYER)).await {
+                self.hear(&name, &properties);
+            }
+            found.try_send(News::Changed).ok();
+            if news.recv().await.is_err() {
+                return;
+            }
+        }
+    }
+
     /// Asks for all properties of one interface.
     async fn properties(&self, name: &str, interface: &str) -> zbus::Result<Properties> {
         let reply = self
@@ -152,95 +255,85 @@ impl Players {
         reply.body().deserialize()
     }
 
-    /// There is another name on the bus.
-    async fn appeared(&self, name: String) {
-        if !name.starts_with(PREFIX) || name == DOUBLE {
-            return;
+    /// Does something with a player, if it is still there.
+    fn change(&self, name: &str, change: impl FnOnce(&mut Player)) {
+        let mut known = lock(&self.known);
+        if let Some(player) = known.iter_mut().find(|player| player.name == name) {
+            change(player);
         }
-        let bus = "org.freedesktop.DBus";
-        let owner = self
-            .conn
-            .call_method(
-                Some(bus),
-                "/org/freedesktop/DBus",
-                Some(bus),
-                "GetNameOwner",
-                &name.as_str(),
-            )
-            .await;
-        let owner = owner.and_then(|reply| reply.body().deserialize::<String>());
-        let Ok(owner) = owner else {
-            return;
-        };
-        let about = self.properties(&name, ABOUT).await.unwrap_or_default();
-        let text = |key: &str| about.get(key).and_then(|value| text(value));
-        let own = name[PREFIX.len()..].split(".instance").next();
-        let player = Player {
-            title: text("Identity").unwrap_or_default(),
-            app: text("DesktopEntry")
-                .filter(|entry| !entry.is_empty())
-                .unwrap_or_else(|| own.unwrap_or_default().to_owned()),
-            owner: owner.clone(),
-            name,
-            ..Player::default()
-        };
-        lock(&self.known).push(player);
-        self.changed(&owner).await;
     }
 
-    /// Something about a player is different now.
-    async fn changed(&self, owner: &str) {
-        let of_owner = |player: &&mut Player| player.owner == owner;
-        let name = {
-            let mut known = lock(&self.known);
-            let player = known.iter_mut().find(of_owner);
-            player.map(|player| player.name.clone())
-        };
-        let Some(name) = name else {
-            return;
-        };
-        // All of it is asked for, since the position is never told by itself.
-        let Ok(properties) = self.properties(&name, PLAYER).await else {
-            return;
-        };
-        let mut known = lock(&self.known);
-        let turn = known.iter().map(|player| player.turn).max().unwrap_or(0);
-        if let Some(player) = known.iter_mut().find(of_owner) {
+    /// Takes in what a player says about itself.
+    fn hear(&self, name: &str, properties: &Properties) {
+        let turns = lock(&self.known).iter().map(|player| player.turn).max();
+        self.change(name, |player| {
             let before = player.state.clone();
-            player.read(&properties);
+            player.read(properties);
             let begins = player.state.playing && !before.playing;
             if begins || !before.same_track(&player.state) {
-                player.turn = turn + 1;
+                player.turn = turns.unwrap_or(0) + 1;
             }
-        }
+        });
     }
 
     /// Tells the current player something.
-    pub async fn tell(&self, command: MediaCommand) {
-        let Some(player) = self.current() else {
+    pub fn tell(&self, command: MediaCommand) {
+        if let Some(player) = self.current() {
+            player.send(Errand::Do(command));
+        }
+    }
+
+    /// Brings a player to the front, by the identifier of its application.
+    pub fn raise(&self, app: &str) {
+        let known = lock(&self.known);
+        if let Some(player) = known.iter().find(|player| player.app == app) {
+            player.send(Errand::Raise);
+        }
+    }
+
+    /// Has a player do what it is told, one after the other.
+    async fn obey(self, name: String, errands: mpmc::Receiver<Errand>) {
+        let Some(runtime) = SharedRuntime::running() else {
             return;
         };
-        let method = match command {
-            MediaCommand::Play => "Play",
-            MediaCommand::Pause => "Pause",
-            MediaCommand::Toggle => "PlayPause",
-            MediaCommand::Next => "Next",
-            MediaCommand::Previous => "Previous",
-            MediaCommand::Seek { position } => {
-                return self.seek(&player, position).await;
+        while let Ok(errand) = errands.recv().await {
+            let done = runtime.timeout(PATIENCE, self.run(&name, errand)).await;
+            if done.is_err() {
+                // It is frozen. It should not do all of the rest at once when it goes on.
+                while errands.try_recv().is_ok() {}
+            }
+        }
+    }
+
+    async fn run(&self, name: &str, errand: Errand) {
+        let (interface, method) = match errand {
+            Errand::Raise => (ABOUT, "Raise"),
+            Errand::Do(command) => {
+                let method = match command {
+                    MediaCommand::Play => "Play",
+                    MediaCommand::Pause => "Pause",
+                    MediaCommand::Toggle => "PlayPause",
+                    MediaCommand::Next => "Next",
+                    MediaCommand::Previous => "Previous",
+                    MediaCommand::Seek { position } => return self.seek(name, position).await,
+                };
+                (PLAYER, method)
             }
         };
-        let name = player.name.as_str();
         self.conn
-            .call_method(Some(name), PATH, Some(PLAYER), method, &())
+            .call_method(Some(name), PATH, Some(interface), method, &())
             .await
             .ok();
     }
 
-    async fn seek(&self, player: &Player, position: f64) {
-        let name = player.name.as_str();
+    async fn seek(&self, name: &str, position: f64) {
+        let (mut track, mut now) = (String::new(), None);
+        self.change(name, |player| {
+            track.clone_from(&player.track);
+            now = player.state.elapsed_at(unix());
+        });
         let to = (position.max(0.0) * 1e6) as i64;
-        if let Ok(track) = ObjectPath::try_from(player.track.as_str()) {
+        if let Ok(track) = ObjectPath::try_from(track) {
             let method = "SetPosition";
             let set = self
                 .conn
@@ -251,33 +344,36 @@ impl Players {
             }
         }
         // Some do not name their tracks, but they can go on or back by some time.
-        let now = player.state.elapsed_at(unix());
         let by = to - (now.unwrap_or(0.0) * 1e6) as i64;
         self.conn
             .call_method(Some(name), PATH, Some(PLAYER), "Seek", &by)
             .await
             .ok();
     }
+}
 
-    /// Brings a player to the front, by the identifier of its application.
-    pub async fn raise(&self, app: &str) {
-        let name = {
-            let known = lock(&self.known);
-            let player = known.iter().find(|player| player.app == app);
-            player.map(|player| player.name.clone())
-        };
-        if let Some(name) = name {
-            let name = name.as_str();
-            self.conn
-                .call_method(Some(name), PATH, Some(ABOUT), "Raise", &())
-                .await
-                .ok();
-        }
-    }
+fn is_player(name: &str) -> bool {
+    name.starts_with(PREFIX) && name != DOUBLE
 }
 
 impl Player {
-    /// Takes over what the player says about itself.
+    fn send(&self, errand: Errand) {
+        if let Some(wire) = &self.wire {
+            wire.errands.try_send(errand).ok();
+        }
+    }
+
+    /// Takes over what the player says about its application.
+    fn introduce(&mut self, about: &Properties) {
+        let text = |key: &str| about.get(key).and_then(|value| text(value));
+        let own = self.name[PREFIX.len()..].split(".instance").next();
+        self.title = text("Identity").unwrap_or_default();
+        self.app = text("DesktopEntry")
+            .filter(|entry| !entry.is_empty())
+            .unwrap_or_else(|| own.unwrap_or_default().to_owned());
+    }
+
+    /// Takes over what the player says about what it plays.
     fn read(&mut self, properties: &Properties) {
         let metadata = properties.get("Metadata").and_then(|value| {
             let value = value.try_clone().ok()?;
@@ -328,8 +424,10 @@ type Found = (Origin, Option<Arc<Cover>>);
 
 /// What can happen.
 enum News {
-    /// A player said something, or came or went.
+    /// A player said that something is different, or came or went.
     Said(zbus::Result<zbus::Message>),
+    /// It is known what a player plays now.
+    Changed,
     Found(Found),
 }
 
@@ -351,7 +449,7 @@ struct Shown {
     /// The artwork that was looked for last.
     artwork: Option<(Origin, Artwork)>,
     /// Where artwork goes that was found.
-    found: mpmc::Sender<Found>,
+    found: mpmc::Sender<News>,
 }
 
 impl Shown {
@@ -391,7 +489,7 @@ impl Shown {
         let (found, trace) = (self.found.clone(), self.trace);
         let _search = zruntime::spawn(async move {
             let cover = find_cover(link, trace).await;
-            found.try_send((origin, cover)).ok();
+            found.try_send(News::Found((origin, cover))).ok();
         });
         Artwork::Sought { _search }
     }

@@ -6,6 +6,8 @@ mod media;
 mod portal;
 mod reader;
 mod session;
+#[cfg(test)]
+mod tests;
 mod tray;
 
 use super::files;
@@ -14,10 +16,19 @@ pub(crate) use atspi::Page;
 use barrette_core::{keys::Chord, media::MediaCommand};
 use media::Players;
 use reader::{Desk, Reading};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    io::ErrorKind::TimedOut,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Duration,
+};
 use tray::Tray;
-use zbus::Connection;
-use zruntime::{Shared, Task, mpmc};
+use zbus::{Connection, Error, connection::Builder};
+use zruntime::{Shared, SharedRuntime, Task, mpmc};
+
+/// How long others have for an answer. Some only start when they are asked.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 25 });
+/// The longest break before somebody is asked again who did not answer, in seconds.
+const LONGEST_BREAK: u64 = 10;
 
 /// Something to do on the bus.
 pub(crate) enum Order {
@@ -116,6 +127,29 @@ fn listen(work: impl Future<Output = zbus::Result<()>> + Send + 'static) -> Watc
     })
 }
 
+/// Goes to a bus, where nobody can keep this program waiting forever.
+async fn connect(bus: Builder<'_>) -> zbus::Result<Connection> {
+    bus.method_timeout(PATIENCE).build().await
+}
+
+/// Asks somebody until there is an answer, since programs can be frozen or slow to start.
+async fn insist<T, F>(ask: impl Fn() -> F) -> zbus::Result<T>
+where
+    F: Future<Output = zbus::Result<T>>,
+{
+    let mut pause = 1;
+    loop {
+        let answer = ask().await;
+        let is_late = matches!(&answer, Err(Error::InputOutput(why)) if why.kind() == TimedOut);
+        let runtime = SharedRuntime::running().filter(|_| is_late);
+        let Some(runtime) = runtime else {
+            return answer;
+        };
+        runtime.sleep(Duration::from_secs(pause)).await;
+        pause = (2 * pause).min(LONGEST_BREAK);
+    }
+}
+
 /// Does what is asked for, until nobody asks any more.
 async fn work(
     orders: &mpmc::Receiver<Order>,
@@ -123,17 +157,20 @@ async fn work(
     desk: &Desk,
 ) -> zbus::Result<()> {
     let proxy = &desk.proxy;
-    let conn = Connection::session().await?;
+    let conn = connect(Builder::session()).await?;
     let players = Players::new(conn.clone());
     let mut plays: Option<Watch> = None;
     let mut keys: Option<Watch> = None;
-    let mut icon = Tray::new(proxy.clone(), taste.clone());
-    let _session = [
+    let (icon, wishes) = mpmc::unbounded();
+    let tray = Tray::new(proxy.clone(), taste.clone());
+    let _others = [
         listen(session::watch(conn.clone(), proxy.clone())),
         listen(portal::watch_taste(conn.clone(), taste.clone())),
         listen(reader::watch(conn.clone(), desk.clone())),
+        zruntime::spawn(tray.serve(wishes)),
     ];
     while let Ok(order) = orders.recv().await {
+        // Nothing here waits for other programs. One that is frozen would hold up everything.
         match order {
             Order::WatchMedia { on: false, .. } => plays = None,
             Order::WatchMedia { on: true, trace } => {
@@ -142,10 +179,12 @@ async fn work(
                     plays = Some(listen(watch));
                 }
             }
-            Order::Media(command) => players.tell(command).await,
-            Order::Raise(id) => players.raise(&id).await,
-            Order::Reveal(path) => reveal(&conn, &path).await,
-            Order::Tray(on) => icon.show(on).await,
+            Order::Media(command) => players.tell(command),
+            Order::Raise(id) => players.raise(&id),
+            Order::Reveal(path) => zruntime::spawn(reveal(conn.clone(), path)).detach(),
+            Order::Tray(on) => {
+                icon.try_send(on).ok();
+            }
             Order::Shortcuts(wanted) => {
                 // Letting go of the session lets go of the shortcuts in it.
                 drop(keys.take());
@@ -169,9 +208,9 @@ async fn has_owner(conn: &Connection, name: &str) -> zbus::Result<bool> {
 }
 
 /// Shows a file in the file manager, or at least the folder it is in.
-async fn reveal(conn: &Connection, path: &str) {
+async fn reveal(conn: Connection, path: String) {
     const NAME: &str = "org.freedesktop.FileManager1";
-    let uris = [super::formats::uri(path)];
+    let uris = [super::formats::uri(&path)];
     let shown = conn
         .call_method(
             Some(NAME),
@@ -182,7 +221,7 @@ async fn reveal(conn: &Connection, path: &str) {
         )
         .await;
     if shown.is_err()
-        && let Some(folder) = std::path::Path::new(path).parent()
+        && let Some(folder) = std::path::Path::new(&path).parent()
     {
         files::open(&folder.to_string_lossy(), None);
     }

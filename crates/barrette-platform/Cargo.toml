@@ -113,5 +113,8 @@ windows-collections = { workspace = true }
 windows-core = { workspace = true }
 windows-future = { workspace = true }
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { workspace = true, features = ["p2p"] }
+
 [target.'cfg(any(target_os = "macos", windows))'.dev-dependencies]
 accesskit_consumer = { workspace = true }

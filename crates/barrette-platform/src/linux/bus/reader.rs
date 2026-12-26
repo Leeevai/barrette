@@ -5,7 +5,7 @@
 use super::{
     Watch, atspi,
     atspi::{Answer, Page},
-    has_owner, listen, lock,
+    connect, has_owner, insist, listen, lock,
 };
 use crate::{Message, Proxy};
 use futures_util::{StreamExt, stream::select};
@@ -75,7 +75,9 @@ pub(super) async fn watch(conn: Connection, desk: Desk) -> zbus::Result<()> {
     loop {
         let on = is_on(&conn).await;
         if on != serves.is_some() {
-            serves = on.then(|| listen(serve(conn.clone(), desk.clone())));
+            let (conn, own) = (conn.clone(), desk.clone());
+            let serve = move || serve(conn.clone(), own.clone());
+            serves = on.then(|| listen(insist(serve)));
             if !on {
                 desk.reading.end();
             }
@@ -133,7 +135,7 @@ async fn serve(session: Connection, desk: Desk) -> zbus::Result<()> {
         .call_method(Some(STATUS.0), STATUS.1, Some(STATUS.0), "GetAddress", &())
         .await?;
     let address: String = address.body().deserialize()?;
-    let conn = Builder::address(address.as_str()).build().await?;
+    let conn = connect(Builder::address(address.as_str())).await?;
     let name = conn.unique_name().map(ToString::to_string);
     let name = name.unwrap_or_default();
     let calls = MessageStream::from(&conn).map(News::Said);

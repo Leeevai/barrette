@@ -8,6 +8,7 @@ use ksni::{
     menu::{MenuItem, StandardItem},
 };
 use std::sync::{Arc, Mutex};
+use zruntime::mpmc;
 
 pub(crate) struct Tray {
     proxy: Proxy,
@@ -25,8 +26,15 @@ impl Tray {
         }
     }
 
+    /// Shows the icon or takes it away, whenever somebody asks for that.
+    pub async fn serve(mut self, wishes: mpmc::Receiver<bool>) {
+        while let Ok(on) = wishes.recv().await {
+            self.show(on).await;
+        }
+    }
+
     /// Shows the icon, or takes it away.
-    pub async fn show(&mut self, on: bool) {
+    async fn show(&mut self, on: bool) {
         if on == self.shown.is_some() {
             return;
         }

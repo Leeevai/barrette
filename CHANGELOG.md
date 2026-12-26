@@ -102,6 +102,10 @@ Versioning](https://semver.org/).
   the computer is set back, and reminders and calendars keep to the new time. Before, laps
   could have absurd times, a countdown could take hours longer, and a paused player could
   stay on the closed shape for as long.
+- Linux: a player that hangs does not hold up everything else any more. Before, Barrette
+  waited for its answer for as long as it hung: other players did not respond, the tray icon
+  and files in the file manager did not come, and Barrette did not notice that the screen
+  was locked.
 
 ## [0.4.0] - 2026-12-26
 

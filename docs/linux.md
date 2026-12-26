@@ -73,6 +73,9 @@ Chromium, mpv with its plugin, and many others do. Barrette is told when somethi
 asks for the position only then. Of several players, it follows the one that began to play
 last.
 
+Every player is asked and told things on its own. One that hangs is asked again now and then
+until it answers, and nothing else waits for it.
+
 Artwork is a file or a link. It is loaded once for each track, while everything else goes
 on. If it is not there yet, Barrette looks again after one second, and after five more.
 

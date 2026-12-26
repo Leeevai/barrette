@@ -1,12 +1,16 @@
 //! Whether somebody sits in front of the computer, and whether it is plugged in.
 
+use super::connect;
 use crate::{
     Message, Proxy, SystemEvent,
     rest::{Reason, Rest},
 };
 use futures_util::{StreamExt, stream::select_all};
 use std::collections::HashMap;
-use zbus::{Connection, MatchRule, MessageStream, OwnedVariant, Variant, message::Type::Signal};
+use zbus::{
+    Connection, MatchRule, MessageStream, OwnedVariant, Variant, connection::Builder,
+    message::Type::Signal,
+};
 
 /// Whoever dims and locks the screens says so with the same signal everywhere.
 const SCREENS: [&str; 6] = [
@@ -31,7 +35,7 @@ pub(crate) async fn watch(conn: Connection, proxy: Proxy) -> zbus::Result<()> {
         news.push(MessageStream::for_match_rule(rule.build()?, &conn, None).await?);
     }
     // Not every system has somebody who knows about sleep.
-    let system = Connection::system().await.ok();
+    let system = connect(Builder::system()).await.ok();
     if let Some(system) = &system {
         let sleep = signal()
             .interface("org.freedesktop.login1.Manager")
@@ -65,16 +69,27 @@ pub(crate) async fn watch(conn: Connection, proxy: Proxy) -> zbus::Result<()> {
         let message = message?;
         let header = message.header();
         let body = message.body();
+        // Anybody can send these. One that makes no sense is no reason to stop listening.
         match header.member().map(|member| member.as_str()) {
-            Some("ActiveChanged") => tell(Reason::Dark, body.deserialize()?),
-            Some("PrepareForSleep") => tell(Reason::Asleep, body.deserialize()?),
+            Some("ActiveChanged") => {
+                if let Ok(is) = body.deserialize() {
+                    tell(Reason::Dark, is);
+                }
+            }
+            Some("PrepareForSleep") => {
+                if let Ok(is) = body.deserialize() {
+                    tell(Reason::Asleep, is);
+                }
+            }
             Some("PropertiesChanged") => {
                 let path = header.path().map(|path| path.as_str());
                 if path != Some(own.as_str()) && path != Some(POWER) {
                     continue;
                 }
-                let (_, changed, _): (String, HashMap<String, OwnedVariant>, Vec<String>) =
-                    body.deserialize()?;
+                type Changes = (String, HashMap<String, OwnedVariant>, Vec<String>);
+                let Ok((_, changed, _)) = body.deserialize::<Changes>() else {
+                    continue;
+                };
                 if changed.contains_key("OnBattery") {
                     proxy.send(Message::System(SystemEvent::Power));
                 }
