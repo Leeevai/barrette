@@ -10,6 +10,8 @@ Versioning](https://semver.org/).
 
 - On a Mac, a movement goes on even if the display does not ask for the next picture.
   Before, the panel could then stand still until the pointer came.
+- A long title in a notice, such as that of an event, is only cut off where there really is
+  no room for it. Before, it never got more than 70% of the line.
 
 ## [0.4.0] - 2026-12-26
 

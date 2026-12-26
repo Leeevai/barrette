@@ -258,16 +258,24 @@ fn widths(ui: &mut Ui, title: &str, more: &str) -> [f32; 2] {
         .map(|(text, style)| ui.canvas.measure(text, &style, f32::MAX).w.ceil() + 1.0)
 }
 
+/// Shares the room of a line between its two parts. What is important gets most of it, and
+/// all that the other one does not need.
+fn share(room: f32, [title, more]: [f32; 2]) -> [f32; 2] {
+    let title = title.min((room * 0.7).max(room - more));
+    [title, more.min(room - title)]
+}
+
 /// An icon, something important, and something less important, in the middle.
 fn line(ui: &mut Ui, area: Rect, (icon, color): (Icon, Color), title: &str, more: &str) {
     let look = ui.look;
     let (bold, dim) = (look.bold(12.5), look.dim(12.5));
     let room = area.w - ICON;
     let [title_width, more_width] = widths(ui, title, more);
-    let gap = if more.is_empty() { 0.0 } else { GAP };
-    // What is important gets its room first.
-    let title_width = title_width.min(if more.is_empty() { room } else { room * 0.7 });
-    let more_width = more_width.min(room - title_width - gap);
+    let (gap, more_width) = match more {
+        "" => (0.0, 0.0),
+        _ => (GAP, more_width),
+    };
+    let [title_width, more_width] = share(room - gap, [title_width, more_width]);
     let mut row = area.centered(ICON + title_width + gap + more_width, area.h);
     ui.canvas.icon(
         row.cut_left(15.0).centered(15.0, 15.0),
@@ -279,4 +287,17 @@ fn line(ui: &mut Ui, area: Rect, (icon, color): (Icon, Color), title: &str, more
     ui.text(row.cut_left(title_width), title, &bold);
     row.cut_left(gap);
     ui.text(row, more, &dim.align(Align::Left));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_title_gets_all_the_room_that_is_left() {
+        assert_eq!(share(200.0, [90.0, 60.0]), [90.0, 60.0]);
+        assert_eq!(share(200.0, [180.0, 30.0]), [170.0, 30.0]);
+        assert_eq!(share(200.0, [180.0, 180.0]), [140.0, 60.0]);
+        assert_eq!(share(200.0, [90.0, 180.0]), [90.0, 110.0]);
+    }
 }
