@@ -79,6 +79,8 @@ Versioning](https://semver.org/).
   panel was open.
 - Copies from *Ignored apps* are ignored on a Mac, too, when you switch to another
   application right after you have copied. Before, they could count as copies from that one.
+- SECURITY.md and the settings say that copied pictures and formatting are in files even
+  when things are only kept until Barrette quits. They said that nothing is written.
 
 ## [0.4.0] - 2026-12-26
 

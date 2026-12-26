@@ -152,7 +152,7 @@ Everything you copy.
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
 | **Clipboard history**<br>Remember what you copy. | `clipboard.enabled` | On | `on`, `off` |
-| **Keep history**<br>How long copied things are kept. | `clipboard.keep` | Until the computer restarts | `session` (Until Barrette quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
+| **Keep history**<br>How long copied things are kept. Pictures and formatting are in files meanwhile, however short that is. | `clipboard.keep` | Until the computer restarts | `session` (Until Barrette quits), `boot` (Until the computer restarts), `forever` (Until deleted) |
 | **Limit**<br>The most things to keep besides pinned ones. Older ones go once you leave the settings. | `clipboard.limit` | No limit | 0 (no limit) to 10000 |
 | **Pictures**<br>Remember copied pictures. | `clipboard.images` | On | `on`, `off` |
 | **Files**<br>Remember copied files. | `clipboard.files` | On | `on`, `off` |

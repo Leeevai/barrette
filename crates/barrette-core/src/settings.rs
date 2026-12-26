@@ -1260,7 +1260,8 @@ settings! {
     clipboard: Clipboard, "Clipboard", "clipboard-text" {
         /// Remember what you copy.
         enabled: bool = true, "Clipboard history", Kind::Toggle;
-        /// How long copied things are kept.
+        /// How long copied things are kept. Pictures and formatting are in files meanwhile,
+        /// however short that is.
         keep: Keep = Keep::default(), "Keep history", Kind::Choice(Keep::OPTIONS);
         /// The most things to keep besides pinned ones. Older ones go once you leave the
         /// settings.

@@ -63,7 +63,7 @@ is one question and not several.
 
 The history is in `~/Library/Application Support/Barrette/clipboard/`, in a file named after
 the boot of the computer. So it survives an update of Barrette and goes with a restart. *Until
-deleted* uses one file for ever, and *Until Barrette quits* writes nothing. The name is
+deleted* uses one file for ever, and *Until Barrette quits* uses none. The name is
 `kern.bootsessionuuid`. The time of the boot would not do, as it changes when macOS sets the
 clock right.
 

@@ -14,7 +14,10 @@ of the computer cannot open. Nothing is encrypted, so any program that runs as y
 it, like most of your files.
 
 - **What you copied**, until the computer restarts. *Keep history* in the settings changes
-  that to *Until Barrette quits*, which writes nothing, or to *Until deleted*.
+  that to *Until Barrette quits* or to *Until deleted*.
+- With *Until Barrette quits*, text is only in memory. Pictures and the formatting of text are
+  in files all the same, since they can be large. These files go when Barrette quits. Should
+  it be killed, they go when it starts again.
 - What password managers mark as secret is not kept. *Ignored apps* are never looked at. A
   password that is not marked, such as one copied from a text file, is kept like any other
   text. Delete it with <kbd>⌘</kbd><kbd>⌫</kbd>, or <kbd>Ctrl</kbd><kbd>⌫</kbd> elsewhere.
