@@ -106,6 +106,9 @@ Versioning](https://semver.org/).
   waited for its answer for as long as it hung: other players did not respond, the tray icon
   and files in the file manager did not come, and Barrette did not notice that the screen
   was locked.
+- Linux: Barrette follows *Reduce motion*, high contrast and the clock of the desktop, and
+  keeps its shortcuts on Wayland, if the desktop portal starts after Barrette at login or
+  starts again. The tray icon in KDE changes with light and dark at once.
 
 ## [0.4.0] - 2026-12-26
 

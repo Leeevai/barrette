@@ -5,7 +5,7 @@
 use super::{
     Watch, atspi,
     atspi::{Answer, Page},
-    connect, has_owner, insist, listen, lock,
+    connect, has_owner, insist, listen, lock, new_owner, owners,
 };
 use crate::{Message, Proxy};
 use futures_util::{StreamExt, stream::select};
@@ -86,17 +86,6 @@ pub(super) async fn watch(conn: Connection, desk: Desk) -> zbus::Result<()> {
             return Ok(());
         }
     }
-}
-
-/// Says whenever a name on a bus goes to another program, or to none.
-async fn owners(conn: &Connection, name: &'static str) -> zbus::Result<MessageStream> {
-    let rule = MatchRule::builder()
-        .msg_type(Signal)
-        .sender("org.freedesktop.DBus")
-        .interface("org.freedesktop.DBus")
-        .member("NameOwnerChanged")
-        .arg(0, name);
-    MessageStream::for_match_rule(rule.build()?, conn, None).await
 }
 
 /// Whether the desktop says that programs should talk to screen readers. This does not
@@ -195,9 +184,7 @@ impl Server {
     }
 
     async fn look_for_registry(&mut self, message: zbus::Message) -> zbus::Result<()> {
-        let body = message.body();
-        let (_, _, owner): (&str, &str, &str) = body.deserialize()?;
-        if owner.is_empty() {
+        if new_owner(&message)?.is_empty() {
             self.is_lost = true;
         } else if std::mem::take(&mut self.is_lost) {
             self.enter().await?;

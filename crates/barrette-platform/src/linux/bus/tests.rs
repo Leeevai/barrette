@@ -8,6 +8,7 @@ use zbus::{Guid, Variant, message::Type::MethodCall};
 
 const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
 const PATH: &str = "/org/mpris/MediaPlayer2";
+const PORTAL: &str = "org.freedesktop.portal.Desktop";
 
 /// A program that others ask. Its place in the list is what the bus calls it.
 struct Program {
@@ -118,6 +119,12 @@ async fn answer(conn: Connection, world: Arc<Mutex<World>>) {
                 }
                 match member.as_str() {
                     "GetAll" => conn.reply(&header, &playing(title)).await,
+                    "ReadAll" => {
+                        let light = Variant::from(2_u32);
+                        let appearance = HashMap::from([("color-scheme", light)]);
+                        let all = HashMap::from([("org.freedesktop.appearance", appearance)]);
+                        conn.reply(&header, &all).await
+                    }
                     _ => {
                         lock(&world).told.push(format!("{to} {member}"));
                         conn.reply(&header, &()).await
@@ -230,5 +237,21 @@ fn players_that_run_already_are_shown_at_once() {
         bus.add(player("org.mpris.MediaPlayer2.three", "Three"))
             .await;
         until("Three", || last(&titles) == "Three").await;
+    });
+}
+
+#[test]
+fn a_portal_may_come_later() {
+    zruntime::block_on(async {
+        let (bus, conn) = Bus::new(Vec::new()).await;
+        let taste = Arc::new(Mutex::new(Taste::default()));
+        let (icon, wishes) = mpmc::unbounded();
+        let _watch = listen(portal::watch_taste(conn, taste.clone(), icon));
+        let runtime = SharedRuntime::running().unwrap();
+        runtime.sleep(Duration::from_millis(100)).await;
+        assert!(!lock(&taste).light);
+        bus.add(player(PORTAL, "")).await;
+        until("a light desktop", || lock(&taste).light).await;
+        assert!(matches!(wishes.try_recv(), Ok(Wish::Paint)));
     });
 }

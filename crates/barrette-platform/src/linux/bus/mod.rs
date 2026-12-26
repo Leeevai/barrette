@@ -21,8 +21,10 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
-use tray::Tray;
-use zbus::{Connection, Error, connection::Builder};
+use tray::{Tray, Wish};
+use zbus::{
+    Connection, Error, MatchRule, MessageStream, connection::Builder, message::Type::Signal,
+};
 use zruntime::{Shared, SharedRuntime, Task, mpmc};
 
 /// How long others have for an answer. Some only start when they are asked.
@@ -165,7 +167,11 @@ async fn work(
     let tray = Tray::new(proxy.clone(), taste.clone());
     let _others = [
         listen(session::watch(conn.clone(), proxy.clone())),
-        listen(portal::watch_taste(conn.clone(), taste.clone())),
+        listen(portal::watch_taste(
+            conn.clone(),
+            taste.clone(),
+            icon.clone(),
+        )),
         listen(reader::watch(conn.clone(), desk.clone())),
         zruntime::spawn(tray.serve(wishes)),
     ];
@@ -183,7 +189,7 @@ async fn work(
             Order::Raise(id) => players.raise(&id),
             Order::Reveal(path) => zruntime::spawn(reveal(conn.clone(), path)).detach(),
             Order::Tray(on) => {
-                icon.try_send(on).ok();
+                icon.try_send(Wish::Show(on)).ok();
             }
             Order::Shortcuts(wanted) => {
                 // Letting go of the session lets go of the shortcuts in it.
@@ -205,6 +211,23 @@ async fn has_owner(conn: &Connection, name: &str) -> zbus::Result<bool> {
         .call_method(Some(bus), path, Some(bus), "NameHasOwner", &name)
         .await?;
     there.body().deserialize()
+}
+
+/// Says whenever a name on a bus goes to another program, or to none.
+async fn owners(conn: &Connection, name: &'static str) -> zbus::Result<MessageStream> {
+    let rule = MatchRule::builder()
+        .msg_type(Signal)
+        .sender("org.freedesktop.DBus")
+        .interface("org.freedesktop.DBus")
+        .member("NameOwnerChanged")
+        .arg(0, name);
+    MessageStream::for_match_rule(rule.build()?, conn, None).await
+}
+
+/// Who has a name now, by what the bus says about it.
+fn new_owner(message: &zbus::Message) -> zbus::Result<String> {
+    let (_, _, owner) = message.body().deserialize::<(String, String, String)>()?;
+    Ok(owner)
 }
 
 /// Shows a file in the file manager, or at least the folder it is in.

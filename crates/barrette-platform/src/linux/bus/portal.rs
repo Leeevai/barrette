@@ -1,11 +1,11 @@
 //! The portal, where programs ask the desktop for things: how it should look, and
 //! shortcuts in Wayland sessions.
 
-use super::{Taste, has_owner, lock};
+use super::{Taste, Watch, has_owner, insist, listen, lock, new_owner, owners, tray::Wish};
 use crate::{Message, Proxy, Request, linux::ID};
 use barrette_core::{keys::Chord, media::MediaCommand, settings::Page};
 use barrette_ui::View;
-use futures_util::StreamExt;
+use futures_util::{StreamExt, stream::select};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -14,6 +14,7 @@ use zbus::{
     Connection, MatchRule, MessageStream, OwnedObjectPath, OwnedVariant, Variant,
     message::{Body, Type::Signal},
 };
+use zruntime::mpmc;
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
@@ -26,34 +27,85 @@ const APPEARANCE: &str = "org.freedesktop.appearance";
 type Options<'a> = HashMap<&'a str, Variant<'a>>;
 type Values = HashMap<String, OwnedVariant>;
 
+/// What can happen to the portal.
+enum News {
+    /// A setting changed.
+    Set(zbus::Result<zbus::Message>),
+    /// The portal came or went.
+    Moved(zbus::Result<zbus::Message>),
+}
+
 /// Finds out how the desktop is set up, now and whenever that changes.
-pub(crate) async fn watch_taste(conn: Connection, taste: Arc<Mutex<Taste>>) -> zbus::Result<()> {
-    // A desktop without a portal would try to start one, which takes long.
-    if !has_owner(&conn, PORTAL).await? {
-        return Ok(());
-    }
-    let changes = MatchRule::builder()
+pub(crate) async fn watch_taste(
+    conn: Connection,
+    taste: Arc<Mutex<Taste>>,
+    icon: mpmc::Sender<Wish>,
+) -> zbus::Result<()> {
+    let set = MatchRule::builder()
         .msg_type(Signal)
         .interface(SETTINGS)
         .member("SettingChanged")
         .build()?;
-    let mut changes = MessageStream::for_match_rule(changes, &conn, None).await?;
-    let spaces = [GNOME, KDE, APPEARANCE];
-    let all = conn
-        .call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadAll", &&spaces[..])
-        .await?;
-    let all: HashMap<String, Values> = all.body().deserialize()?;
-    for (space, values) in &all {
-        for (key, value) in values {
-            lock(&taste).learn(space, key, value);
+    let set = MessageStream::for_match_rule(set, &conn, None).await?;
+    let moved = owners(&conn, PORTAL).await?;
+    let mut news = select(set.map(News::Set), moved.map(News::Moved));
+    let read = || listen(read_taste(conn.clone(), taste.clone(), icon.clone()));
+    // At login, the portal may start after this program. Asking would start it, but where
+    // there is none that takes long.
+    let mut _reads: Option<Watch> = has_owner(&conn, PORTAL).await?.then(read);
+    while let Some(news) = news.next().await {
+        match news {
+            News::Set(change) => {
+                let change = change?;
+                let change = change
+                    .body()
+                    .deserialize::<(String, String, OwnedVariant)>();
+                if let Ok((space, key, value)) = &change {
+                    learn(&taste, &icon, [(&**space, &**key, &**value)]);
+                }
+            }
+            News::Moved(message) => {
+                if !new_owner(&message?)?.is_empty() {
+                    _reads = Some(read());
+                }
+            }
         }
     }
-    while let Some(change) = changes.next().await {
-        let change = change?;
-        let (space, key, value): (String, String, OwnedVariant) = change.body().deserialize()?;
-        lock(&taste).learn(&space, &key, &value);
-    }
     Ok(())
+}
+
+/// Reads all settings that matter here.
+async fn read_taste(
+    conn: Connection,
+    taste: Arc<Mutex<Taste>>,
+    icon: mpmc::Sender<Wish>,
+) -> zbus::Result<()> {
+    let spaces = &[GNOME, KDE, APPEARANCE][..];
+    let ask = || conn.call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadAll", &spaces);
+    let all = insist(ask).await?;
+    let all: HashMap<String, Values> = all.body().deserialize()?;
+    let all = all.iter().flat_map(|(space, values)| {
+        let values = values.iter();
+        values.map(move |(key, value)| (&**space, &**key, &**value))
+    });
+    learn(&taste, &icon, all);
+    Ok(())
+}
+
+/// Takes in settings, and has the icon in the tray follow them.
+fn learn<'a>(
+    taste: &Mutex<Taste>,
+    icon: &mpmc::Sender<Wish>,
+    settings: impl IntoIterator<Item = (&'a str, &'a str, &'a Variant<'a>)>,
+) {
+    let mut taste = lock(taste);
+    let was_light = taste.light;
+    for (space, key, value) in settings {
+        taste.learn(space, key, value);
+    }
+    if taste.light != was_light {
+        icon.try_send(Wish::Paint).ok();
+    }
 }
 
 impl Taste {
@@ -80,8 +132,27 @@ impl Taste {
     }
 }
 
-/// Registers shortcuts and tells the program when one is pressed.
+/// Registers shortcuts, and does so again when another portal takes over.
 pub(crate) async fn shortcuts(
+    conn: Connection,
+    proxy: Proxy,
+    wanted: Vec<(Request, Chord)>,
+) -> zbus::Result<()> {
+    let mut moved = owners(&conn, PORTAL).await?;
+    let register = || listen(register(conn.clone(), proxy.clone(), wanted.clone()));
+    let mut registers = Some(register());
+    while let Some(message) = moved.next().await {
+        if !new_owner(&message?)?.is_empty() {
+            // The shortcuts of the last one end first.
+            drop(registers.take());
+            registers = Some(register());
+        }
+    }
+    Ok(())
+}
+
+/// Registers shortcuts and tells the program when one is pressed.
+async fn register(
     conn: Connection,
     proxy: Proxy,
     wanted: Vec<(Request, Chord)>,
@@ -109,7 +180,9 @@ pub(crate) async fn shortcuts(
     ]);
     let hint = "barrette: this desktop does not let programs register shortcuts. Its own \
                 settings can run \"barrette toggle\" when keys are pressed";
-    let created = ask(&conn, "barrette_session", "CreateSession", &(options,)).await;
+    let options = (options,);
+    let create = || ask(&conn, "barrette_session", "CreateSession", &options);
+    let created = insist(create).await;
     let session = created.ok().flatten().and_then(|values| {
         let session = values.get("session_handle")?;
         match &**session {
@@ -140,10 +213,8 @@ pub(crate) async fn shortcuts(
         .collect();
     let options = Options::from([("handle_token", "barrette_bind".into())]);
     let body = (&session.path, list, "", options);
-    if ask(&conn, "barrette_bind", "BindShortcuts", &body)
-        .await?
-        .is_none()
-    {
+    let bind = || ask(&conn, "barrette_bind", "BindShortcuts", &body);
+    if insist(bind).await?.is_none() {
         report!("barrette: the desktop did not register the shortcuts");
     }
     while let Some(press) = pressed.next().await {

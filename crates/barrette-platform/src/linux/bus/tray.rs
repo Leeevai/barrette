@@ -10,6 +10,14 @@ use ksni::{
 use std::sync::{Arc, Mutex};
 use zruntime::mpmc;
 
+/// What can happen to the icon.
+pub(crate) enum Wish {
+    /// Show it, or take it away.
+    Show(bool),
+    /// The colours of the desktop are different now.
+    Paint,
+}
+
 pub(crate) struct Tray {
     proxy: Proxy,
     taste: Arc<Mutex<Taste>>,
@@ -26,10 +34,18 @@ impl Tray {
         }
     }
 
-    /// Shows the icon or takes it away, whenever somebody asks for that.
-    pub async fn serve(mut self, wishes: mpmc::Receiver<bool>) {
-        while let Ok(on) = wishes.recv().await {
-            self.show(on).await;
+    /// Does what is asked for, until nobody asks any more.
+    pub async fn serve(mut self, wishes: mpmc::Receiver<Wish>) {
+        while let Ok(wish) = wishes.recv().await {
+            match wish {
+                Wish::Show(on) => self.show(on).await,
+                Wish::Paint => {
+                    if let Some(handle) = &self.shown {
+                        // It says so to the tray if the icon looks different now.
+                        handle.update(|_| {}).await;
+                    }
+                }
+            }
         }
     }
 
