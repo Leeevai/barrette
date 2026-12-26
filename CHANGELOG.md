@@ -114,6 +114,8 @@ Versioning](https://semver.org/).
   ends. Before, there was no player until Barrette was started again.
 - Linux: *Announce the volume* works although the sound server starts after Barrette, or is
   away for longer than half a minute.
+- Linux with X11: the panel does not stand in a black box any more when the compositor ends,
+  and it has its shadow when one starts after Barrette.
 
 ## [0.4.0] - 2026-12-26
 

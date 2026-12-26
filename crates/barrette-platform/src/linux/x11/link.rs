@@ -3,7 +3,10 @@
 use std::{cell::Cell, env};
 use x11rb::{
     connection::Connection,
-    protocol::xproto::{Atom, AtomEnum, ConnectionExt as _, PropMode, Timestamp, Window},
+    protocol::{
+        xfixes::ConnectionExt as _,
+        xproto::{Atom, AtomEnum, ConnectionExt as _, PropMode, Timestamp, Window},
+    },
     wrapper::ConnectionExt as _,
     xcb_ffi::{XCBConnection, load_libxcb},
 };
@@ -74,6 +77,8 @@ impl Link {
             .map_err(|error| format!("cannot reach a window system: {error}"))?;
         let atoms = Atoms::new(&conn).map_err(|error| error.to_string())?;
         let atoms = atoms.reply().map_err(|error| error.to_string())?;
+        // Without this, the server refuses everything else that belongs to XFixes.
+        conn.xfixes_query_version(5, 0).ok();
         let root = conn.setup().roots[number].root;
         let guest = env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty());
         Ok(Self {
