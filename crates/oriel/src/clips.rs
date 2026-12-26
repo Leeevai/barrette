@@ -91,7 +91,7 @@ impl Store {
         let mut history: ClipboardHistory = text
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_else(|| ClipboardHistory::new(0));
-        history.rehash();
+        history.rehash(&self.folder);
         history
     }
 
@@ -446,6 +446,32 @@ mod tests {
         store.forget(&picture, history.iter());
         assert!(!Path::new(path).exists() && !Path::new(thumbnail).exists());
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn pictures_and_formatting_are_found_after_the_folder_was_moved() {
+        let (before, after) = (folder("before"), folder("after"));
+        let store = open(&before, Keep::Forever, "now");
+        let mut history = ClipboardHistory::new(0);
+        history.push(picture(&store, 3).recv().unwrap().unwrap(), None, 1);
+        let styled = vec![("text/html".into(), b"<b>bold</b>".to_vec())];
+        let plain = "bold".into();
+        history.push(store.add_text(Text { plain, styled }), None, 2);
+        store.save(&history);
+        store.finish();
+        fs::rename(&before, &after).unwrap();
+
+        let store = open(&after, Keep::Forever, "now");
+        let history = store.load();
+        store.tidy(&history);
+        store.finish();
+        let stored = history.iter().flat_map(|entry| entry.content.stored());
+        let stored: Vec<&Path> = stored.map(Path::new).collect();
+        assert_eq!(stored.len(), 3, "the text, the picture and the small copy");
+        for file in stored {
+            assert!(file.starts_with(&after) && file.exists(), "{file:?}");
+        }
+        fs::remove_dir_all(&after).unwrap();
     }
 
     #[test]

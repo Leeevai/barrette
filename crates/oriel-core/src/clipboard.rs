@@ -7,6 +7,7 @@
 use std::{
     collections::{HashMap, VecDeque},
     hash::{DefaultHasher, Hash, Hasher},
+    path::Path,
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -63,6 +64,20 @@ impl ClipContent {
             Self::Files { .. } => [None, None],
         };
         files.into_iter().flatten().map(String::as_str)
+    }
+
+    /// Changes the folder of the stored files to the one they are in now.
+    fn move_to(&mut self, folder: &Path) {
+        let files = match self {
+            Self::Text { styles, .. } => [styles.as_mut(), None],
+            Self::Image {
+                path, thumbnail, ..
+            } => [Some(path), Some(thumbnail)],
+            Self::Files { .. } => [None, None],
+        };
+        for file in files.into_iter().flatten() {
+            *file = folder.join(file_name(file)).to_string_lossy().into_owned();
+        }
     }
 
     /// A stable hash used to detect duplicates. Text is the same whatever its
@@ -436,10 +451,12 @@ impl ClipboardHistory {
         self.entries.iter()
     }
 
-    /// Works out what is not stored, after a history was read.
-    pub fn rehash(&mut self) {
+    /// Works out what is not stored, after a history was read. Its files are in `folder`,
+    /// wherever that was when it was written.
+    pub fn rehash(&mut self, folder: &Path) {
         self.revision = new_revision();
         for entry in &mut self.entries {
+            entry.content.move_to(folder);
             entry.digest = entry.content.digest();
             entry.kind = Kind::of(&entry.content);
         }
@@ -783,7 +800,7 @@ mod tests {
         let mut back: ClipboardHistory = serde_json::from_str(&json).unwrap();
         assert_eq!(back.len(), 2);
         assert_eq!(back.iter().next().unwrap().digest, 0);
-        back.rehash();
+        back.rehash(Path::new("/kept"));
         assert_eq!(back.iter().next().unwrap().kind, Kind::Files);
         assert_eq!(back.push(text("a"), None, 3), Push::Refreshed(1));
         assert_eq!(back.push(text("b"), None, 4), Push::Added(3));
