@@ -833,7 +833,9 @@ mod tests {
     }
 
     impl Desk {
-        fn new(settings: Settings) -> Self {
+        fn new(mut settings: Settings) -> Self {
+            // The closed shape is the same on every system.
+            settings.panel.hide_idle = false;
             let size = Size {
                 w: 1000.0,
                 h: 600.0,

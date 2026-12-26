@@ -41,7 +41,6 @@ use barrette_core::media::MediaCommand;
 use barrette_draw::{Point, Rect};
 use barrette_ui::{Button, Event, Keyboard, Modifiers, Pointer, spoken::Spoken};
 use jiff::civil::Date;
-use serde_json::Value;
 use std::{
     cell::Cell,
     ops::Range,
@@ -709,10 +708,5 @@ impl Host for WinHost {
             // It opens. Others may have come above it since.
             self.window.raise();
         }
-    }
-
-    fn suits(&self) -> Vec<(&'static str, Value)> {
-        // Windows have their titles and tabs at the top of the screen.
-        vec![("panel.hide_idle", true.into())]
     }
 }

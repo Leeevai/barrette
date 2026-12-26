@@ -4,14 +4,13 @@ use serde_json::{Value, json};
 
 /// The changes for a desktop, as `XDG_CURRENT_DESKTOP` names it.
 pub(super) fn settings(desktop: &str) -> Vec<(&'static str, Value)> {
-    // Windows have their titles and tabs at the top of the screen.
-    let mut changes = vec![("panel.hide_idle", json!(true))];
     let is_gnome = |name: &str| name.eq_ignore_ascii_case("gnome");
     if desktop.split(':').any(is_gnome) {
         // Its clock is in the middle of the top bar, behind the closed shape.
-        changes.push(("panel.closed_left", json!(["time"])));
+        vec![("panel.closed_left", json!(["time"]))]
+    } else {
+        Vec::new()
     }
-    changes
 }
 
 #[cfg(test)]
@@ -26,7 +25,6 @@ mod tests {
             for (key, value) in settings(desktop) {
                 assert!(to.set(key, &value), "{key}");
             }
-            assert!(to.panel.hide_idle);
             assert_eq!(to.panel.closed_left, left, "on {desktop}");
         }
     }

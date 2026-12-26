@@ -71,7 +71,7 @@ Where the panel is, how large it is and when it opens.
 | **Position**<br>Place along the top of screens without a notch. 50% is the middle. | `panel.position` | 50% | 0 to 100% |
 | **Closed width**<br>Width of the closed shape on screens without a notch. | `panel.idle_width` | 190 pt | 40 to 400 pt |
 | **Closed height**<br>Height of the closed shape on screens without a notch. | `panel.idle_height` | 30 pt | 16 to 60 pt |
-| **Hide when idle**<br>Hide the closed shape while there is nothing but the time to show in it. | `panel.hide_idle` | Off | `on`, `off` |
+| **Hide when idle**<br>Hide the closed shape while there is nothing but the time to show in it. A thin strip stays, to have something to point at. | `panel.hide_idle` | Off on a Mac, On elsewhere | `on`, `off` |
 | **Island distance**<br>Distance between an island and the top of the screen. | `panel.gap` | 6 pt | 0 to 60 pt |
 
 ### Around the notch
@@ -85,7 +85,7 @@ Where the panel is, how large it is and when it opens.
 
 | Setting | Key | Default | Values |
 | --- | --- | --- | --- |
-| **Left when closed**<br>What the closed shape shows at the left, besides music and timers. | `panel.closed_left` | None | any of `time` (Time), `date` (Date), `event` (Next event), `battery` (Battery), `cpu` (CPU), `memory` (Memory), `gpu` (GPU), `temperature` (Temperature), `load` (Load), `network` (Network), `disk` (Disk), `disk_speed` (Disk speed), `power` (Power) |
+| **Left when closed**<br>What the closed shape shows at the left, besides music and timers. | `panel.closed_left` | None, but Time on GNOME | any of `time` (Time), `date` (Date), `event` (Next event), `battery` (Battery), `cpu` (CPU), `memory` (Memory), `gpu` (GPU), `temperature` (Temperature), `load` (Load), `network` (Network), `disk` (Disk), `disk_speed` (Disk speed), `power` (Power) |
 | **Right when closed**<br>What the closed shape shows at the right. | `panel.closed_right` | None | any of `time` (Time), `date` (Date), `event` (Next event), `battery` (Battery), `cpu` (CPU), `memory` (Memory), `gpu` (GPU), `temperature` (Temperature), `load` (Load), `network` (Network), `disk` (Disk), `disk_speed` (Disk speed), `power` (Power) |
 
 ### Opening and closing

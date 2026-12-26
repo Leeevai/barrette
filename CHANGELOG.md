@@ -39,6 +39,9 @@ Versioning](https://semver.org/).
   set` stay.
 - *Show Markdown* did the opposite of what the guide said. It is *Markdown formatting* now:
   on, notes have headings, boxes to tick and bold words, and off, they are plain text.
+- *Hide when idle* is on by default on Windows and Linux, where every first start switched
+  it on already. So resetting it, `barrette reset` and the reference agree now. If you
+  switched it off, it stays off.
 
 ### Fixed
 

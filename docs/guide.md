@@ -54,9 +54,11 @@ With more than one screen, *Screen* in the settings of the panel says which one 
 *Active screen* takes it along to the screen with the window that you use, and a shortcut
 opens the panel there, or where the pointer went since.
 
-If the shape is in your way, switch on *Hide when idle*. Then it is only there when it has
-something to show. `barrette hide` and a shortcut of your choice take it off the screen
-altogether.
+On Windows and Linux, the shape hides at first while it has nothing to show, since windows
+have their titles and tabs there. Only a thin strip stays, in the middle of the top edge:
+point at that. Would you rather see where Barrette is? Switch off *Hide when idle* in the
+settings of the panel. On a Mac it is off at first, and hides the shape on screens without a
+notch. `barrette hide` and a shortcut of your choice take the shape off the screen altogether.
 
 ## Messages from other programs
 

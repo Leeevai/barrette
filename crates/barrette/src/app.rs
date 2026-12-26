@@ -2290,7 +2290,8 @@ mod tests {
         fs::remove_dir_all(&folder).ok();
         // Not for the first time.
         let folders = Folders::under(&folder);
-        files::write(&folders.settings_file(), "{}").unwrap();
+        let in_sight = r#"{ "panel": { "hide_idle": false } }"#;
+        files::write(&folders.settings_file(), in_sight).unwrap();
         let mut app = App::new(folders);
         // Tests look at files right after what changed them.
         app.disk.finish();
@@ -4165,6 +4166,7 @@ mod tests {
         app.start(&mut host);
         let go = app.disk.hold(true);
         let path = app.folders.settings_file();
+        let before = fs::read_to_string(&path).unwrap();
         let set = |app: &mut App, host: &mut Recorder, width: u32| {
             app.perform(host, Action::Set("panel.width", width.into()));
         };
@@ -4173,7 +4175,7 @@ mod tests {
             host.time += SAVE_DELAY;
             app.wake(&mut host);
         }
-        assert_eq!(fs::read_to_string(&path).unwrap(), "{}", "it went on");
+        assert_eq!(fs::read_to_string(&path).unwrap(), before, "it went on");
         // This does not wait long enough to be written, but the end does.
         set(&mut app, &mut host, 640);
         host.asked.clear();

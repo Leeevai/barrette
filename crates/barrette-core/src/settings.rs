@@ -469,6 +469,10 @@ impl Settings {
             }
         }
         let mut settings: Self = serde_json::from_value(all).map_err(|error| error.to_string())?;
+        // Until version 0.3.0, a file that did not say so meant that it stays in sight.
+        if file.get("version").is_some() && file.pointer("/panel/hide_idle").is_none() {
+            settings.panel.hide_idle = false;
+        }
         if has_all(&file) {
             // Nor do the shortcuts that everybody had.
             for (keys, before, usual) in [
@@ -522,7 +526,9 @@ impl Settings {
         let mut file = json!({ "version": env!("CARGO_PKG_VERSION") });
         for entry in entries() {
             let value = values.get(entry.key);
-            if value != Self::defaults().get(entry.key) {
+            // This had another default once, so a file has to say what it is.
+            let unclear = HIDES && entry.key == "panel.hide_idle";
+            if unclear || value != Self::defaults().get(entry.key) {
                 let (section, name) = entry.key.split_once('.').unwrap_or_default();
                 file[section][name] = json!(value);
             }
@@ -543,7 +549,11 @@ fn has_all(file: &Value) -> bool {
     file.pointer("/general/launch_at_login").is_some() && file.get("version").is_none()
 }
 
-/// Keys that are different on a Mac.
+/// Whether the closed shape hides at first. Everywhere but on a Mac, windows have their
+/// titles and tabs at the top of the screen.
+const HIDES: bool = !cfg!(target_os = "macos");
+
+/// A default that is different on a Mac.
 #[derive(Clone, Copy)]
 struct Usual {
     mac: &'static str,
@@ -571,9 +581,14 @@ impl Usual {
         }
     }
 
-    /// The usual keys of a setting, if it has any.
+    /// The defaults of a setting, if it has two.
     fn of(key: &str) -> Option<Self> {
+        let hides = Self {
+            mac: "Off",
+            other: "On",
+        };
         match key {
+            "panel.hide_idle" => Some(hides),
             "shortcuts.toggle" => Some(TOGGLE),
             "shortcuts.clipboard" => Some(CLIPBOARD),
             _ => None,
@@ -1064,8 +1079,8 @@ settings! {
         idle_width: f32 = 190.0, "Closed width", number(40.0, 400.0, 5.0, "pt");
         /// Height of the closed shape on screens without a notch.
         idle_height: f32 = 30.0, "Closed height", number(16.0, 60.0, 1.0, "pt");
-        /// Hide the closed shape while there is nothing but the time to show in it.
-        hide_idle: bool = false, "Hide when idle", Kind::Toggle;
+        /// Hide the closed shape while there is nothing but the time to show in it. A thin strip stays, to have something to point at.
+        hide_idle: bool = HIDES, "Hide when idle", Kind::Toggle;
         /// Distance between an island and the top of the screen.
         gap: f32 = 6.0, "Island distance", number(0.0, 60.0, 1.0, "pt");
         /// Make the closed shape wider than the real notch.
@@ -1461,6 +1476,7 @@ pub fn reference() -> String {
             // The same file is for every system.
             let default = match Usual::of(entry.key) {
                 Some(Usual { mac, other }) => format!("{mac} on a Mac, {other} elsewhere"),
+                None if entry.key == "panel.closed_left" => "None, but Time on GNOME".into(),
                 None => entry.show(&entry.default()),
             };
             text += &format!(
@@ -1667,24 +1683,49 @@ mod tests {
 
     #[test]
     fn files_have_what_was_changed_and_nothing_else() {
-        let version = env!("CARGO_PKG_VERSION");
+        let mut usual = json!({ "version": env!("CARGO_PKG_VERSION") });
+        if HIDES {
+            usual["panel"]["hide_idle"] = json!(true);
+        }
         let read =
             |settings: &Settings| -> Value { serde_json::from_str(&settings.to_json()).unwrap() };
         let mut settings = Settings::default();
-        assert_eq!(read(&settings), json!({ "version": version }));
+        assert_eq!(read(&settings), usual);
         settings.panel.width = 700.0;
         settings.shortcuts.next = "Ctrl+Right".into();
-        assert_eq!(
-            read(&settings),
-            json!({
-                "version": version,
-                "panel": { "width": 700.0 },
-                "shortcuts": { "next": "Ctrl+Right" },
-            })
-        );
+        let mut changed = usual.clone();
+        changed["panel"]["width"] = json!(700.0);
+        changed["shortcuts"]["next"] = json!("Ctrl+Right");
+        assert_eq!(read(&settings), changed);
         settings.panel.width = Settings::default().panel.width;
         settings.shortcuts.next.clear();
-        assert_eq!(read(&settings), json!({ "version": version }));
+        assert_eq!(read(&settings), usual);
+    }
+
+    #[test]
+    fn whoever_had_the_closed_shape_in_sight_keeps_it() {
+        let hides = |file: Value| {
+            let settings = Settings::from_json(&file.to_string());
+            settings.unwrap().panel.hide_idle
+        };
+        assert_eq!(hides(json!({})), HIDES);
+        assert!(!hides(json!({ "version": "0.3.0" })), "it was switched off");
+        let file = json!({ "version": "0.3.0", "panel": { "hide_idle": true } });
+        assert!(hides(file));
+        for chosen in [true, false] {
+            let mut settings = Settings::default();
+            settings.panel.hide_idle = chosen;
+            assert_eq!(Settings::from_json(&settings.to_json()), Ok(settings));
+        }
+    }
+
+    #[test]
+    fn the_reference_says_what_the_defaults_are_here() {
+        for entry in entries() {
+            if let Some(usual) = Usual::of(entry.key) {
+                assert_eq!(entry.show(&entry.default()), usual.here(), "{}", entry.key);
+            }
+        }
     }
 
     #[test]

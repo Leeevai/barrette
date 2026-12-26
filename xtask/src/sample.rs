@@ -26,7 +26,9 @@ const GB: u64 = 1 << 30;
 static LANTERNS: LazyLock<Option<Arc<Cover>>> = LazyLock::new(|| artwork(&cover()));
 
 /// Everything as it could be on some afternoon.
-pub fn state(settings: Settings, scale: f32) -> State {
+pub fn state(mut settings: Settings, scale: f32) -> State {
+    // The closed shape is in the pictures, whichever system they are made on.
+    settings.panel.hide_idle = false;
     let size = Size {
         w: 1512.0,
         h: 982.0,

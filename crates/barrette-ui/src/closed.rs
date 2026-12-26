@@ -455,6 +455,7 @@ mod tests {
             notch,
         };
         let mut state = State::new(Settings::default(), screen);
+        state.settings.panel.hide_idle = false;
         state.unix = 1_000_000;
         state.media = MediaState {
             available: true,
