@@ -7,6 +7,7 @@
 - [Coming from Oriel](#coming-from-oriel)
 - [Build it yourself](#build-it-yourself)
 - [Checksums](#checksums)
+- [Tried on](#tried-on)
 
 Every file is on the page of the [latest
 release](https://github.com/Leeevai/barrette/releases/latest).
@@ -192,3 +193,21 @@ On Windows, compare it with what this says:
 ```powershell
 Get-FileHash .\Barrette-*-windows-*.zip
 ```
+
+## Tried on
+
+| System | Tried | How |
+| --- | --- | --- |
+| macOS 27 | Yes | On an M4 Mac mini, and by one person on a MacBook Pro with a notch |
+| macOS 26 | Yes | In virtual machines with Apple silicon |
+| macOS 15 | Yes | In virtual machines with Apple silicon, and with an Intel processor |
+| macOS 14 | No | |
+| Windows 11 | Yes | In virtual machines with an ARM processor. For Intel and AMD, only its sister Windows Server 2025 |
+| Windows 10 | No | |
+| Ubuntu 22.04, Debian 12 | Yes | The package and the command, for x86-64 and ARM64 |
+| Fedora, openSUSE Tumbleweed | Yes | The command, for x86-64 and ARM64 |
+| Arch Linux | Yes | The command, for x86-64 |
+
+The distributions of Linux were tried without a real desktop. [Which desktops were
+tried](linux.md#desktops) is on their own page. If Barrette works or does not work on a system
+where nobody has tried it, please [say so](https://github.com/Leeevai/barrette/issues).
