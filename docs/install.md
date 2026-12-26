@@ -26,6 +26,11 @@ copies `Barrette.app` into your applications and starts it. It also makes [the c
 `barrette`](command-line.md#where-it-is) for the terminal, and says where that is. Run it again
 to update.
 
+Browsers put a mark on what they download, and macOS asks before it opens something with
+that mark. This command does not leave one, so macOS does not ask. The checksum comes from
+the same release as the file. It finds a download that is broken, but not a release that
+somebody else has taken over. Read the script first if you want to know what it does.
+
 ### By hand
 
 1. Open the `.dmg` file and drag Barrette into *Applications*.
@@ -92,9 +97,13 @@ curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/ins
 ```
 
 [The script](../packaging/install.sh) downloads the latest release, compares its checksum
-and puts Barrette below `~/.local`. Or unpack the archive yourself and run `./install.sh` in
-it, or `sudo ./install.sh /usr/local` for everybody. `./install.sh remove` takes it away
-again.
+and puts Barrette below `~/.local`. The checksum comes from the same release, so it finds a
+download that is broken, but not a release that somebody else has taken over. Run it again
+to update. If Barrette runs, it ends, and the new one starts.
+
+Or unpack the archive yourself and run `./install.sh` in it, or `sudo ./install.sh
+/usr/local` for everybody. `./install.sh remove` takes it away again. Your settings and
+notes stay.
 
 Barrette needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops have already.
 
@@ -153,8 +162,9 @@ Mac need the tools of Xcode 26 or newer. Older ones build everything else.
 
 ## Checksums
 
-`SHA256SUMS` in every release has the checksum of every file. Put it next to what you
-downloaded:
+`SHA256SUMS` in every release has the checksum of every file. They show that a download is
+complete and unchanged, but since they are in the same place, not who made it. Put the file
+next to what you downloaded:
 
 ```bash
 shasum -a 256 --ignore-missing -c SHA256SUMS
