@@ -6,7 +6,10 @@
 use crate::{disk::Disk, web};
 use barrette_core::versions::{self, Lost};
 use barrette_platform::{Message, Proxy};
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 /// Where GitHub leads to the newest release.
 const NEWEST: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest");
@@ -131,8 +134,15 @@ impl Updates {
 }
 
 /// What brings this Barrette up to date in a terminal. Packages have their own ways, and
-/// so has everything on Windows.
+/// whatever somebody has unpacked on Windows is theirs.
 pub fn command() -> Option<&'static str> {
+    if cfg!(windows) {
+        // It leaves a program alone that runs.
+        const SCOOP: &str = "barrette quit; scoop update barrette; barrette";
+        let program = barrette_platform::program();
+        let is_from_scoop = program.is_ok_and(|program| is_from_scoop(&program));
+        return is_from_scoop.then_some(SCOOP);
+    }
     const INSTALLER: &str = "curl -fsSL https://raw.githubusercontent.com/Leeevai/barrette/main/packaging/install.sh | sh";
     let replaces = if cfg!(target_os = "macos") {
         true
@@ -144,6 +154,15 @@ pub fn command() -> Option<&'static str> {
         false
     };
     replaces.then_some(INSTALLER)
+}
+
+/// Whether Scoop has put a program there. It notes beside it where it has that from, and up to
+/// version 0.5 under another name.
+fn is_from_scoop(program: &Path) -> bool {
+    let notes = ["scoop-install.json", "install.json"];
+    notes
+        .iter()
+        .any(|note| program.with_file_name(note).is_file())
 }
 
 /// Asks GitHub. It answers with a link to the release, and that is all that is read. If the
@@ -172,6 +191,21 @@ mod tests {
     fn file(name: &str) -> PathBuf {
         let name = format!("barrette-updates-{}-{name}", std::process::id());
         std::env::temp_dir().join(name).join("newest")
+    }
+
+    #[test]
+    fn what_scoop_has_installed_is_known_by_its_note() {
+        let program = file("scoop").with_file_name("barrette.exe");
+        let folder = program.parent().unwrap();
+        fs::create_dir_all(folder).unwrap();
+        assert!(!is_from_scoop(&program), "somebody has unpacked it there");
+        for note in ["install.json", "scoop-install.json"] {
+            let note = folder.join(note);
+            fs::write(&note, r#"{"bucket":"barrette"}"#).unwrap();
+            assert!(is_from_scoop(&program));
+            fs::remove_file(note).unwrap();
+        }
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

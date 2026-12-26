@@ -13,6 +13,9 @@ Versioning](https://semver.org/).
   goes to a link or a file. Messages wait while the panel is open, an app fills the screen
   or the computer is locked. *Messages from programs* in the settings of the panel turns
   them off.
+- On Windows, [Scoop](https://scoop.sh) can install, update and remove Barrette. [Three
+  lines](docs/install.md#with-scoop) are all it takes. When there is a newer version, the
+  settings have the command for it.
 
 ### Changed
 

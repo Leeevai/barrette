@@ -85,8 +85,9 @@ network.
   ```
 
 - **Linux:** `/usr/bin/barrette` from the package, `~/.local/bin/barrette` from the archive.
-- **Windows:** in the folder `bin` next to `barrette.exe`. Add that folder to your *Path* once,
-  which *Edit environment variables for your account* in the Start menu does.
+- **Windows:** Scoop makes the command. Otherwise, it is in the folder `bin` next to
+  `barrette.exe`. Add that folder to your *Path* once, which *Edit environment variables for
+  your account* in the Start menu does.
 
 ## Examples
 

@@ -117,6 +117,8 @@ Barrette needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops h
 
 Barrette needs Windows 11, or Windows 10 from version 1809 on.
 
+### By hand
+
 1. Download the right `.zip` file: `x64` is for most computers, and `arm64` for those with a
    Snapdragon or another ARM processor. *System type*, in the settings of Windows under
    *System* and *About*, says which one you have.
@@ -136,6 +138,31 @@ comes once more. Your settings and notes stay, since they are in folders of thei
 
 To remove it, switch *Open at login* off, click on *Quit*, and delete the folder.
 
+### With Scoop
+
+If you have [Scoop](https://scoop.sh), three lines do all of that in PowerShell:
+
+```powershell
+scoop bucket add barrette https://github.com/Leeevai/barrette
+scoop install barrette/barrette
+barrette
+```
+
+Barrette is in the Start menu then, and [the command `barrette`](command-line.md) works in every
+terminal. This updates it:
+
+```powershell
+barrette quit; scoop update barrette; barrette
+```
+
+Scoop does not touch a program that runs, so Barrette ends before that and starts again after
+it. `scoop uninstall barrette` ends Barrette and takes it away, also from what starts at login.
+Your settings and notes stay.
+
+What Scoop downloads has no mark, so the blue window does not come. Scoop compares the
+checksum with the one [in this repository](../bucket/barrette.json). That finds a download that
+is broken, but not a repository that somebody else has taken over.
+
 ## New versions
 
 Barrette does not check for new versions by itself. There are two ways to hear of them:
@@ -144,9 +171,9 @@ Barrette does not check for new versions by itself. There are two ways to hear o
 - *Daily update check*, one of these settings, asks once a day. It is off at first.
 
 When there is one, a dot is on the gear at the top of the panel, and the settings have a
-link to what is new. Where one command installs Barrette, that is there to be copied, since it
-also updates. For packages, and on Windows, get the new file from the link. [What GitHub
-learns from this](../SECURITY.md#what-barrette-loads) is on the page about security.
+link to what is new. Where one command updates Barrette, it is there to be copied. For
+packages, and for what you have unpacked on Windows, get the new file from the link. [What
+GitHub learns from this](../SECURITY.md#what-barrette-loads) is on the page about security.
 
 ## Coming from Oriel
 
