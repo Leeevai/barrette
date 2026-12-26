@@ -222,7 +222,8 @@ fn lingers(state: &State) -> u64 {
     } else if media.playing {
         u64::MAX
     } else {
-        let paused = state.unix.saturating_sub(media.timestamp.unwrap_or(0));
+        // A time that is yet to come is from a clock that was wrong.
+        let paused = state.unix.abs_diff(media.timestamp.unwrap_or(0));
         LINGER.saturating_sub(paused)
     }
 }
@@ -670,6 +671,9 @@ mod tests {
         let mut state = state(Some(NOTCH), false);
         assert!(width(&state) > 200.0);
         state.unix += LINGER;
+        assert_eq!(width(&state), 200.0);
+        // The clock was set back since.
+        state.unix -= 3 * LINGER;
         assert_eq!(width(&state), 200.0);
     }
 

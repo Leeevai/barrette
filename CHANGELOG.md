@@ -98,6 +98,10 @@ Versioning](https://semver.org/).
   window. On a narrow panel, it was cut off at both ends.
 - Countdowns *until 8:00* and reminders of events are right in the night in which clocks are
   changed. Before, they were an hour off.
+- Countdowns, the stopwatch and rounds of work go on from where they are when the clock of
+  the computer is set back, and reminders and calendars keep to the new time. Before, laps
+  could have absurd times, a countdown could take hours longer, and a paused player could
+  stay on the closed shape for as long.
 
 ## [0.4.0] - 2026-12-26
 

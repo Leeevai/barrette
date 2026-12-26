@@ -70,6 +70,11 @@ impl MediaState {
         })
     }
 
+    /// Has it play on from where it is, although the clock was set back.
+    pub fn turn_back(&mut self, by: u64) {
+        self.timestamp = self.timestamp.map(|time| time.saturating_sub(by));
+    }
+
     /// Whether both are about the same track. Players may fill in the artist and
     /// the album a moment after the title.
     pub fn same_track(&self, other: &MediaState) -> bool {
@@ -168,6 +173,12 @@ impl<A: PartialEq> NowPlaying<A> {
         };
         self.state = state;
         changes
+    }
+
+    /// The clock was set back by this many milliseconds.
+    pub fn turn_back(&mut self, by: u64) {
+        self.state.turn_back(by);
+        self.borrowed = self.borrowed.map(|until| until.saturating_sub(by));
     }
 
     /// When to call [`settle`](Self::settle), if at all.

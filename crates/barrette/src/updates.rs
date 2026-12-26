@@ -88,6 +88,11 @@ impl Updates {
         self.due
     }
 
+    /// The clock was set back by this many milliseconds.
+    pub fn turn_back(&mut self, by: u64) {
+        self.due = self.due.map(|due| due.saturating_sub(by));
+    }
+
     /// Asks on another thread, unless there is a question already.
     pub fn ask(&mut self, proxy: Proxy) {
         if self.begin() {

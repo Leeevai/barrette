@@ -27,6 +27,15 @@ impl Watch {
         self.before + running
     }
 
+    fn turn_back(&mut self, back: &Back) {
+        if let Some(since) = &mut self.since {
+            if *since >= back.known {
+                *since = since.saturating_sub(back.by);
+            }
+            *since = (*since).min(back.now);
+        }
+    }
+
     pub fn start(&mut self, now: u64) {
         self.since.get_or_insert(now);
     }
@@ -49,6 +58,18 @@ impl Watch {
         let since = self.since?;
         Some(since + length.saturating_sub(self.before))
     }
+}
+
+/// A clock that was set back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Back {
+    /// The time that it shows now.
+    pub now: u64,
+    /// How far it went back.
+    pub by: u64,
+    /// Since when it was wrong, as far as anybody knows, by the time that it showed. What
+    /// began before that had the right time.
+    pub known: u64,
 }
 
 /// Counts down from a length.
@@ -90,9 +111,15 @@ impl Stopwatch {
             .laps
             .iter()
             .zip(starts)
-            .map(|(end, start)| end - start)
+            .map(|(end, start)| end.saturating_sub(start))
             .collect();
         times.into_iter().rev()
+    }
+
+    /// How long the lap takes so far that goes on.
+    pub fn lap(&self, now: u64) -> u64 {
+        let last = self.laps.last().copied().unwrap_or(0);
+        self.watch.elapsed(now).saturating_sub(last)
     }
 }
 
@@ -367,6 +394,15 @@ impl Timers {
         over
     }
 
+    /// Has everything go on from where it is, although the clock was set back.
+    pub fn turn_back(&mut self, back: Back) {
+        let countdowns = self.countdowns.iter_mut().map(|one| &mut one.watch);
+        let others = [&mut self.stopwatch.watch, &mut self.rounds.watch];
+        for watch in countdowns.chain(others) {
+            watch.turn_back(&back);
+        }
+    }
+
     /// When something is over next.
     pub fn next_end(&self, plan: &Plan) -> Option<u64> {
         let countdowns = self.countdowns.iter();
@@ -580,6 +616,39 @@ mod tests {
         }
         let times: Vec<_> = timers.stopwatch.lap_times().collect();
         assert_eq!(times, [1000, 5000, 3000]);
+    }
+
+    #[test]
+    fn a_lap_is_never_shorter_than_nothing() {
+        let mut timers = Timers::default();
+        timers.obey(Command::ToggleStopwatch, 10_000, &PLAN);
+        timers.obey(Command::Lap, 19_000, &PLAN);
+        // The clock was set back.
+        assert_eq!(timers.stopwatch.lap(12_000), 0);
+        timers.obey(Command::Lap, 12_000, &PLAN);
+        let times: Vec<_> = timers.stopwatch.lap_times().collect();
+        assert_eq!(times, [0, 9000]);
+    }
+
+    #[test]
+    fn timers_go_on_when_the_clock_is_set_back() {
+        let begun = 100 * MINUTE;
+        let mut timers = Timers::default();
+        let (name, length) = (String::new(), 10 * MINUTE);
+        timers.obey(Command::Add { name, length }, begun, &PLAN);
+        // Four minutes later, the clock goes back by three.
+        let (now, by) = (begun + MINUTE, 3 * MINUTE);
+        let left = |known| {
+            let mut timers = timers.clone();
+            timers.turn_back(Back { now, by, known });
+            timers.countdowns[0].left(now)
+        };
+        assert_eq!(left(begun), 6 * MINUTE);
+        assert_eq!(left(begun + 1), 9 * MINUTE, "it was right at the start");
+        // Nothing begins in a time that is yet to come.
+        let (now, by, known) = (MINUTE, 0, u64::MAX);
+        timers.turn_back(Back { now, by, known });
+        assert_eq!(timers.next_end(&PLAN), Some(11 * MINUTE));
     }
 
     #[test]

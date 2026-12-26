@@ -23,7 +23,7 @@ use barrette_core::{
     shelf,
     sound::{self, Sound},
     stats::{BatteryInfo, BatteryState, LowBattery},
-    timers::Plan,
+    timers::{Back, Plan},
     versions::Search,
     when,
 };
@@ -212,6 +212,10 @@ pub struct App {
     reminded: Option<DateTime>,
     /// When something was counted last, or the person was told to.
     counted: f64,
+    /// Since when the clock was not set back, in milliseconds since 1970.
+    steady: Option<u64>,
+    /// When it was looked at last, in the time of the host.
+    looked: f64,
     /// Seconds that clocks here were ahead of UTC when calendars were read.
     offset: Option<i32>,
     translator: Translator,
@@ -305,6 +309,8 @@ impl App {
             upcoming: None,
             reminded: None,
             counted: 0.0,
+            steady: None,
+            looked: 0.0,
             offset: None,
             translator: Translator::default(),
             translated_by: None,
@@ -742,7 +748,9 @@ impl App {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_millis() as u64);
         let preferences = host.preferences();
+        let before = self.state.unix;
         self.state.set_time(unix, preferences.offset);
+        self.check_clock(before, host.now());
         let habits = |state: &State| (state.twelve_hours, state.system_region, state.first_day);
         let before = habits(&self.state);
         self.state.twelve_hours = preferences.twelve_hours;
@@ -766,6 +774,35 @@ impl App {
         if self.state.counters.begin(self.state.counting_day()) {
             self.counters_file.changed(host.now() + SAVE_DELAY);
         }
+    }
+
+    /// Has everything go on from where it is if the clock was set back since `before`.
+    fn check_clock(&mut self, before: u64, now: f64) {
+        /// Clocks are corrected by a little all the time, in milliseconds.
+        const LITTLE: u64 = 1000;
+        let unix = self.state.unix;
+        let known = *self.steady.get_or_insert(unix);
+        let passed = now - std::mem::replace(&mut self.looked, now);
+        let by = (before + (passed * 1000.0) as u64).saturating_sub(unix);
+        if before == 0 || by < LITTLE {
+            return;
+        }
+        self.steady = Some(known.saturating_sub(by));
+        self.playing.turn_back(by);
+        self.state.media.turn_back(by);
+        if !self.state.timers.is_empty() {
+            let now = unix;
+            self.state.timers.turn_back(Back { now, by, known });
+            self.timers_file.changed(self.looked + SAVE_DELAY);
+        }
+        // What was to happen at some time would only happen much later. What was just said
+        // is still no news.
+        let ahead = SignedDuration::from_mins(self.state.settings.calendar.remind.into());
+        let said = self.reminded;
+        self.reminded = said.filter(|start| self.state.time_to(*start) <= ahead);
+        self.look_ahead();
+        self.feeds.read_again(unix);
+        self.updates.turn_back(by);
     }
 
     fn perform(&mut self, host: &mut dyn Host, action: Action) {
@@ -1790,6 +1827,9 @@ impl Handler for App {
         self.state.clips.take_dropped();
         self.store.tidy(self.state.clips.iter());
         self.state.timers = self.timers_file.load().unwrap_or_default();
+        // Nothing began in a time that is yet to come.
+        let (now, by, known) = (self.state.unix, 0, u64::MAX);
+        self.state.timers.turn_back(Back { now, by, known });
         // What ended while Barrette did not run is shown, but it is too late to ring.
         let plan = Plan::new(&self.state.settings.timers);
         self.state.timers.tick(self.state.unix, &plan);
@@ -2779,6 +2819,36 @@ mod tests {
     }
 
     #[test]
+    fn everything_goes_on_when_the_clock_is_set_back() {
+        const HOUR: u64 = 3_600_000;
+        let (mut app, mut host, folder) = start("clock");
+        // It is an hour ahead at first.
+        app.state.unix += HOUR;
+        app.steady = Some(app.state.unix);
+        let (name, length) = (String::new(), 60_000);
+        for command in [
+            barrette_core::timers::Command::Add { name, length },
+            barrette_core::timers::Command::ToggleStopwatch,
+        ] {
+            app.perform(&mut host, Action::Timer(command));
+        }
+        app.state.media.timestamp = Some(app.state.unix);
+        app.wake(&mut host);
+        let now = app.state.unix;
+        assert!(app.next_wake(host.time).is_some_and(|at| at <= 60.0));
+        assert!(app.state.timers.countdowns[0].left(now) <= length);
+        assert!(app.state.timers.stopwatch.watch.elapsed(now) < HOUR);
+        assert!(app.state.media.timestamp <= Some(now));
+        // The same while nobody looked: ten minutes passed, but not by the clock.
+        host.time += 600.0;
+        app.wake(&mut host);
+        let elapsed = app.state.timers.stopwatch.watch.elapsed(app.state.unix);
+        assert!((600_000..HOUR).contains(&elapsed), "{elapsed}");
+        assert!(app.state.timers.countdowns[0].over);
+        fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
     fn counters_are_kept_and_their_goals_are_not_forgotten() {
         let (mut app, mut host, folder) = start("counters");
         let (name, what) = counters::read("Water 2 glasses", app.state.here()).unwrap();
@@ -3231,6 +3301,8 @@ mod tests {
         for _ in 0..3 {
             app.wake(&mut host);
             assert_eq!(rings(&host), 1);
+            // The clock is corrected by a little.
+            app.state.unix += 2000;
         }
         let next = app.next_wake(0.0).unwrap();
         assert!(next < 60.0, "the notice goes again");

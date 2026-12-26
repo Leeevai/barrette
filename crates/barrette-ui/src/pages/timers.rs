@@ -653,7 +653,6 @@ fn laps(ui: &mut Ui, area: Rect, edge: f32, state: &State) {
     let (look, region) = (ui.look, state.region());
     ui.canvas.rounded(area, RADIUS, look.card);
     let stopwatch = &state.timers.stopwatch;
-    let elapsed = stopwatch.watch.elapsed(state.unix);
     let inside = area.inset_xy(edge, 7.0);
     if stopwatch.laps.is_empty() {
         let style = look.dim(11.5).align(Align::Center);
@@ -662,7 +661,7 @@ fn laps(ui: &mut Ui, area: Rect, edge: f32, state: &State) {
     }
     let times: Vec<u64> = stopwatch.lap_times().collect();
     let last = times.len() + 1;
-    let current = elapsed - stopwatch.laps.last().copied().unwrap_or(0);
+    let current = stopwatch.lap(state.unix);
     let mut style = look.text(12.0).digits();
     let small = look.dim(10.5);
     let mut width = |text: &str, style: &TextStyle| ui.canvas.measure(text, style, f32::MAX).w;
