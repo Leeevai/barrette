@@ -1,6 +1,7 @@
 //! Files and links: opening them, finding them and throwing them away.
 
 use super::com::Com;
+use barrette_core::calendar::leads_somewhere;
 use std::{path::Path, ptr, thread};
 use windows::{
     Win32::{
@@ -71,21 +72,6 @@ fn is_file(path: &str) -> bool {
     Path::new(path).is_file()
 }
 
-/// Whether text is a link, and nothing that would start a program right away: the
-/// system opens both in the same way.
-fn leads_somewhere(link: &str) -> bool {
-    let Some((scheme, _)) = link.split_once(':') else {
-        return false;
-    };
-    // A single letter is a drive.
-    scheme.len() > 1
-        && scheme.starts_with(|first: char| first.is_ascii_alphabetic())
-        && scheme
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
-        && !["file", "shell"].contains(&scheme.to_ascii_lowercase().as_str())
-}
-
 pub(crate) fn execute(what: &str, folder: Option<&HSTRING>) -> Result<()> {
     let what = HSTRING::from(what);
     let mut wish = SHELLEXECUTEINFOW {
@@ -128,22 +114,5 @@ mod tests {
         trash(path.to_str().unwrap()).unwrap();
         assert!(!path.exists());
         assert!(trash(path.to_str().unwrap()).is_err(), "it is not there");
-    }
-
-    #[test]
-    fn only_links_are_opened_as_links() {
-        for link in ["https://example.com", "mailto:a@example.com", "zoommtg://x"] {
-            assert!(leads_somewhere(link), "{link}");
-        }
-        for other in [
-            r"C:\Windows\notepad.exe",
-            "calc.exe",
-            "file:///C:/Windows/notepad.exe",
-            "Shell:AppsFolder",
-            "two words: more",
-            "",
-        ] {
-            assert!(!leads_somewhere(other), "{other}");
-        }
     }
 }

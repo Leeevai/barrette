@@ -17,10 +17,26 @@ const CALLS: &[&str] = &[
 ];
 
 /// Where an event leads to: to a call, wherever its link was put, or else to its
-/// own link.
+/// own link. Anybody can send an invitation, so not every link is good.
 pub fn link(own: &str, place: &str, about: &str) -> String {
     let call = [place, own, about].into_iter().find_map(call);
-    call.unwrap_or(own).to_owned()
+    let own = Some(own).filter(|own| leads_somewhere(own));
+    call.or(own).unwrap_or_default().to_owned()
+}
+
+/// Whether text is a link, and nothing that would open a file or start a program right
+/// away: systems open all of them in the same way.
+pub fn leads_somewhere(link: &str) -> bool {
+    let Some((scheme, _)) = link.split_once(':') else {
+        return false;
+    };
+    // A single letter is a drive.
+    scheme.len() > 1
+        && scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+        && scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        && !["file", "shell"].contains(&scheme.to_ascii_lowercase().as_str())
 }
 
 /// The first link to a call in some text.
@@ -62,6 +78,26 @@ mod tests {
             None
         );
         assert_eq!(call("Room 4, https://"), None);
+    }
+
+    #[test]
+    fn files_and_programs_are_no_links() {
+        for link in ["https://example.com", "mailto:a@example.com", "zoommtg://x"] {
+            assert!(leads_somewhere(link), "{link}");
+        }
+        for other in [
+            r"C:\Windows\notepad.exe",
+            "calc.exe",
+            "/usr/bin/true",
+            "file:///C:/Windows/notepad.exe",
+            "File:///System/Applications/Calculator.app",
+            "Shell:AppsFolder",
+            "two words: more",
+            "",
+        ] {
+            assert!(!leads_somewhere(other), "{other}");
+            assert_eq!(link(other, "Room 4", ""), "");
+        }
     }
 
     #[test]

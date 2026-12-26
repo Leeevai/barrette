@@ -196,7 +196,7 @@ struct Entry {
 
 impl Entry {
     fn link(&self) -> String {
-        if !self.call.is_empty() {
+        if links::leads_somewhere(&self.call) {
             return self.call.clone();
         }
         links::link(&self.url, &self.place, &self.about)
@@ -566,6 +566,17 @@ mod tests {
         assert_eq!(found.len(), 7, "{found:?}");
         assert_eq!(found[0].start.to_string(), "2026-10-01T12:00:00");
         assert_eq!(found[6].start.to_string(), "2026-09-30T12:00:00");
+    }
+
+    #[test]
+    fn events_do_not_lead_to_files() {
+        let found = events(
+            "BEGIN:VEVENT\nDTSTART:20261225T100000Z\nURL:file:///Applications/A.app\nEND:VEVENT\n\
+             BEGIN:VEVENT\nDTSTART:20261225T100000Z\nURL:https://example.com/event\n\
+             CONFERENCE;VALUE=URI:FILE:///usr/share/a.desktop\nEND:VEVENT\n",
+        );
+        let links: Vec<_> = found.iter().map(|event| event.link.as_str()).collect();
+        assert_eq!(links, ["", "https://example.com/event"]);
     }
 
     #[test]

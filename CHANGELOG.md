@@ -121,6 +121,8 @@ Versioning](https://semver.org/).
 - A server that sends far too much for a translation, a calendar link or an artwork is cut
   off at a limit. With `wget` and older versions of `curl`, that could fill the memory
   before.
+- macOS, Linux: an invitation in the calendar cannot open a file or start a program any more
+  when you click it. It could never do that on Windows.
 
 ## [0.4.0] - 2026-12-26
 

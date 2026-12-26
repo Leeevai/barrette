@@ -5,7 +5,7 @@ mod links;
 mod rule;
 
 pub use ics::{Offset, read};
-pub use links::link;
+pub use links::{leads_somewhere, link};
 
 use crate::region::Region;
 use jiff::{
