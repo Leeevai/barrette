@@ -84,11 +84,16 @@ desktop](linux.md#desktops) is on its own page.
 
 ### Debian, Ubuntu and their relatives
 
+The file with `amd64` in its name is for most computers, the one with `arm64` for those with
+an ARM processor. In the folder with the download:
+
 ```bash
 sudo apt install ./barrette_*.deb
 ```
 
-`sudo apt remove barrette` takes it away again.
+To update, click on *Quit* below the general settings, or run `barrette quit`. Then install the
+new file in the same way and start Barrette again. Otherwise, the old one goes on until you
+quit it. `sudo apt remove barrette` takes it away. Your settings and notes stay both times.
 
 ### Every other distribution
 
@@ -111,12 +116,24 @@ Barrette needs `libxkbcommon`, `libxkbcommon-x11` and `libxcb`, which desktops h
 
 Barrette needs Windows 11, or Windows 10 from version 1809 on.
 
-1. Unpack the `.zip` file into a folder of its own, such as `%LOCALAPPDATA%\Programs\Barrette`.
-2. Start `barrette.exe`. Windows warns about programs that few people have used yet: click on
-   *More info*, then on *Run anyway*.
-3. Switch on *Open at login* in the settings if you want to have it every day.
+1. Download the right `.zip` file: `x64` is for most computers, and `arm64` for those with a
+   Snapdragon or another ARM processor. *System type*, in the settings of Windows under
+   *System* and *About*, says which one you have.
+2. Right-click on the file and choose *Extract All…*. In the result is a folder with
+   `barrette.exe`. Call it `Barrette`, and move it to where it can stay. A good place is
+   `%LOCALAPPDATA%\Programs`: type that into the address bar of the Explorer, now and
+   whenever you look for it.
+3. Start `barrette.exe`. A blue window says *Windows protected your PC*. That is Microsoft
+   Defender SmartScreen, which stops programs that few people have used yet. Click on *More
+   info*, then on *Run anyway*.
+4. Have it at hand tomorrow: switch on *Open at login* in the settings of Barrette, or
+   right-click on `barrette.exe` and choose *Pin to Start*.
 
-To remove it, switch that off again, click on *Quit* below, and delete the folder.
+To update, click on *Quit* below the general settings. Unpack the new file, put what is in
+it into the same folder in place of the old files, and start `barrette.exe`. The blue window
+comes once more. Your settings and notes stay, since they are in folders of their own.
+
+To remove it, switch *Open at login* off, click on *Quit*, and delete the folder.
 
 ## New versions
 
