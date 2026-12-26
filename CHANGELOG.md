@@ -81,6 +81,8 @@ Versioning](https://semver.org/).
   application right after you have copied. Before, they could count as copies from that one.
 - SECURITY.md and the settings say that copied pictures and formatting are in files even
   when things are only kept until Barrette quits. They said that nothing is written.
+- Settings, notes, timers and the clipboard history are whole after a power cut. A file that
+  was written shortly before could be empty then.
 
 ## [0.4.0] - 2026-12-26
 

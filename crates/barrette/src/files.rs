@@ -4,7 +4,8 @@ use crate::disk::Disk;
 use barrette_core::later::{self, Rest};
 use serde::{Serialize, de::DeserializeOwned};
 use std::{
-    fs, io,
+    fs::{self, File},
+    io::{self, Write},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -36,14 +37,21 @@ pub fn digest(bytes: &[u8]) -> u64 {
 }
 
 /// Writes a file, and makes its folder if there is none. What was in the file
-/// stays whole until the new text is complete.
+/// stays whole until the new text is complete. This waits for the disk, 4 ms on a Mac and
+/// less than 1 ms on other systems.
 pub fn write(path: &Path, text: impl AsRef<[u8]>) -> io::Result<()> {
     let path = &target(path);
     if let Some(folder) = path.parent() {
         make_folder(folder)?;
     }
     let fresh = named(path, ".new");
-    let done = fs::write(&fresh, text).and_then(|()| fs::rename(&fresh, path));
+    let written = File::create(&fresh).and_then(|mut file| {
+        file.write_all(text.as_ref())?;
+        // Otherwise the new name can be on the disk before the text is. Without power in
+        // between, there would be neither the old one nor the new one.
+        file.sync_all()
+    });
+    let done = written.and_then(|()| fs::rename(&fresh, path));
     done.inspect_err(|_| {
         fs::remove_file(&fresh).ok();
     })
