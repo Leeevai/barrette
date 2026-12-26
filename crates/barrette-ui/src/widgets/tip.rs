@@ -5,6 +5,11 @@ use barrette_draw::{Align, Color, Rect, Shape};
 
 /// How long the pointer has to rest until a tip is shown, in seconds.
 const DELAY: f64 = 0.6;
+/// The room beside a tip in the window, and beside the text in it.
+const MARGIN: f32 = 4.0;
+const INSIDE: f32 = 7.0;
+/// The room above and below the text.
+const ABOVE: f32 = 3.5;
 
 /// The tip to show in this pass.
 pub(crate) struct Tip {
@@ -37,11 +42,14 @@ impl Ui<'_> {
     pub(crate) fn draw_tip(&mut self, bounds: Rect) {
         let place = self.memory.tip.take().map(|tip| {
             let look = self.look;
-            let style = look.text(11.0).align(Align::Center);
-            let size = self.canvas.measure(&tip.text, &style, bounds.w);
-            let (width, height) = (size.w.ceil() + 14.0, size.h.ceil() + 7.0);
+            let style = look.text(11.0).align(Align::Center).lines(2);
+            let room = bounds.w - 2.0 * (MARGIN + INSIDE);
+            let size = self.canvas.measure(&tip.text, &style, room);
+            let width = size.w.ceil() + 2.0 * INSIDE;
+            let height = size.h.ceil() + 2.0 * ABOVE;
             let x = tip.area.center().x - width / 2.0;
-            let x = x.min(bounds.right() - width - 4.0).max(bounds.x + 4.0);
+            let end = bounds.right() - width - MARGIN;
+            let x = x.min(end).max(bounds.x + MARGIN);
             let below = tip.area.bottom() + 4.0;
             let fits = below + height < bounds.bottom();
             let y = if fits {
@@ -54,7 +62,9 @@ impl Ui<'_> {
             self.canvas.shadow(shape, 8.0, Color::BLACK.faded(0.4));
             self.canvas
                 .fill(shape, look.background.mix(look.text, 0.17));
-            self.silent(|ui| ui.text(area, &tip.text, &style));
+            // A little more than it needs, so that it is not shortened again.
+            let inside = area.inset_xy(INSIDE - 0.5, ABOVE);
+            self.silent(|ui| ui.text(inside, &tip.text, &style));
             area.inset(-8.0)
         });
         // Paint what is below it again once it goes, and all of it when it comes.
@@ -101,6 +111,38 @@ mod tests {
         );
         bench.paint(page);
         assert!(bench.memory.tip_area.is_none());
+    }
+
+    #[test]
+    fn a_long_tip_stays_in_the_window() {
+        let shown = |text: &str| {
+            let mut bench = Bench::new(200, 120);
+            let page = |ui: &mut Ui| {
+                let area = Rect::new(20.0, 10.0, 20.0, 20.0);
+                let response = ui.interact(Id::new("file"), area);
+                ui.tip(&response, area, text);
+                ui.overlays(Rect::new(0.0, 0.0, 200.0, 120.0));
+            };
+            bench.send(Event::Moved(Point::new(30.0, 20.0)), page);
+            bench.paint(page);
+            bench.now += DELAY;
+            bench.paint(page);
+            // This has the room for its shadow, too.
+            bench.memory.tip_area.unwrap().inset(8.0)
+        };
+        let short = shown("Settings");
+        let long = shown("Not here now. Connect its drive, or take it off the shelf again.");
+        let path = shown(&"/a/very/long/path/to/some/file".repeat(5));
+        for area in [short, long, path] {
+            assert!(
+                area.x >= MARGIN && area.right() <= 200.0 - MARGIN,
+                "{area:?}"
+            );
+        }
+        assert!(
+            long.h > 1.5 * short.h && path.h == long.h,
+            "{long:?}, {path:?}"
+        );
     }
 
     #[test]

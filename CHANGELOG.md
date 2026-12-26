@@ -94,6 +94,8 @@ Versioning](https://semver.org/).
 - Changing how long the history is kept, while Barrette does not run, does not cost the
   history. While it runs, that does not cost a picture any more that was copied right
   before.
+- A long tip, such as the path of a file on the shelf, has two lines and stays inside the
+  window. On a narrow panel, it was cut off at both ends.
 
 ## [0.4.0] - 2026-12-26
 
