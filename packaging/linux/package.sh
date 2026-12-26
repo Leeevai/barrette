@@ -40,6 +40,8 @@ Version: $version
 Architecture: $architecture
 Maintainer: Leeevai <Leeevai@users.noreply.github.com>
 Installed-Size: $(du -sk "$root/usr" | cut -f 1)
+Conflicts: oriel (<< 0.4)
+Replaces: oriel (<< 0.4)
 Depends: libc6 (>= ${libc#GLIBC_}), libgcc-s1, libxcb1, libxkbcommon0, libxkbcommon-x11-0
 Recommends: curl
 Section: utils

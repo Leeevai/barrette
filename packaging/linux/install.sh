@@ -33,6 +33,13 @@ place 755 barrette bin/barrette
 place 644 $id.desktop share/applications/$id.desktop
 place 644 barrette.png share/icons/hicolor/256x256/apps/$id.png
 
+# What it was called until version 0.3.1. Other programs have that name, too, but not this ID.
+former=io.github.leeevai.Oriel
+if [ -f "$to/share/applications/$former.desktop" ]; then
+    rm -f "$to/bin/oriel" "$to/share/applications/$former.desktop" \
+        "$to/share/icons/hicolor/256x256/apps/$former.png"
+fi
+
 if [ "$remove" ]; then
     echo "Barrette is gone from $prefix."
     exit

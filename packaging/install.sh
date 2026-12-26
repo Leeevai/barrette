@@ -98,6 +98,16 @@ add_command() {
     esac
 }
 
+# Takes the command `oriel` away, which leads to nothing by now.
+remove_former_command() {
+    place="$(command -v oriel || echo "$HOME/.local/bin/oriel")"
+    case "$(readlink "$place" || true)" in
+    */Oriel.app/Contents/MacOS/oriel) ;;
+    *) grep -qs '^# From the installer of Oriel\.$' "$place" || return 0 ;;
+    esac
+    rm -f "$place" 2> /dev/null || true
+}
+
 if [ "$(uname -s)" = Linux ]; then
     tar -xzf "$file"
     "./${file%.tar.gz}/install.sh"
@@ -110,19 +120,36 @@ if [ ! -w "$folder" ]; then
     mkdir -p "$folder"
 fi
 app="$folder/Barrette.app"
+# What it was called until version 0.3.1. Another application has that name, too.
+former="$folder/Oriel.app"
+id="$(plutil -extract CFBundleIdentifier raw "$former/Contents/Info.plist" 2> /dev/null || true)"
+if [ "$id" != io.github.leeevai.Oriel ]; then
+    former=
+fi
 mkdir image
 hdiutil attach -quiet -nobrowse -readonly -mountpoint image "$file"
 trap 'hdiutil detach -quiet "$work/image" || true; rm -rf "$work"' EXIT
-if [ -d "$app" ]; then
+# Ends the program $2 in the application $1, and removes that.
+remove() {
     # The one that runs writes what has changed before it ends.
-    "$app/Contents/MacOS/barrette" quit > /dev/null 2>&1 || true
+    "$1/Contents/MacOS/$2" quit > /dev/null 2>&1 || true
     for _ in 1 2 3 4 5; do
-        pgrep -qx barrette || break
+        pgrep -qx "$2" || break
         sleep 1
     done
-    rm -rf "$app"
+    rm -rf "$1"
+}
+if [ -d "$app" ]; then
+    remove "$app" barrette
 fi
 ditto image/Barrette.app "$app"
+if [ "$former" ]; then
+    remove "$former" oriel
+fi
 open "$app"
 echo "Barrette is in $folder. Point at the top of your screen."
+if [ "$former" ]; then
+    echo "It takes the place of Oriel, as it was called before, and has all of its settings."
+    remove_former_command
+fi
 add_command "$app/Contents/MacOS/barrette"
