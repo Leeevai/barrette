@@ -93,7 +93,7 @@ impl X11 {
             follows: false,
             front: None,
             shortcuts: Shortcuts::default(),
-            drops: Drops::default(),
+            drops: Drops::new(&link, panel.id),
             drag: None,
             cursors: [None; 3],
             opened: 0,
@@ -240,6 +240,11 @@ impl X11 {
                         news.push(News::Message(Message::System(full)));
                     }
                     self.look_for_front(news);
+                }
+            }
+            Event::XfixesSelectionNotify(event) if event.selection == link.atoms.XdndSelection => {
+                if let Some(event) = self.drops.left() {
+                    tell(news, event);
                 }
             }
             Event::XfixesSelectionNotify(event) => {

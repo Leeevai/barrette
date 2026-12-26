@@ -99,8 +99,10 @@ pub(crate) struct Local {
 }
 
 impl Local {
-    /// Forgets what was looked for. The next time, it is something else.
+    /// Forgets what was looked for, and what was held over the page. The next time, it is
+    /// something else.
     pub fn forget(&mut self) {
+        self.dropping = None;
         self.clip_search.clear();
         self.clip_choice = clipboard::Choice::default();
         self.preview = clipboard::Preview::default();

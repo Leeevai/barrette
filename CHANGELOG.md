@@ -116,6 +116,8 @@ Versioning](https://semver.org/).
   away for longer than half a minute.
 - Linux with X11: the panel does not stand in a black box any more when the compositor ends,
   and it has its shadow when one starts after Barrette.
+- The panel closes again when the program that drags files over it crashes. Before, it could
+  stay open until you closed it yourself, on X11 above all.
 
 ## [0.4.0] - 2026-12-26
 

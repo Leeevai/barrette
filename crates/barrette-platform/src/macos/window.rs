@@ -568,7 +568,10 @@ define_class!(
                     self.send(barrette_ui::Event::FilesDropped(paths));
                     true
                 }
-                None => false,
+                None => {
+                    self.send(barrette_ui::Event::FilesLeft);
+                    false
+                }
             }
         }
     }

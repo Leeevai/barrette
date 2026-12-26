@@ -172,6 +172,11 @@ impl Presence {
         self.stays = stays;
     }
 
+    /// It does not stay open without the pointer any more.
+    pub fn go_along(&mut self) {
+        self.stays = false;
+    }
+
     /// Keeps it open until the pointer was there, if that is somewhere else.
     pub fn stay(&mut self) {
         self.stays = !self.inside;

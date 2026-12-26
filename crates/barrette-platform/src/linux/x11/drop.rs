@@ -3,9 +3,12 @@
 use super::{super::formats, link::Link, screens::Place};
 use barrette_draw::Point;
 use barrette_ui::Event;
-use x11rb::protocol::xproto::{
-    AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, SelectionNotifyEvent, Timestamp,
-    Window,
+use x11rb::protocol::{
+    xfixes::{ConnectionExt as _, SelectionEventMask},
+    xproto::{
+        AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, SelectionNotifyEvent,
+        Timestamp, Window,
+    },
 };
 
 /// Something that is held over the window.
@@ -25,6 +28,24 @@ pub(crate) struct Drops {
 }
 
 impl Drops {
+    pub fn new(link: &Link, window: Window) -> Self {
+        // Whoever drags something has this selection. When they crash, only the server can
+        // still say so.
+        let gone = SelectionEventMask::SELECTION_WINDOW_DESTROY
+            | SelectionEventMask::SELECTION_CLIENT_CLOSE;
+        link.conn
+            .xfixes_select_selection_input(window, link.atoms.XdndSelection, gone)
+            .ok();
+        Self::default()
+    }
+
+    /// Nothing is held over the window any more.
+    pub fn left(&mut self) -> Option<Event> {
+        let was_over = self.over().is_some();
+        *self = Self::default();
+        was_over.then_some(Event::FilesLeft)
+    }
+
     /// Another program says something about what it drags.
     pub fn told(
         &mut self,
@@ -62,9 +83,7 @@ impl Drops {
             return self.over();
         }
         if message.type_ == atoms.XdndLeave {
-            let was_over = self.over().is_some();
-            *self = Self::default();
-            return was_over.then_some(Event::FilesLeft);
+            return self.left();
         }
         if message.type_ == atoms.XdndDrop {
             self.dropped = true;

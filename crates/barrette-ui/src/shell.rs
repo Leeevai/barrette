@@ -218,7 +218,8 @@ impl Shell {
             Some(Event::FilesDropped(paths)) => {
                 let target = std::mem::take(&mut self.panel.local.target);
                 // That is where the pointer is, though it has not moved since.
-                self.memory.pointer = self.panel.local.dropping.take();
+                let at = self.panel.local.dropping.take();
+                self.memory.pointer = at.or(self.memory.pointer);
                 self.opened_for_files = false;
                 if state.settings.shelf.enabled {
                     self.panel.actions.push(match target {
@@ -260,6 +261,18 @@ impl Shell {
                 }
                 self.memory.dirty_all();
                 None
+            }
+            // This only happens when nothing is dragged. Whoever dragged them is gone, or lets
+            // go of them in a moment.
+            Some(Event::Moved(_) | Event::PressedOutside)
+                if self.panel.local.dropping.is_some() =>
+            {
+                self.panel.local.dropping = None;
+                if std::mem::take(&mut self.opened_for_files) {
+                    self.panel.presence.go_along();
+                }
+                self.memory.dirty_all();
+                event
             }
             other => other,
         }
@@ -1628,6 +1641,49 @@ mod tests {
             desk.wait(2.0);
             assert!(!desk.shell.is_open());
         }
+    }
+
+    #[test]
+    fn the_panel_closes_although_nobody_says_that_files_are_gone() {
+        let mut desk = Desk::new(Settings::default());
+        let place = Point::new(500.0, 80.0);
+        // The program that drags them crashes.
+        desk.send(Event::FilesOver(place));
+        desk.wait(2.0);
+        desk.point(place.x, place.y);
+        desk.wait(2.0);
+        assert!(desk.shell.is_open(), "the pointer is there");
+        desk.point(5.0, 900.0);
+        desk.wait(2.0);
+        assert!(!desk.shell.is_open());
+        // The pointer was somewhere else already.
+        for event in [Event::Moved(Point::new(5.0, 900.0)), Event::PressedOutside] {
+            desk.send(Event::FilesOver(place));
+            desk.wait(2.0);
+            assert!(desk.shell.is_open());
+            desk.send(event);
+            desk.wait(2.0);
+            assert!(!desk.shell.is_open());
+        }
+        // Escape closes it as well, and nothing is left of them.
+        desk.send(Event::FilesOver(place));
+        desk.wait(2.0);
+        desk.shell.close(&desk.state, desk.now);
+        desk.wait(2.0);
+        assert!(desk.shell.panel.local.dropping.is_none());
+    }
+
+    #[test]
+    fn files_are_taken_although_the_pointer_was_free_a_moment_before() {
+        let mut desk = Desk::new(Settings::default());
+        let place = Point::new(500.0, 80.0);
+        desk.send(Event::FilesOver(place));
+        desk.wait(2.0);
+        desk.point(place.x, place.y);
+        desk.send(Event::FilesDropped(vec!["/a.txt".into()]));
+        assert_eq!(desk.shell.memory.pointer, Some(place));
+        let taken = [Action::Shelve(vec!["/a.txt".into()])];
+        assert_eq!(desk.shell.take_actions(), taken);
     }
 
     #[test]
