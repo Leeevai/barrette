@@ -71,6 +71,8 @@ Versioning](https://semver.org/).
   ends in `.broken`.
 - What a later version wrote into these files stays in them too, and something that this one
   does not know costs nothing else.
+- A copied picture that was only half written, because the disk was full or the computer
+  went off, is not taken for the whole one when it is copied again.
 
 ## [0.4.0] - 2026-12-26
 

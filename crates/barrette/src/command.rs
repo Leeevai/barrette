@@ -161,7 +161,7 @@ impl Command {
         for (key, value) in changes {
             settings.set(key, &value);
         }
-        let written = files::write(&file, &settings.to_json());
+        let written = files::write(&file, settings.to_json());
         written.map_err(|error| format!("could not write {}: {error}", file.display()))?;
         Ok(String::new())
     }

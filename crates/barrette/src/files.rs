@@ -37,7 +37,7 @@ pub fn digest(bytes: &[u8]) -> u64 {
 
 /// Writes a file, and makes its folder if there is none. What was in the file
 /// stays whole until the new text is complete.
-pub fn write(path: &Path, text: &str) -> io::Result<()> {
+pub fn write(path: &Path, text: impl AsRef<[u8]>) -> io::Result<()> {
     let path = &target(path);
     if let Some(folder) = path.parent() {
         make_folder(folder)?;

@@ -4249,7 +4249,7 @@ mod tests {
         for files in [earlier, later] {
             let paths = KEPT.map(|name| folders.data.join(name));
             for (path, file) in paths.iter().zip(&files) {
-                files::write(path, &file.to_string()).unwrap();
+                files::write(path, file.to_string()).unwrap();
             }
             let mut host = Recorder::default();
             let mut app = App::new(Folders::under(&folder));

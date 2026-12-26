@@ -22,6 +22,8 @@ use std::{
 const THUMB_SIDE: usize = 100;
 /// The longest side it is shown with.
 const SHOWN_SIDE: usize = 96;
+/// What every whole PNG ends with.
+const PNG_END: &[u8] = b"IEND\xAE\x42\x60\x82";
 
 /// Where the history and its pictures are kept. Whatever is done with the files there
 /// happens one after the other, and nobody waits for it.
@@ -253,13 +255,14 @@ fn write_image(folder: &Path, png: &[u8], width: u32, height: u32) -> io::Result
     let digest = files::digest(png);
     let path = folder.join(format!("{digest:016x}.png"));
     let thumbnail = folder.join(format!("{digest:016x}.thumb.png"));
-    if !path.exists() {
-        fs::write(&path, png)?;
+    // Earlier versions could leave half of one behind.
+    if !fs::metadata(&path).is_ok_and(|about| about.len() == png.len() as u64) {
+        files::write(&path, png)?;
     }
-    if !thumbnail.exists() {
+    if !fs::read(&thumbnail).is_ok_and(|small| small.ends_with(PNG_END)) {
         let small = Picture::decode(png, THUMB_SIDE)
             .ok_or_else(|| io::Error::other("the picture cannot be read"))?;
-        fs::write(&thumbnail, small.pixels().to_png())?;
+        files::write(&thumbnail, small.pixels().to_png())?;
     }
     Ok(ClipContent::Image {
         width,
@@ -478,6 +481,31 @@ mod tests {
             assert!(file.starts_with(&after) && file.exists(), "{file:?}");
         }
         fs::remove_dir_all(&after).unwrap();
+    }
+
+    #[test]
+    fn half_a_picture_is_not_used_again() {
+        let folder = folder("half");
+        let store = open(&folder, Keep::Forever, "now");
+        let content = picture(&store, 8).recv().unwrap().unwrap();
+        let whole: Vec<Vec<u8>> = content
+            .stored()
+            .map(|file| fs::read(file).unwrap())
+            .collect();
+        for (file, whole) in content.stored().zip(&whole) {
+            fs::write(file, &whole[..whole.len() / 2]).unwrap();
+        }
+        let again = picture(&store, 8).recv().unwrap().unwrap();
+        assert_eq!(again, content);
+        for (file, whole) in content.stored().zip(&whole) {
+            assert!(fs::read(file).unwrap() == *whole, "{file}");
+        }
+        assert_eq!(
+            fs::read_dir(&folder).unwrap().count(),
+            2,
+            "and nothing else"
+        );
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
