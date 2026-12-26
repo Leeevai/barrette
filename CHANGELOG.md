@@ -73,6 +73,10 @@ Versioning](https://semver.org/).
   does not know costs nothing else.
 - A copied picture that was only half written, because the disk was full or the computer
   went off, is not taken for the whole one when it is copied again.
+- Two Barrettes never write to the same files. One that starts while another one is about to
+  end waits for it, and so does a command that changes a setting.
+- Commands reach Barrette again after a tool that cleans up has removed its socket, once the
+  panel was open.
 
 ## [0.4.0] - 2026-12-26
 

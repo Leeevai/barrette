@@ -198,6 +198,9 @@ socket in a folder that only you can open, or a named pipe on Windows that only 
 What programs say with `barrette say` can come thousands of times in a second. The interface
 is told at most ten times, and not at all while nobody could see it.
 
+Only one Barrette can write to the files: it has the file `lock` locked from its start until
+everything is written, and the next one waits for that, or until the first one answers.
+
 ## How it is tested
 
 Because the interface is a function of state and events, all of it runs without a screen.

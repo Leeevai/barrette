@@ -575,6 +575,9 @@ impl App {
         if wanted.clicks != self.watching.clicks {
             host.watch_clicks(wanted.clicks);
             if wanted.clicks {
+                if let Some(line) = &mut self.line {
+                    line.repair(host.proxy());
+                }
                 // Somebody may have opened it for what they have only just copied.
                 host.check_clipboard();
             }

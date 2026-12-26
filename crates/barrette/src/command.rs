@@ -134,7 +134,13 @@ impl Command {
         Ok(command)
     }
 
-    /// Does it without an Barrette that runs, as far as that is possible.
+    /// Whether it writes to files that only one Barrette can write to.
+    pub fn writes(&self) -> bool {
+        matches!(self, Self::Start { .. } | Self::Set(..) | Self::Theme(_))
+    }
+
+    /// Does it without an Barrette that runs, as far as that is possible. One that writes needs
+    /// the lock.
     pub fn alone(self, folders: &Folders) -> Result<String, String> {
         let file = folders.settings_file();
         let read = files::read(&file).map_err(|error| error.to_string());

@@ -13,6 +13,7 @@ mod disk;
 mod feeds;
 mod files;
 mod former;
+mod lock;
 mod notes;
 mod peeks;
 mod translator;
@@ -22,6 +23,7 @@ mod work;
 
 use barrette_platform::{Folders, Line};
 use command::Command;
+use lock::Lock;
 use std::{
     env,
     io::{ErrorKind, Write},
@@ -66,16 +68,22 @@ fn run(words: &[String]) -> Result<String, String> {
     }
     let folders = Folders::find();
     let here = env::current_dir().unwrap_or_default();
-    // The one that runs already knows best.
     let words = Command::from_here(words, &here)?;
-    if let Ok(said) = barrette_platform::ask(&folders, &words) {
-        return match command {
-            Command::Start { trace: true } => {
-                Err("it runs already, `barrette quit` ends it".into())
-            }
-            _ => said,
-        };
-    }
+    let ask = || barrette_platform::ask(&folders, &words).ok();
+    // The one that runs already knows best. One that ends right now still writes.
+    let lock = match ask() {
+        Some(said) => Err(said),
+        None if command.writes() => Lock::take(&folders.data, ask).map(Some),
+        None => Ok(None),
+    };
+    // It is there until the very end.
+    let _lock = match (lock, &command) {
+        (Ok(lock), _) => lock,
+        (Err(Ok(_)), Command::Start { trace: true }) => {
+            return Err("it runs already, `barrette quit` ends it".into());
+        }
+        (Err(said), _) => return said,
+    };
     match command {
         Command::Start { trace } => start(folders, trace),
         _ if former::has_left(&Folders::former(), &folders) => {

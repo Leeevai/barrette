@@ -51,6 +51,13 @@ impl Listener {
     }
 }
 
+/// Whether there is no socket.
+pub(crate) fn is_gone(folder: &Path) -> bool {
+    path(NAME, folder)
+        .symlink_metadata()
+        .is_err_and(|error| error.kind() == ErrorKind::NotFound)
+}
+
 /// Takes the socket away, so that nobody tries to connect to it.
 pub(crate) fn close(folder: &Path) {
     fs::remove_file(path(NAME, folder)).ok();

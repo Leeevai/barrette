@@ -28,19 +28,15 @@ fn kept_after(name: &str, end: impl FnOnce(&Path, &Child)) -> String {
     // Not for the first time.
     fs::write(&settings, "{}").unwrap();
     let mut program = barrette(&home).spawn().unwrap();
-    let answers = || {
-        barrette(&home)
-            .arg("get")
-            .output()
-            .unwrap()
-            .status
-            .success()
-    };
+    // This is done by the one that runs, even if that has only just begun, and `hide` by
+    // nobody else.
+    let ask = |words: &[&str]| barrette(&home).args(words).output().unwrap();
+    let early = ask(&["set", "panel.width", "611"]);
     let answered = (0..80).any(|_| {
         sleep(Duration::from_millis(250));
-        answers()
+        ask(&["hide"]).status.success()
     });
-    let set = barrette(&home).args(["set", "panel.width", "612"]).output();
+    let set = ask(&["set", "panel.width", "612"]);
     end(&home, &program);
     if !answered {
         program.kill().ok();
@@ -48,7 +44,8 @@ fn kept_after(name: &str, end: impl FnOnce(&Path, &Child)) -> String {
     program.wait().unwrap();
     let kept = fs::read_to_string(&settings).unwrap();
     fs::remove_dir_all(&home).ok();
-    assert!(answered && set.unwrap().status.success());
+    assert!(early.status.success(), "{early:?}");
+    assert!(answered && set.status.success(), "{set:?}");
     kept
 }
 

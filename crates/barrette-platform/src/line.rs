@@ -108,6 +108,21 @@ impl Line {
         })
     }
 
+    /// Makes the socket anew if somebody took it away, as tools that clean up do.
+    pub fn repair(&mut self, proxy: Proxy) {
+        #[cfg(unix)]
+        if self.listener.is_none() && crate::socket::is_gone(&self.folder) {
+            match listener(&self.folder) {
+                Ok(listener) => self.listener = Some(listener),
+                Err(error) => report!("barrette: commands cannot reach this one: {error}"),
+            }
+            self.listen(proxy);
+        }
+        // The system keeps pipes, and nobody else can take one away.
+        #[cfg(windows)]
+        drop(proxy);
+    }
+
     /// Sends everything that is asked for as a [`Message::Words`], until the
     /// program ends.
     pub fn listen(&mut self, proxy: Proxy) {
@@ -176,7 +191,7 @@ mod tests {
         let mut line = Line::open(&folders).unwrap();
         let second = Line::open(&folders).err().map(|error| error.kind());
         assert_eq!(second, Some(io::ErrorKind::AddrInUse), "there is only one");
-        line.listen(Proxy::new(|message| {
+        let proxy = Proxy::new(|message| {
             let Message::Words { words, answer } = message else {
                 panic!("nothing else is sent");
             };
@@ -185,11 +200,18 @@ mod tests {
                 "quit" => drop(answer),
                 _ => answer.give(Ok(words.join("+"))),
             }
-        }));
+        });
+        line.listen(proxy.clone());
         let said = |text: &str| ask(&folders, &words(text)).unwrap();
         assert_eq!(said("set a.b c\nd"), Ok("set+a.b+c\nd".into()));
         assert_eq!(said("fail"), Err("it could not\nbe done".into()));
         assert!(said("quit").is_err(), "it did not answer");
+        if cfg!(unix) {
+            std::fs::remove_dir_all(&folders.runtime).unwrap();
+            assert!(ask(&folders, &words("next")).is_err());
+        }
+        line.repair(proxy);
+        assert_eq!(said("next"), Ok("next".into()));
         drop(line);
         // The system takes a pipe away when the program is gone, and not before.
         if cfg!(unix) {
