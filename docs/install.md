@@ -29,13 +29,29 @@ to update.
 ### By hand
 
 1. Open the `.dmg` file and drag Barrette into *Applications*.
-2. Start Barrette. macOS says that it was not opened, since Apple could not verify it. Click
-   *Done*.
-3. Open *System Settings* and *Privacy & Security*, scroll down, and click *Open Anyway*.
+2. Start Barrette. macOS refuses:
+
+   > **“Barrette” Not Opened**<br>
+   > Apple could not verify “Barrette” is free of malware that may harm your Mac or compromise
+   > your privacy.
+
+   Click *Done*. The blue button, *Move to Trash*, would delete it.
+3. Open *System Settings* and *Privacy & Security*, and scroll down to *“Barrette” was blocked
+   to protect your Mac*. Click *Open Anyway*.
+4. The warning comes once more, with other buttons:
+
+   > **Open “Barrette”?**<br>
+   > Apple is not able to verify that it is free from malware that could harm your Mac or
+   > compromise your privacy. Don’t open this unless you are certain it is from a
+   > trustworthy source.
+
+   Click *Open Anyway* if you trust it, and not the blue *Move to Trash*. macOS wants the
+   password of an administrator for that.
 
 This is [Apple's way](https://support.apple.com/en-us/102445) to open any application that
 Apple has not looked at. Being looked at takes a paid account for developers, which Barrette
-does not have. macOS asks only once for each version.
+does not have. macOS asks only once for each version of Barrette. These are the words of macOS
+15 and 26, and others may put it differently.
 
 One command does the same. It takes away the mark that a browser left on the application:
 
