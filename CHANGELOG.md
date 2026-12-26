@@ -21,6 +21,9 @@ Versioning](https://semver.org/).
   *Filter*, *Another camera* is *Switch camera*, and *Get it*, beside a new version, is
   *Download*. What you can do with a counter is behind *More*: *Edit*, *Reset*, *Move left*,
   *Move right* and *Delete*.
+- What empties the shelf is right behind the last file, with an ✕ and the word *Clear*,
+  instead of a broom at the far end. The button that clears the clipboard history shows a
+  bin.
 
 ### Fixed
 

@@ -486,7 +486,7 @@ fn clear(ui: &mut Ui, area: &mut Rect, state: &State, panel: &mut Panel) -> bool
         }
     } else {
         let place = area.cut_right(FILTER);
-        let response = ui.icon_button("clear", place, Icon::Broom, 15.0, false);
+        let response = ui.icon_button("clear", place, Icon::Trash, 15.0, false);
         ui.tip(&response, place, "Clear all that is not pinned");
         if panel.local.found.groups.len() > 1 {
             // It is not one of the icons that only change what is shown.

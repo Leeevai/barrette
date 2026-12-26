@@ -3159,10 +3159,11 @@ mod tests {
         host.time = 5.0;
         app.wake(&mut host);
         app.wake(&mut host);
-        // The button that takes everything off the shelf is at its right end.
+        // The button that takes everything off the shelf is right behind the files.
         let body = app.shell.body(host.time);
-        let broom = Point::new(body.right() - 35.0, body.bottom() - 80.0);
-        app.event(&mut host, Event::Moved(broom));
+        let left = body.x + app.state.settings.appearance.padding;
+        let clear = Point::new(left + 369.0, body.bottom() - 80.0);
+        app.event(&mut host, Event::Moved(clear));
         app.event(
             &mut host,
             Event::Pressed {

@@ -1377,7 +1377,7 @@ fn click_the_field(shell: &mut Shell, state: &State, now: f64) {
     click(shell, state, (x, 49.0), Button::Primary, now);
 }
 
-/// Clicks on the broom of the clipboard once.
+/// Clicks on what clears the clipboard once.
 fn ask_to_clear(shell: &mut Shell, state: &State, now: f64) {
     click(shell, state, (508.0, 49.0), Button::Primary, now);
 }

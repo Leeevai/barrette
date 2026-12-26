@@ -16,7 +16,7 @@ ICONS = """
 airplane-tilt app-window arrow-clockwise arrow-counter-clockwise arrow-down
 arrow-elbow-down-left arrow-right arrow-square-out arrow-up arrows-down-up arrows-left-right arrows-out at backspace barbell
 battery-charging battery-empty battery-full battery-high battery-low battery-medium bell
-bell-ringing bluetooth book-open bookmark-simple brain briefcase broadcast broom calculator
+bell-ringing bluetooth book-open bookmark-simple brain briefcase broadcast calculator
 cake calendar-blank camera camera-rotate caret-down caret-left caret-right caret-up chart-bar chart-donut chart-line
 chat-circle check check-circle check-square circles-four clipboard clipboard-text clock cloud-arrow-down code
 coffee compass confetti copy copy-simple cpu crop cursor-click desktop device-mobile dots-six-vertical

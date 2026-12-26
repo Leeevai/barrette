@@ -11,6 +11,8 @@ const SHARE: f32 = 0.34;
 /// How wide a file is at least, and at most.
 const TILE: (f32, f32) = (80.0, 112.0);
 const GAP: f32 = 4.0;
+/// Room for what takes all of them off.
+const CLEAR: f32 = 34.0;
 /// Longest side of the picture of a file.
 const PICTURE: f32 = 46.0;
 /// How far the pointer goes with the button held before a file is dragged.
@@ -121,17 +123,17 @@ fn shelf_zone(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel) {
         empty(ui, area, panel);
         return;
     }
-    let side = area.cut_right(34.0);
-    let place = side.centered(28.0, 28.0);
-    let response = ui.icon_button("clear-shelf", place, Icon::Broom, 15.0, false);
-    ui.tip(&response, place, "Take everything off the shelf");
-    if response.clicked {
-        panel.actions.push(Action::ClearShelf);
-    }
+    let mut side = area.cut_right(CLEAR);
     let mut row = area.inset_xy(0.0, 6.0);
     row.cut_left(6.0);
     let wide = tile_width(items.len(), row.w);
     let width = items.len() as f32 * (wide + GAP) - GAP;
+    // Right behind the last file, whose place it takes when that one is taken off.
+    let left = row.x + (width + GAP).min(row.w);
+    side.x = ui.ease_from(Id::new("clear-shelf-place"), left, left, 0.22, area);
+    if clear(ui, side) {
+        panel.actions.push(Action::ClearShelf);
+    }
     show_new(ui, row, wide, items, panel);
     press_keys(ui, row, wide, items, panel);
     let tabbed = ui.memory.tabbed();
@@ -149,6 +151,33 @@ fn shelf_zone(ui: &mut Ui, mut area: Rect, state: &State, panel: &mut Panel) {
             }
         }
     });
+}
+
+/// Takes all files off the shelf. The word is there if it fits.
+fn clear(ui: &mut Ui, side: Rect) -> bool {
+    let look = ui.look;
+    let style = look.dim(10.0).align(Align::Center);
+    let place = side.centered(side.w - 2.0, 40.0);
+    let has_word = ui.canvas.measure("Clear", &style, f32::MAX).w <= place.w;
+    let place = if has_word {
+        place
+    } else {
+        side.centered(28.0, 28.0)
+    };
+    let id = Id::new("clear-shelf");
+    let response = ui.tile(id, place, 10.0);
+    ui.tip(&response, place, "Clear the shelf");
+    let lit = ui.ease_bool(id.part("icon"), response.hovered, place);
+    let color = look.symbol.mix(look.text, lit);
+    let mut rows = place;
+    if has_word {
+        let word = rows.cut_bottom(17.0);
+        ui.silent(|ui| ui.text(word, "Clear", &TextStyle { color, ..style }));
+    }
+    let size = 15.0 * (1.0 - 0.1 * ui.pressed(id, &response, place));
+    let sign = rows.centered(size, size);
+    ui.canvas.icon(sign, Icon::XCircle, look.icons, color);
+    response.clicked
 }
 
 /// Goes to files that have come since the page was shown last. They are at the end.
@@ -245,7 +274,7 @@ fn draw_tile(ui: &mut Ui, tile: Rect, item: &ShelfItem, state: &State, panel: &m
             (Icon::Broadcast, share_name(), Action::Share(paths)),
             (
                 Icon::XCircle,
-                "Take off the shelf",
+                "Remove from the shelf",
                 Action::Unshelve(item.id),
             ),
         ]
@@ -273,7 +302,7 @@ fn draw_tile(ui: &mut Ui, tile: Rect, item: &ShelfItem, state: &State, panel: &m
     if response.hovered {
         let corner = Rect::new(tile.right() - 22.0, tile.y + 2.0, 20.0, 20.0);
         let off = ui.icon_button(id.part("off"), corner, Icon::XCircle, 14.0, false);
-        ui.tip(&off, corner, "Take off the shelf");
+        ui.tip(&off, corner, "Remove from the shelf");
         if off.clicked {
             panel.actions.push(Action::Unshelve(item.id));
         }
@@ -339,7 +368,7 @@ mod tests {
     /// Where the first file begins.
     const LEFT: f32 = SEND + 10.0 + 6.0;
     /// How much room there is for them.
-    const ROOM: f32 = AREA.w - LEFT - 34.0;
+    const ROOM: f32 = AREA.w - LEFT - CLEAR;
 
     fn with_files(names: &[&str]) -> (State, Panel) {
         let screen = Screen {
@@ -377,7 +406,8 @@ mod tests {
     fn enter_opens_the_file_that_tab_went_to() {
         let (state, mut panel) = with_files(&["a.txt", "b.txt"]);
         let mut bench = Bench::new(500, 110);
-        // Before them come the place to send them from and the broom.
+        // Before them come the place to send them from and the one
+        // that takes all of them off.
         for key in [Key::Tab, Key::Tab, Key::Tab, Key::Enter] {
             let held = crate::Modifiers::default();
             bench.send(crate::Event::Key { key, held }, |ui| {
@@ -477,7 +507,18 @@ mod tests {
         bench.click(corner, 18.0, |ui| draw(ui, AREA, &state, &mut panel));
         assert_eq!(panel.actions, [Action::Unshelve(id)]);
         panel.actions.clear();
-        bench.click(500.0 - 17.0, 55.0, |ui| draw(ui, AREA, &state, &mut panel));
+        // It is right behind the last one.
+        let clear = LEFT + 2.0 * (tile_width(2, ROOM) + GAP) + CLEAR / 2.0;
+        bench.click(clear, 55.0, |ui| draw(ui, AREA, &state, &mut panel));
+        assert_eq!(panel.actions, [Action::ClearShelf]);
+    }
+
+    #[test]
+    fn clear_stays_in_sight_beside_many_files() {
+        let (state, mut panel) = with_files(&["a", "b", "c", "d", "e", "f", "g"]);
+        let mut bench = Bench::new(500, 110);
+        let clear = AREA.w - CLEAR / 2.0;
+        bench.click(clear, 55.0, |ui| draw(ui, AREA, &state, &mut panel));
         assert_eq!(panel.actions, [Action::ClearShelf]);
     }
 
