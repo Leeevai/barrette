@@ -32,7 +32,7 @@ pub(crate) fn open_link(link: &str) {
         let link = link.to_owned();
         on_the_side(move || execute(&link, None));
     } else {
-        eprintln!("barrette: this is not a link that can be opened");
+        report!("barrette: this is not a link that can be opened");
     }
 }
 
@@ -108,7 +108,7 @@ pub(crate) fn on_the_side(job: impl FnOnce() -> Result<()> + Send + 'static) {
     let work = move || {
         let _com = Com::start(COINIT_APARTMENTTHREADED);
         if let Err(error) = job() {
-            eprintln!(
+            report!(
                 "barrette: the system could not open it: {}",
                 error.message()
             );

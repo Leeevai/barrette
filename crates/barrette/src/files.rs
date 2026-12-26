@@ -74,7 +74,7 @@ impl Kept {
             Ok(_) => format!("it is kept as {}", aside.display()),
             Err(error) => format!("it could not be kept: {error}"),
         };
-        eprintln!(
+        report!(
             "barrette: cannot read {}: {why}; {done}",
             self.path.display()
         );

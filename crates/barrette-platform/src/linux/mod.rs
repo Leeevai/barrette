@@ -450,7 +450,7 @@ impl Host for LinuxHost {
             self.bus.send(Order::Shortcuts(chords));
         }
         for keys in &failed {
-            eprintln!("barrette: cannot register the shortcut {keys}");
+            report!("barrette: cannot register the shortcut {keys}");
         }
         failed
     }

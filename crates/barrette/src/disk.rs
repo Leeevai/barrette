@@ -159,7 +159,7 @@ impl Disk {
         while let Some(since) = queue.works {
             let left = PATIENCE.saturating_sub(since.elapsed());
             if left.is_zero() {
-                eprintln!("barrette: the disk does not answer, so nobody waits for it");
+                report!("barrette: the disk does not answer, so nobody waits for it");
                 queue.hangs = true;
                 break;
             }
@@ -209,7 +209,7 @@ impl Disk {
 
 fn write(file: &Path, text: &str, lost: impl FnOnce()) {
     if let Err(error) = files::write(file, text) {
-        eprintln!("barrette: could not write {}: {error}", file.display());
+        report!("barrette: could not write {}: {error}", file.display());
         lost();
     }
 }

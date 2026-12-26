@@ -3,6 +3,9 @@
 // Otherwise, Windows would open a console for it.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+#[macro_use]
+extern crate barrette_core;
+
 mod app;
 mod clips;
 mod command;
@@ -47,7 +50,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprintln!("barrette: {error}");
+            report!("barrette: {error}");
             ExitCode::FAILURE
         }
     }
@@ -94,7 +97,7 @@ fn leave_link() {
         // This only comes back when it did not work.
         let words = env::args_os().skip(1);
         let error = process::Command::new(&program).args(words).exec();
-        eprintln!("barrette: cannot start {}: {error}", program.display());
+        report!("barrette: cannot start {}: {error}", program.display());
     }
 }
 
@@ -108,7 +111,7 @@ fn start(folders: Folders, trace: bool) -> Result<String, String> {
             return Err("it runs already, but does not answer".into());
         }
         Err(error) => {
-            eprintln!("barrette: commands cannot reach this one: {error}");
+            report!("barrette: commands cannot reach this one: {error}");
             None
         }
     };

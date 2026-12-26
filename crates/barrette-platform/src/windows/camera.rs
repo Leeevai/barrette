@@ -447,7 +447,7 @@ mod tests {
         let _com = Com::start(COINIT_MULTITHREADED);
         // A server may come without all of this.
         let Some(kit) = Kit::load() else {
-            eprintln!("There is no Media Foundation here.");
+            report!("There is no Media Foundation here.");
             return;
         };
         let path = std::env::temp_dir().join(format!("barrette-{}.avi", std::process::id()));

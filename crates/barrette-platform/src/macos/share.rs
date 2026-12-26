@@ -91,7 +91,7 @@ fn start(what: &NSURL, is_app: bool) {
     let done = RcBlock::new(move |_: *mut NSRunningApplication, error: *mut NSError| {
         if let Some(error) = unsafe { error.as_ref() } {
             let name = name.as_deref().unwrap_or_default();
-            eprintln!(
+            report!(
                 "barrette: cannot open {name}: {}",
                 error.localizedDescription()
             );

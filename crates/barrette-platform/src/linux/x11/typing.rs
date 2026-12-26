@@ -57,7 +57,7 @@ impl Typing {
         if !keys.is_some_and(|keys| unsafe { keys.ask(connection) }) {
             static SAID: Once = Once::new();
             SAID.call_once(|| {
-                eprintln!("barrette: cannot read the keyboard, which takes libxkbcommon-x11");
+                report!("barrette: cannot read the keyboard, which takes libxkbcommon-x11");
             });
         }
     }

@@ -38,7 +38,7 @@ impl Shortcuts {
             match self.register(keys) {
                 Ok(()) => self.requests.push(request.clone()),
                 Err(error) => {
-                    eprintln!("barrette: cannot register the shortcut {keys}: {error}");
+                    report!("barrette: cannot register the shortcut {keys}: {error}");
                     failed.push(keys.clone());
                 }
             }

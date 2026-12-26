@@ -84,7 +84,7 @@ impl Folder {
                         }
                     }
                     Err(error) => {
-                        eprintln!("barrette: could not write {}: {error}", path.display());
+                        report!("barrette: could not write {}: {error}", path.display());
                         lock(&lost).push(file);
                         proxy.send(Message::NotesLost);
                     }
@@ -116,7 +116,7 @@ impl Folder {
             if path.exists()
                 && let Err(error) = trash(&path.to_string_lossy())
             {
-                eprintln!("barrette: could not delete {}: {error}", path.display());
+                report!("barrette: could not delete {}: {error}", path.display());
             }
         });
     }

@@ -41,7 +41,7 @@ impl Tray {
         // The tray may start later than this program.
         match item.assume_sni_available(true).spawn().await {
             Ok(handle) => self.shown = Some(handle),
-            Err(error) => eprintln!("barrette: cannot show an icon in the tray: {error}"),
+            Err(error) => report!("barrette: cannot show an icon in the tray: {error}"),
         }
     }
 }

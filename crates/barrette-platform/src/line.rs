@@ -121,7 +121,7 @@ impl Line {
                     Ok(stream) => {
                         pause = PAUSES.0;
                         if let Err(error) = answer(stream, &proxy) {
-                            eprintln!("barrette: could not answer a command: {error}");
+                            report!("barrette: could not answer a command: {error}");
                         }
                     }
                     // Often, whoever it was is just gone already.

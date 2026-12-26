@@ -56,7 +56,7 @@ pub(crate) fn open(what: &str, token: Option<&str>) {
         None => vec!["xdg-open".into(), what.into()],
     };
     if let Err(error) = start(&words, token) {
-        eprintln!("barrette: cannot open {what}: {error}");
+        report!("barrette: cannot open {what}: {error}");
     }
 }
 

@@ -73,6 +73,11 @@ zbus = { version = "6", default-features = false, features = ["default-rt", "pro
 zeno = "0.3"
 zruntime = { version = "0.2", default-features = false, features = ["helper", "mpmc", "unblock"] }
 
+# These end the program when nobody can take what they print. `report!` does not.
+[workspace.lints.clippy]
+print_stderr = "warn"
+print_stdout = "warn"
+
 [profile.release]
 codegen-units = 1
 lto = true

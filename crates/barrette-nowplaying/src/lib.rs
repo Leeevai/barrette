@@ -126,8 +126,14 @@ fn notification_name(pointer: *mut c_void, symbol: &CStr) -> String {
 /// Says on the error output what happens, when `BARRETTE_TRACE` is set.
 fn trace(what: impl FnOnce() -> String) {
     if std::env::var_os("BARRETTE_TRACE").is_some() {
-        eprintln!("barrette-nowplaying: {}", what());
+        report(&what());
     }
+}
+
+/// Says something on the error output. Unlike `eprintln!`, this does not end the program when
+/// nobody can take it.
+fn report(what: &str) {
+    writeln!(io::stderr(), "barrette-nowplaying: {what}").ok();
 }
 
 static FUNCTIONS: OnceLock<MediaRemote> = OnceLock::new();
@@ -144,7 +150,7 @@ pub extern "C" fn barrette_nowplaying_main(_interpreter: *mut c_void, _subroutin
     let loaded = match MediaRemote::load() {
         Ok(functions) => functions,
         Err(error) => {
-            eprintln!("barrette-nowplaying: {error}");
+            report(&error.to_string());
             std::process::exit(2);
         }
     };

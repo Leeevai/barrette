@@ -118,7 +118,7 @@ pub(crate) async fn shortcuts(
         }
     });
     let Some(session) = session else {
-        eprintln!("{hint}");
+        report!("{hint}");
         return Ok(());
     };
     let session = Session {
@@ -143,7 +143,7 @@ pub(crate) async fn shortcuts(
         .await?
         .is_none()
     {
-        eprintln!("barrette: the desktop did not register the shortcuts");
+        report!("barrette: the desktop did not register the shortcuts");
     }
     while let Some(press) = pressed.next().await {
         let press = press?;

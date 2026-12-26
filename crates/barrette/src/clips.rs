@@ -103,7 +103,7 @@ impl Store {
         };
         match serde_json::to_string(history) {
             Ok(text) => self.disk.write_first(file, text),
-            Err(error) => eprintln!("barrette: could not save the clipboard history: {error}"),
+            Err(error) => report!("barrette: could not save the clipboard history: {error}"),
         }
     }
 
@@ -144,7 +144,7 @@ impl Store {
                 // There may be some from an earlier copy.
                 fs::remove_file(&path).ok();
             } else if let Err(error) = write_styles(&path, &text.styled) {
-                eprintln!("barrette: could not keep the formatting: {error}");
+                report!("barrette: could not keep the formatting: {error}");
             }
         });
         ClipContent::Text {
@@ -166,7 +166,7 @@ impl Store {
         self.disk.later(move || {
             let content = write_image(&folder, &png, width, height);
             let content = content.inspect_err(|error| {
-                eprintln!("barrette: could not keep a copied picture: {error}");
+                report!("barrette: could not keep a copied picture: {error}");
             });
             done(content.ok());
         });
@@ -218,7 +218,7 @@ impl Store {
                 let path = path.clone();
                 self.disk.meanwhile(move || {
                     let png = fs::read(path).inspect_err(|error| {
-                        eprintln!("barrette: could not read a kept picture: {error}");
+                        report!("barrette: could not read a kept picture: {error}");
                     });
                     done(png.ok().map(|png| Clip::Image { png, width, height }));
                 });
@@ -272,7 +272,7 @@ fn read_styles(path: &str) -> Vec<(String, Vec<u8>)> {
         Ok(styles)
     });
     let styles = read.unwrap_or_else(|error| {
-        eprintln!("barrette: could not read the formatting: {error}");
+        report!("barrette: could not read the formatting: {error}");
         Vec::new()
     });
     let bytes = |text: String| text.chars().map(|c| c as u8).collect();

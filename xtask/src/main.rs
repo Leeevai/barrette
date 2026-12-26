@@ -1,5 +1,8 @@
 //! Chores for working on Barrette. Run them with `cargo xtask NAME`.
 
+// Whoever runs one reads what it says, and may as well see it end.
+#![allow(clippy::print_stderr, clippy::print_stdout)]
+
 mod demo;
 mod film;
 mod frames;

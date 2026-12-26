@@ -36,7 +36,7 @@ pub fn take_over(from: &Folders, to: &Folders) -> bool {
         }
         let made = to.parent().map_or(Ok(()), files::make_folder);
         if let Err(error) = made.and_then(|()| carry(&from, &to)) {
-            eprintln!("barrette: could not take over {}: {error}", from.display());
+            report!("barrette: could not take over {}: {error}", from.display());
         }
     };
     for name in DATA {

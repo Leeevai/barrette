@@ -31,7 +31,7 @@ pub fn end() {
     }
     sleep(WRITING);
     if runs() {
-        eprintln!("barrette: Oriel, as {NAME} was called before, still runs");
+        report!("barrette: Oriel, as {NAME} was called before, still runs");
     }
 }
 

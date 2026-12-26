@@ -56,6 +56,8 @@ Versioning](https://semver.org/).
   Before, the panel could then stand still until the pointer came.
 - A long title in a notice, such as that of an event, is only cut off where there really is
   no room for it. Before, it never got more than 70% of the line.
+- Barrette goes on when nobody can take what it says on the error output any more, because
+  the terminal was closed or the disk with the log is full. Before, that ended it.
 
 ## [0.4.0] - 2026-12-26
 

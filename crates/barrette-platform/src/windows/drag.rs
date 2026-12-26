@@ -50,7 +50,7 @@ pub(crate) fn run(window: HWND) {
     let data = match data(&paths) {
         Ok(data) => data,
         Err(error) => {
-            eprintln!("barrette: cannot drag this: {}", error.message());
+            report!("barrette: cannot drag this: {}", error.message());
             return;
         }
     };
@@ -60,7 +60,7 @@ pub(crate) fn run(window: HWND) {
     // Whoever takes them may not move them away.
     let allowed = DROPEFFECT_COPY | DROPEFFECT_LINK;
     let done = unsafe { SHDoDragDrop(Some(window), &data, None, allowed) }
-        .inspect_err(|error| eprintln!("barrette: cannot drag this: {}", error.message()))
+        .inspect_err(|error| report!("barrette: cannot drag this: {}", error.message()))
         .unwrap_or(DROPEFFECT_NONE);
     let files = AWAY.take();
     with(move |runtime| {

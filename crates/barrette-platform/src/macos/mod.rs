@@ -462,7 +462,7 @@ impl Host for MacHost {
             let (gate, proxy) = Gate::new(self.proxy.clone());
             match media::Helper::start(proxy, trace) {
                 Ok(helper) => self.media = Some((gate, helper)),
-                Err(error) => eprintln!("barrette: cannot read what plays: {error}"),
+                Err(error) => report!("barrette: cannot read what plays: {error}"),
             }
         } else if !on {
             self.media = None;
@@ -646,7 +646,7 @@ impl Host for MacHost {
         if self.shortcuts.is_none() {
             match keys::Shortcuts::new(self.proxy.clone()) {
                 Ok(shortcuts) => self.shortcuts = Some(shortcuts),
-                Err(error) => eprintln!("barrette: shortcuts are not available: {error}"),
+                Err(error) => report!("barrette: shortcuts are not available: {error}"),
             }
         }
         match &mut self.shortcuts {

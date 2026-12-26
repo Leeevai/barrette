@@ -445,7 +445,7 @@ fn read_picture(link: &str, trace: bool) -> Option<Vec<u8>> {
     if trace {
         let length = bytes.as_ref().map_or(0, Vec::len);
         let shown: String = link.chars().take(80).collect();
-        eprintln!("barrette: {length} bytes of artwork from {shown}");
+        report!("barrette: {length} bytes of artwork from {shown}");
     }
     bytes.filter(|bytes| !bytes.is_empty())
 }

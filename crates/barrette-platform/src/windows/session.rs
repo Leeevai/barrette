@@ -17,7 +17,7 @@ const NAME: PCWSTR = w!("Name");
 /// is gone when they log off is what comes closest to a restart.
 pub(crate) fn name() -> String {
     find(FOLDER, FORMER).unwrap_or_else(|error| {
-        eprintln!("barrette: cannot name this session: {error}");
+        report!("barrette: cannot name this session: {error}");
         "unknown".into()
     })
 }

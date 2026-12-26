@@ -79,7 +79,7 @@ impl Clipboard {
             }
         };
         if let Err(error) = done {
-            eprintln!("barrette: cannot follow the clipboard: {error}");
+            report!("barrette: cannot follow the clipboard: {error}");
         }
     }
 
@@ -170,7 +170,7 @@ fn read(window: HWND) -> Option<Message> {
 fn write(window: HWND, clip: &Clip) {
     let formats = formats(clip);
     let Some(open) = Open::new(window, PATIENT) else {
-        eprintln!("barrette: another program does not let go of the clipboard");
+        report!("barrette: another program does not let go of the clipboard");
         return;
     };
     unsafe { EmptyClipboard() }.ok();

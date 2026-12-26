@@ -67,7 +67,7 @@ impl Bus {
         let (known, reading) = (taste.clone(), desk.reading.clone());
         let work = move || {
             if let Err(error) = zruntime::block_on(work(&inbox, &known, &desk)) {
-                eprintln!("barrette: cannot talk to other programs: {error}");
+                report!("barrette: cannot talk to other programs: {error}");
             }
         };
         let thread = std::thread::Builder::new().name("bus".into());
@@ -111,7 +111,7 @@ type Watch = Task<(), Shared>;
 fn listen(work: impl Future<Output = zbus::Result<()>> + Send + 'static) -> Watch {
     zruntime::spawn(async move {
         if let Err(error) = work.await {
-            eprintln!("barrette: cannot listen on the bus: {error}");
+            report!("barrette: cannot listen on the bus: {error}");
         }
     })
 }

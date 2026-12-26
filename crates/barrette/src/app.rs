@@ -698,7 +698,7 @@ impl App {
         if self.trace
             && let Err(error) = &events
         {
-            eprintln!("barrette: a calendar could not be read: {error}");
+            report!("barrette: a calendar could not be read: {error}");
         }
         let error = events.as_ref().err().map(String::as_str);
         self.feeds.heard(link, kept, error, times);
@@ -816,7 +816,7 @@ impl App {
             Action::Share(paths) => {
                 self.state.unsent = host.share(&paths).err();
                 if let Some(why) = &self.state.unsent {
-                    eprintln!("barrette: cannot send files: {why}");
+                    report!("barrette: cannot send files: {why}");
                 }
             }
             Action::Timer(command) => {
@@ -939,7 +939,7 @@ impl App {
             "general.launch_at_login" => {
                 let wanted = self.state.settings.general.launch_at_login;
                 if let Err(error) = host.open_at_login(wanted) {
-                    eprintln!("barrette: could not change opening at login: {error}");
+                    report!("barrette: could not change opening at login: {error}");
                     self.state.settings.general.launch_at_login = !wanted;
                 }
             }
@@ -1007,7 +1007,7 @@ impl App {
     /// Takes in what the computer does by itself.
     fn system(&mut self, host: &mut dyn Host, event: SystemEvent) {
         if self.trace {
-            eprintln!("barrette: the system says {event:?}");
+            report!("barrette: the system says {event:?}");
         }
         match event {
             SystemEvent::Resting => self.resting = true,
@@ -1568,7 +1568,7 @@ impl App {
         }
         let shows = matches!(self.state.camera, Camera::On(_));
         if self.trace && !(shows && matches!(sight, Sight::Picture(_))) {
-            eprintln!("barrette: the camera says {sight:?}");
+            report!("barrette: the camera says {sight:?}");
         }
         self.camera_due = None;
         match sight {
@@ -1652,7 +1652,7 @@ impl App {
                 let pixels = cover.picture.pixels();
                 format!("{} x {} pixels of", pixels.width(), pixels.height())
             });
-            eprintln!(
+            report!(
                 "barrette: {} \"{}\" by \"{}\" from {}, {artwork} artwork",
                 if state.playing {
                     "playing"
@@ -1713,7 +1713,7 @@ impl Handler for App {
         self.choose_display(host);
         if self.trace {
             let displays = host.displays();
-            eprintln!(
+            report!(
                 "barrette: {} displays, the panel goes on {:?}",
                 displays.len(),
                 displays.get(self.display).map(|d| &d.name)
@@ -1754,7 +1754,7 @@ impl Handler for App {
         if self.took_over && self.state.settings.general.launch_at_login {
             // The system only knows it by its former name.
             if let Err(error) = host.open_at_login(true) {
-                eprintln!("barrette: could not change opening at login: {error}");
+                report!("barrette: could not change opening at login: {error}");
             }
         }
         // The list of login items is the system's, and may have been changed there.

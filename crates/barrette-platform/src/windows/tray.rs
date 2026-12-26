@@ -143,7 +143,7 @@ pub(crate) fn new_taskbar() -> u32 {
 /// system does not come back before that, but calls the window meanwhile.
 pub(crate) fn show_menu(window: HWND, at: POINT) {
     let chosen = unsafe { choose(window, at) }.unwrap_or_else(|error| {
-        eprintln!("barrette: cannot show the menu: {}", error.message());
+        report!("barrette: cannot show the menu: {}", error.message());
         None
     });
     if let Some(request) = chosen.and_then(menu::request) {

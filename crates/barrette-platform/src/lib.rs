@@ -8,6 +8,9 @@
 
 #![warn(missing_docs)]
 
+#[macro_use]
+extern crate barrette_core;
+
 mod battery;
 mod camera;
 mod clock;
