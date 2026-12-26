@@ -183,6 +183,8 @@ as a whole: what was in it stays until the new text is complete.
 
 A command such as `barrette next` is handed to the Barrette that runs already, through a
 socket in a folder that only you can open, or a named pipe on Windows that only you can use.
+What programs say with `barrette say` can come thousands of times in a second. The interface
+is told at most ten times, and not at all while nobody could see it.
 
 ## How it is tested
 

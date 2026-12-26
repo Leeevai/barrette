@@ -10,6 +10,7 @@ use crate::{
     motion::{FRAME, Spring},
     news::{self, News},
     pages,
+    said::{self, Said},
     spoken::Kind,
     thumbs::Thumbs,
     transition::{Ends, Extent, Passage, Pose, Sight, Springs, Turn, Way},
@@ -157,7 +158,7 @@ impl Panel {
     /// is beside that of an empty one.
     fn closed_size(&self, state: &State) -> (Size, f32) {
         match self.stage() {
-            Stage::Peek => news::size(state, &self.place, &self.glances),
+            Stage::Peek => news::size(state, &self.place, &self.glances, self.news.as_ref()),
             Stage::Closed | Stage::Open => closed::size(state, &self.place, &self.glances),
         }
     }
@@ -272,6 +273,20 @@ impl Panel {
     pub fn reach(&self, now: f64) -> Rect {
         let beside = self.beside(now).unwrap_or_default();
         self.body(now).union(beside).union(self.goal())
+    }
+
+    /// What a program says below the closed shape. Clicks there have nothing to do with the
+    /// panel.
+    pub fn said(&self) -> Option<&Said> {
+        match (&self.news, self.presence.stage()) {
+            (Some(News::Said(said)), Stage::Peek) => Some(said),
+            _ => None,
+        }
+    }
+
+    /// Where the notice is.
+    pub fn row(&self, now: f64) -> Rect {
+        news::row(self.body(now), &self.place)
     }
 
     /// Asks for something. When that opens a link, the panel closes too, since it would
@@ -567,7 +582,9 @@ impl Panel {
             let look = std::mem::replace(&mut ui.look, ui.closed);
             ui.faded(seen, |ui| {
                 closed::draw(ui, body, state, self);
-                if !ui.describes() {
+                if ui.describes() {
+                    said::describe(ui, news::row(body, &self.place), self);
+                } else {
                     news::draw(ui, body, state, self);
                 }
             });

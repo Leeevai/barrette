@@ -10,6 +10,7 @@ use barrette_core::{
     media::MediaState,
     notes::Notes,
     region::Region,
+    sayings::Saying,
     settings::{Clock, Dates, Numbers, Settings, WeekStart},
     shelf::Shelf,
     sound::Sound,
@@ -47,6 +48,8 @@ pub struct State {
     pub battery: Option<BatteryInfo>,
     /// Where the sound comes out, while somebody wants to know.
     pub sound: Sound,
+    /// What another program says, and how many others have something that goes on.
+    pub said: Option<(Saying, usize)>,
     /// The last measurement, once there is one.
     pub stats: Option<StatsSnapshot>,
     /// When it came, on the clock that the interface goes by.
@@ -156,6 +159,7 @@ impl State {
             cover: None,
             battery: None,
             sound: Sound::default(),
+            said: None,
             stats: None,
             measured: f64::NEG_INFINITY,
             screens: Vec::new(),

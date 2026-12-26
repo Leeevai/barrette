@@ -6,6 +6,14 @@ Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `barrette say "Tests passed"` shows a message at the notch, from any program or script.
+  With `--progress 40` it stays there with a bar until it is done, and with `--open` a click
+  goes to a link or a file. Messages wait while the panel is open, an app fills the screen
+  or the computer is locked. *Messages from programs* in the settings of the panel turns
+  them off.
+
 ### Fixed
 
 - On a Mac, a movement goes on even if the display does not ask for the next picture.

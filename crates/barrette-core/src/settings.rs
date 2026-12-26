@@ -1104,6 +1104,8 @@ settings! {
         announce_power: bool = true, "Announce the charger", Kind::Toggle;
         /// Show the volume when it changes, and the name of the device when the sound moves to another one.
         announce_volume: bool = false, "Announce the volume", Kind::Toggle;
+        /// Show what other programs say with the command `barrette say`, and how far they are.
+        announce_messages: bool = true, "Messages from programs", Kind::Toggle;
         /// Say so when only this much is left in the battery, in full screen as well.
         low_battery: u32 = 20, "Low battery", Kind::Number { min: 0.0, max: 50.0, step: 5.0, unit: "%", zero: "Off" };
         /// Say so once more when only this much is left.

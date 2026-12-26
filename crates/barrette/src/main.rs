@@ -64,7 +64,8 @@ fn run(words: &[String]) -> Result<String, String> {
     let folders = Folders::find();
     let here = env::current_dir().unwrap_or_default();
     // The one that runs already knows best.
-    if let Ok(said) = barrette_platform::ask(&folders, &Command::from_here(words, &here)) {
+    let words = Command::from_here(words, &here)?;
+    if let Ok(said) = barrette_platform::ask(&folders, &words) {
         return match command {
             Command::Start { trace: true } => {
                 Err("it runs already, `barrette quit` ends it".into())

@@ -1,6 +1,11 @@
 //! Short notices below the closed shape.
 
-use crate::{Id, Place, State, Ui, closed, glance::Glances, panel::Panel};
+use crate::{
+    Id, Place, State, Ui, closed,
+    glance::Glances,
+    panel::Panel,
+    said::{self, Said},
+};
 use barrette_core::{
     format,
     settings::Page,
@@ -43,6 +48,8 @@ pub enum News {
         /// How much was counted, and what the goal is.
         progress: String,
     },
+    /// Another program says something.
+    Said(Said),
 }
 
 impl News {
@@ -50,7 +57,7 @@ impl News {
     pub(crate) fn page(&self) -> Option<Page> {
         match self {
             Self::Track => Some(Page::Home),
-            Self::Power | Self::Volume | Self::Speakers => None,
+            Self::Power | Self::Volume | Self::Speakers | Self::Said(_) => None,
             Self::LowBattery => Some(Page::Stats),
             Self::Copied(_) => Some(Page::Clipboard),
             Self::Timer(_) => Some(Page::Timers),
@@ -61,15 +68,26 @@ impl News {
 }
 
 const HEIGHT: f32 = 32.0;
-const WIDTH: f32 = 280.0;
+pub(crate) const WIDTH: f32 = 280.0;
+/// What is free at each side of it.
+pub(crate) const MARGIN: f32 = 18.0;
 
 /// The size of the closed shape with a notice below, and how far its middle is beside that
 /// of an empty one.
-pub(crate) fn size(state: &State, place: &Place, glances: &Glances) -> (Size, f32) {
+pub(crate) fn size(
+    state: &State,
+    place: &Place,
+    glances: &Glances,
+    news: Option<&News>,
+) -> (Size, f32) {
     let (closed, aside) = closed::size(state, place, glances);
+    let width = match news {
+        Some(News::Said(said)) => said.width(),
+        _ => WIDTH,
+    };
     // Each side only grows as far as the notice needs it.
-    let left = (closed.w / 2.0 - aside).max(WIDTH / 2.0);
-    let right = (closed.w / 2.0 + aside).max(WIDTH / 2.0);
+    let left = (closed.w / 2.0 - aside).max(width / 2.0);
+    let right = (closed.w / 2.0 + aside).max(width / 2.0);
     let size = Size {
         w: left + right,
         h: closed.h.max(place.idle.h) + HEIGHT,
@@ -77,18 +95,21 @@ pub(crate) fn size(state: &State, place: &Place, glances: &Glances) -> (Size, f3
     (size, (right - left) / 2.0)
 }
 
+/// Where a notice is in the lower part of `body`.
+pub(crate) fn row(body: Rect, place: &Place) -> Rect {
+    Rect {
+        y: body.y + place.idle.h - 2.0,
+        h: HEIGHT,
+        ..body
+    }
+}
+
 /// Draws the notice in the lower part of `body`, which grows to show it.
 pub(crate) fn draw(ui: &mut Ui, body: Rect, state: &State, panel: &mut Panel) {
     let Some(news) = &panel.news else {
         return;
     };
-    let top = body.y + panel.place.idle.h;
-    let row = Rect {
-        y: top - 2.0,
-        h: HEIGHT,
-        ..body
-    }
-    .inset_xy(18.0, 0.0);
+    let row = row(body, &panel.place).inset_xy(MARGIN, 0.0);
     match news {
         News::Track => {
             let media = &state.media;
@@ -206,6 +227,7 @@ pub(crate) fn draw(ui: &mut Ui, body: Rect, state: &State, panel: &mut Panel) {
             let accent = ui.look.accent;
             line(ui, row, (Icon::Target, accent), name, progress);
         }
+        News::Said(_) => said::draw(ui, row, panel),
     }
 }
 
@@ -247,12 +269,12 @@ fn volume(ui: &mut Ui, area: Rect, sound: &Sound) {
 }
 
 /// What a line needs for its icon.
-const ICON: f32 = 24.0;
+pub(crate) const ICON: f32 = 24.0;
 /// What is between the two parts of its text.
-const GAP: f32 = 7.0;
+pub(crate) const GAP: f32 = 7.0;
 
 /// How wide the two parts of a line are.
-fn widths(ui: &mut Ui, title: &str, more: &str) -> [f32; 2] {
+pub(crate) fn widths(ui: &mut Ui, title: &str, more: &str) -> [f32; 2] {
     let (bold, dim) = (ui.look.bold(12.5), ui.look.dim(12.5));
     [(title, bold), (more, dim)]
         .map(|(text, style)| ui.canvas.measure(text, &style, f32::MAX).w.ceil() + 1.0)
@@ -260,13 +282,13 @@ fn widths(ui: &mut Ui, title: &str, more: &str) -> [f32; 2] {
 
 /// Shares the room of a line between its two parts. What is important gets most of it, and
 /// all that the other one does not need.
-fn share(room: f32, [title, more]: [f32; 2]) -> [f32; 2] {
+pub(crate) fn share(room: f32, [title, more]: [f32; 2]) -> [f32; 2] {
     let title = title.min((room * 0.7).max(room - more));
     [title, more.min(room - title)]
 }
 
 /// An icon, something important, and something less important, in the middle.
-fn line(ui: &mut Ui, area: Rect, (icon, color): (Icon, Color), title: &str, more: &str) {
+pub(crate) fn line(ui: &mut Ui, area: Rect, (icon, color): (Icon, Color), title: &str, more: &str) {
     let look = ui.look;
     let (bold, dim) = (look.bold(12.5), look.dim(12.5));
     let room = area.w - ICON;

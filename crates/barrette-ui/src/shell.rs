@@ -6,13 +6,14 @@ use crate::{
     glance::Glances,
     pages::shelf::Target,
     panel::{CLOSED, Panel},
+    said::Said,
     spoken::{Spoken, Wish},
 };
 use barrette_core::{
     calendar::Access,
     settings::{Glance, Page},
 };
-use barrette_draw::{Cache, Canvas, Color, Picture, Pixmap, PxRect, Rect};
+use barrette_draw::{Cache, Canvas, Color, Picture, Pixmap, Point, PxRect, Rect};
 
 /// The interface as a whole. It is told what happens, and says which window it
 /// needs, when it wants to be painted, and what should be done.
@@ -101,7 +102,10 @@ impl Shell {
         if last.is_some_and(|last| !reach.contains(last)) {
             self.panel.presence.slip();
         }
-        let at = pointer.filter(|at| reach.contains(*at));
+        // What a program says takes its own clicks, and does not open the panel.
+        let said = self.panel.said().map(|_| self.panel.row(now).y);
+        let on = |at: &Point| reach.contains(*at) && said.is_none_or(|top| at.y < top);
+        let at = pointer.filter(on);
         let busy = self.is_busy();
         let (presence, settings) = (&mut self.panel.presence, &state.settings.panel);
         if is_there {
@@ -271,7 +275,8 @@ impl Shell {
             self.panel.listens |= *wish == Wish::Focus;
             return event;
         }
-        if *id == Id::new(CLOSED) && *wish == Wish::Press {
+        let presses = *wish == Wish::Press;
+        if *id == Id::new(CLOSED) && presses {
             let before = self.panel.presence.stage();
             self.panel.presence.open(true);
             self.opened_from(before, state);
@@ -279,8 +284,9 @@ impl Shell {
             self.memory.dirty_all();
             self.panel.listens = true;
             self.panel.local.starts_search = true;
+            return None;
         }
-        None
+        event.filter(|_| presses)
     }
 
     /// Goes to a view, whatever was going on in the last one.
@@ -367,6 +373,18 @@ impl Shell {
             self.panel.news = Some(news);
             self.handle(state, None, now);
         }
+    }
+
+    /// Whether what a program says is below the closed shape.
+    pub fn says(&self) -> bool {
+        self.panel.said().is_some()
+    }
+
+    /// Has a screen reader say that once. `seconds` is how long it has time for that.
+    pub fn read_said(&mut self, seconds: f64, now: f64) {
+        let said = self.panel.said().cloned().map(News::Said);
+        self.panel.told = said.map(|said| (said, now + seconds));
+        self.untold = true;
     }
 
     /// Whether there is a notice that has to be seen, also where the panel stays away.
@@ -663,12 +681,15 @@ impl Shell {
         }
         let before = self.panel.presence.stage();
         let busy = self.is_busy();
-        if self.panel.presence.tick(busy, now) {
+        let turns = self.panel.presence.tick(busy, now);
+        if turns {
             self.opened_from(before, state);
             if !self.is_open() {
                 self.memory.close_all();
             }
             self.memory.dirty_all();
+        }
+        if self.relay(state, now) || turns {
             self.panel.aim(state, self.look.pace, now);
         }
     }
@@ -677,6 +698,35 @@ impl Shell {
     /// the settings around it.
     fn chooses(&self) -> bool {
         self.panel.is_trying() && self.memory.menu.is_some()
+    }
+
+    /// Shows what programs say while nothing else is below the closed shape. Returns
+    /// whether that is something else now.
+    fn relay(&mut self, state: &State, now: f64) -> bool {
+        let (stage, last) = (self.panel.presence.stage(), self.panel.said());
+        if stage != Stage::Closed && last.is_none() {
+            return false;
+        }
+        let Some(said) = &state.said else {
+            let goes = last.is_some();
+            if goes {
+                self.panel.presence.close();
+                self.memory.dirty_all();
+            }
+            return goes;
+        };
+        if last.is_some_and(|last| last.is(said)) {
+            return false;
+        }
+        let next = Said::new(state, &self.closed, &mut self.cache.fonts, last);
+        if last.is_some_and(|last| last.width() == next.width()) {
+            // This can happen many times in a minute, and nothing else is different.
+            self.memory.dirty.push(self.panel.row(now));
+        } else {
+            self.memory.dirty_all();
+        }
+        self.panel.news = Some(News::Said(next));
+        self.panel.presence.peek(f64::INFINITY, now)
     }
 
     /// If the panel opened on a notice, shows the page it was about.
@@ -768,9 +818,10 @@ mod tests {
         media::MediaState,
         settings::{Closing, FirstPage, Motion, Opening, Settings, Shape, Turning},
     };
-    use barrette_draw::{Point, Size};
+    use barrette_draw::Size;
     use std::sync::Arc;
 
+    mod said;
     mod sizes;
 
     /// A shell on a screen of 1000 by 600 with one pixel for each unit.

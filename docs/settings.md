@@ -115,6 +115,7 @@ Where the panel is, how large it is and when it opens.
 | --- | --- | --- | --- |
 | **Announce the charger**<br>Show the charge for a moment when the charger comes or goes. | `panel.announce_power` | On | `on`, `off` |
 | **Announce the volume**<br>Show the volume when it changes, and the name of the device when the sound moves to another one. | `panel.announce_volume` | Off | `on`, `off` |
+| **Messages from programs**<br>Show what other programs say with the command `barrette say`, and how far they are. | `panel.announce_messages` | On | `on`, `off` |
 | **Low battery**<br>Say so when only this much is left in the battery, in full screen as well. | `panel.low_battery` | 20% | 0 (off) to 50% |
 | **Very low battery**<br>Say so once more when only this much is left. | `panel.very_low_battery` | 10% | 0 (off) to 50% |
 

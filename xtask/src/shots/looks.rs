@@ -12,6 +12,7 @@ use barrette_core::{
     launcher::Uses,
     media::MediaState,
     notes::{Note, Notes},
+    sayings::Saying,
     settings::{
         Background, Gauge, Glance, Graph, Icons, Idle, Metric, MirrorShape, Motion, Numbers,
         OpenOn, Page, PageIcons, SECTIONS, Shape, Tint, Visualizer,
@@ -81,6 +82,10 @@ pub(super) const LIMITED: &[&str] = &[
     "closed-battery-low",
     "closed-volume",
     "closed-speakers",
+    "closed-message-link",
+    "closed-message-long",
+    "closed-progress",
+    "closed-progress-others",
     "launcher-own",
     "timers-quick",
     "timers-typed",
@@ -273,6 +278,37 @@ pub(super) const LOOKS: &[Shot] = &[
             play_through(state, "AirPods Pro", 0.45, false);
         })
         .then(|shell, state, now| shell.tell(state, News::Speakers, 60.0, now)),
+    Shot::new("closed-message", 100.0, None).with(|state| {
+        nothing_plays(state);
+        say(state, "Tests passed", None, None);
+    }),
+    Shot::new("closed-message-link", 100.0, None).with(|state| {
+        light(state);
+        say(
+            state,
+            "The review is ready",
+            None,
+            Some("https://example.org/42"),
+        );
+    }),
+    Shot::new("closed-message-long", 100.0, None).with(|state| {
+        notch(state);
+        let text = "Copied 1,204 photos to the backup, 3 of them could not be read";
+        say(state, text, None, Some("/home/mira/backup.log"));
+    }),
+    Shot::new("closed-progress", 100.0, None).with(|state| {
+        say(state, "Building", Some(40.0), None);
+    }),
+    Shot::new("closed-progress-others", 100.0, None).with(|state| {
+        nothing_plays(state);
+        light(state);
+        say(state, "Copying photos to the backup", Some(7.5), None);
+        state.said.as_mut().expect("somebody said it").1 = 2;
+    }),
+    Shot::new("closed-progress-done", 100.0, None).with(|state| {
+        notch(state);
+        say(state, "Building", Some(100.0), None);
+    }),
     Shot::new("closed-timer", 60.0, None).with(|state| {
         nothing_plays(state);
         count(state, &[("Tea", 240, 61)]);
@@ -1360,6 +1396,17 @@ fn counters(state: &mut State, texts: &[(&str, usize)]) {
             state.counters.obey(step, today);
         }
     }
+}
+
+/// Has another program say something.
+fn say(state: &mut State, text: &str, progress: Option<f32>, open: Option<&str>) {
+    let saying = Saying {
+        name: String::new(),
+        text: text.into(),
+        progress,
+        open: open.map(Into::into),
+    };
+    state.said = Some((saying, 0));
 }
 
 /// Puts something on the clipboard, and nothing before it.

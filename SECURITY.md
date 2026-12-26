@@ -53,5 +53,6 @@ when you ask it to.
   architecture](docs/architecture.md#now-playing-on-macos) says why. It can read titles and
   artwork, and tell players to go on, pause or seek.
 - [Commands](docs/command-line.md) reach a running Barrette through a socket or a named pipe
-  that only you can open. They can change settings, control players and put files on the
-  shelf, but not read what you copied.
+  that only you can open. They can change settings, control players, show messages and put
+  files on the shelf, but not read what you copied. What a message leads to only opens when
+  you click on it.

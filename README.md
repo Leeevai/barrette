@@ -54,6 +54,8 @@ shows what to click, and has a disk image for the Mac and a package for Debian a
 - **Launcher.** Press <kbd>⌃</kbd><kbd>⇧</kbd><kbd>O</kbd>, or
   <kbd>Win</kbd><kbd>Alt</kbd><kbd>O</kbd> on Windows and Linux, and type: apps,
   calculations, units, bookmarks, web search.
+- **Messages.** Any script or program can show one at the notch, or how far it is, with
+  `barrette say "Tests passed"`.
 - **And more.** A calendar with a button to join calls, a camera mirror to check yourself
   first, notes in plain text files, countdowns, a stopwatch, a Pomodoro timer, counters for
   water and habits, days until a date, and translations.

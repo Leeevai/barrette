@@ -3,13 +3,14 @@
 use crate::files;
 use barrette_core::{
     media::MediaCommand,
+    sayings::{Saying, line, site},
     settings::{self, Entry, Kind, Page, Settings},
     themes::{THEMES, Theme},
 };
 use barrette_platform::{Folders, Request};
 use barrette_ui::View;
 use serde_json::Value;
-use std::path::Path;
+use std::path::{self, Path};
 
 /// What `barrette help` says.
 pub const HELP: &str = "\
@@ -28,6 +29,7 @@ Without a command, Barrette starts. If it runs already, its panel opens.
   play-pause          The one that makes sense
   next, previous      Go to another track
 
+  say TEXT            Show a message for a moment
   add FILE...         Put files on the shelf
   timer TEXT          Start a countdown, such as `barrette timer tea 4 min`
   translate [TEXT]    Translate a text, or what was copied last
@@ -39,6 +41,10 @@ Without a command, Barrette starts. If it runs already, its panel opens.
   path [NAME]         Say where the settings, data, cache or notes are
 
   help, version       Say this, or which version it is
+
+What `barrette say` shows goes by itself. With --progress 40, it stays with a bar, until that
+is at 100 or something is said without it. --name NAME tells it from what others say, and
+with --open LINK-OR-FILE, a click goes there.
 
 With --trace, Barrette says on the error output what it hears and does.";
 
@@ -52,6 +58,8 @@ pub enum Command {
     Version,
     /// Something that shortcuts and the menu can do too.
     Ask(Request),
+    /// Shows a message, or how far something is.
+    Say(Saying),
     /// Puts files on the shelf.
     Add(Vec<String>),
     /// Starts a countdown. Only the Barrette that runs knows how to read the text here.
@@ -94,6 +102,7 @@ impl Command {
             ("play-pause", []) => Self::Ask(Request::Media(MediaCommand::Toggle)),
             ("next", []) => Self::Ask(Request::Media(MediaCommand::Next)),
             ("previous", []) => Self::Ask(Request::Media(MediaCommand::Previous)),
+            ("say", _) => Self::Say(saying(rest)?),
             ("add", [_, ..]) => Self::Add(rest.iter().map(|&path| path.into()).collect()),
             ("timer", [_, ..]) => Self::Timer(rest.join(" ")),
             ("translate", _) => Self::Translate(rest.join(" ")),
@@ -152,15 +161,31 @@ impl Command {
         Ok(String::new())
     }
 
-    /// The same words for an Barrette that was started in another folder.
-    pub fn from_here(words: &[String], folder: &Path) -> Vec<String> {
-        let mut words = words.to_vec();
-        if words.first().is_some_and(|name| name == "add") {
-            for path in &mut words[1..] {
-                *path = folder.join(&path).to_string_lossy().into_owned();
+    /// The same words for an Barrette that was started in another folder. That one cannot wait
+    /// for a disk, so whether there is something to open is found out here.
+    pub fn from_here(words: &[String], folder: &Path) -> Result<Vec<String>, String> {
+        let full = |path: &str| {
+            let path = folder.join(path);
+            // Without a dot at the end, it has a name that can be shown.
+            let path = path::absolute(&path).unwrap_or(path);
+            path.to_string_lossy().into_owned()
+        };
+        Ok(match Self::read(words)? {
+            Self::Add(paths) => {
+                let paths = paths.iter().map(|path| full(path));
+                [words[0].clone()].into_iter().chain(paths).collect()
             }
-        }
-        words
+            Self::Say(mut saying) => {
+                if let Some(open) = saying.open.as_mut().filter(|open| site(open).is_none()) {
+                    *open = full(open);
+                    if !Path::new(open).exists() {
+                        return Err(format!("{open} is neither a file nor a link to a page"));
+                    }
+                }
+                spelled(saying)
+            }
+            _ => words.to_vec(),
+        })
     }
 }
 
@@ -175,6 +200,63 @@ impl Place {
         };
         path.to_string_lossy().into_owned()
     }
+}
+
+/// Reads what a program says. Options can stand before the text or behind it.
+fn saying(words: &[&str]) -> Result<Saying, String> {
+    let mut saying = Saying::default();
+    let mut text: Vec<&str> = Vec::new();
+    let mut words = words.iter().copied();
+    while let Some(word) = words.next() {
+        let mut value = || {
+            words
+                .next()
+                .ok_or(format!("something is missing after {word}"))
+        };
+        match word {
+            "--name" => saying.name = line(value()?),
+            "--progress" => saying.progress = Some(percent(value()?)?),
+            "--open" => saying.open = Some(value()?.into()),
+            "--" => text.extend(words.by_ref()),
+            _ if word.starts_with("--") && !word.contains(char::is_whitespace) => {
+                return Err(format!("cannot say {word}, see `barrette help`"));
+            }
+            _ => text.push(word),
+        }
+    }
+    saying.text = line(&text.join(" "));
+    if saying.text.is_empty() && saying.name.is_empty() {
+        return Err("say something, such as `barrette say \"Tests passed\"`".into());
+    }
+    Ok(saying)
+}
+
+/// What to write after `barrette` to say this.
+fn spelled(saying: Saying) -> Vec<String> {
+    let progress = saying.progress.map(|percent| percent.to_string());
+    let options = [
+        ("--name", Some(saying.name)),
+        ("--progress", progress),
+        ("--open", saying.open),
+    ];
+    let options = options.into_iter();
+    let options = options.filter_map(|(option, value)| Some([option.to_owned(), value?]));
+    let mut words = vec!["say".to_owned()];
+    words.extend(options.flatten());
+    words.extend(["--".to_owned(), saying.text]);
+    words
+}
+
+/// How far something is. Whoever counts may count a little too far.
+fn percent(text: &str) -> Result<f32, String> {
+    let number = text.trim().trim_end_matches('%').replace(',', ".");
+    let number = number
+        .parse()
+        .ok()
+        .filter(|number: &f32| number.is_finite());
+    let number = number.filter(|number| *number >= 0.0);
+    let number = number.ok_or_else(|| format!("--progress is a number from 0 to 100, not {text}"));
+    Ok(number?.min(100.0))
 }
 
 /// What these settings are, one in each line.
@@ -398,13 +480,138 @@ mod tests {
     #[test]
     fn files_are_named_in_full_for_the_other_one() {
         let here = Path::new("/home/one");
-        let there = Command::from_here(&words("add a.txt /b.txt ../c"), here);
-        let place = |path: &str| here.join(path).to_string_lossy().into_owned();
+        let there = Command::from_here(&words("add a.txt /b.txt ../c"), here).unwrap();
+        let place = |path: &str| {
+            let path = path::absolute(here.join(path)).unwrap();
+            path.to_string_lossy().into_owned()
+        };
         assert_eq!(
             there,
             ["add".into(), place("a.txt"), place("/b.txt"), place("../c")]
         );
         let other = words("timer tea 4 min");
-        assert_eq!(Command::from_here(&other, here), other);
+        assert_eq!(Command::from_here(&other, here), Ok(other));
+    }
+
+    /// What a program says about something.
+    fn about(name: &str, progress: Option<f32>, text: &str) -> Saying {
+        Saying {
+            name: name.into(),
+            text: text.into(),
+            progress,
+            open: None,
+        }
+    }
+
+    #[test]
+    fn programs_say_something_with_a_few_options() {
+        let say = |text: &str| match read(text) {
+            Ok(Command::Say(saying)) => saying,
+            other => panic!("{text}: {other:?}"),
+        };
+        assert_eq!(say("say Tests passed"), about("", None, "Tests passed"));
+        let building = about("build", Some(40.0), "Building it");
+        for order in [
+            "say --name build --progress 40 Building it",
+            "say Building --progress 40% it --name build",
+            "say --progress 40,0 --name build -- Building it",
+        ] {
+            assert_eq!(say(order), building);
+        }
+        assert_eq!(say("say --name build"), about("build", None, ""));
+        assert_eq!(say("say -- --name -x"), about("", None, "--name -x"));
+        assert_eq!(say("say -1 is less"), about("", None, "-1 is less"));
+        // Whoever counts may be a little beyond.
+        assert_eq!(say("say a --progress 100.4").progress, Some(100.0));
+        let link = "https://example.org/a?b=c";
+        let open = say(&format!("say Ready --open {link}")).open;
+        assert_eq!(open.as_deref(), Some(link));
+        // Something that looks like a list is one word here, as from a shell.
+        let words = ["say", "--- done\n\u{1b}[0m\u{202e} ---"].map(str::to_owned);
+        let Ok(Command::Say(saying)) = Command::read(&words) else {
+            panic!("this is a text");
+        };
+        assert_eq!(saying.text, "--- done [0m ---");
+    }
+
+    #[test]
+    fn what_programs_cannot_say_is_explained() {
+        let said = |text: &str| read(text).unwrap_err();
+        for nothing in ["say", "say --", "say \u{200b}", "say --progress 40"] {
+            assert!(said(nothing).contains("Tests passed"), "{nothing}");
+        }
+        assert!(said("say a --over b").contains("--over"));
+        assert!(said("say a --name=b").contains("--name=b"));
+        assert!(said("say a --name").contains("--name"));
+        for wrong in ["-1", "half", "nan", "inf", "1e99", "%", "4 0"] {
+            let words = ["say", "a", "--progress", wrong].map(str::to_owned);
+            let said = Command::read(&words).unwrap_err();
+            assert!(said.contains("from 0 to 100"), "{wrong}: {said}");
+        }
+        let nobody = Folders::under(&std::env::temp_dir().join("barrette-nobody"));
+        let said = read("say a").unwrap().alone(&nobody).unwrap_err();
+        assert!(said.contains("does not run"), "{said}");
+    }
+
+    #[test]
+    fn only_pages_and_files_can_be_opened() {
+        let root = std::env::temp_dir().join(format!("barrette-say-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a b.txt"), "").unwrap();
+        let ask = |open: &str| {
+            let words = ["say", "--open", open, "--name", "a", "Look"].map(str::to_owned);
+            Command::from_here(&words, &root).map(|words| match Command::read(&words) {
+                Ok(Command::Say(saying)) => saying,
+                other => panic!("{other:?}"),
+            })
+        };
+        let file = root.join("a b.txt").to_string_lossy().into_owned();
+        let expected = |open: &str| {
+            Ok(Saying {
+                open: Some(open.into()),
+                ..about("a", None, "Look")
+            })
+        };
+        assert_eq!(
+            ask("a b.txt"),
+            expected(&file),
+            "it is somewhere else there"
+        );
+        assert_eq!(ask(&file), expected(&file));
+        let folder = root.to_string_lossy().into_owned();
+        assert_eq!(ask("."), expected(&folder));
+        let link = "https://example.org/a%20b";
+        assert_eq!(ask(link), expected(link));
+        for wrong in [
+            "c.txt",
+            "example.org",
+            "file:///etc/hosts",
+            "javascript:alert(1)",
+            "mailto:one@example.org",
+            "https://example.org/a b",
+        ] {
+            let said = ask(wrong).unwrap_err();
+            assert!(said.contains("neither a file nor a link"), "{said}");
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn what_is_said_arrives_as_it_was_meant() {
+        let long = "x".repeat(1_000_000);
+        for (name, progress, text) in [
+            ("", None, "a  b"),
+            ("a b", Some("33.3"), "--progress"),
+            ("--name", Some("0"), ""),
+            ("a", None, &*long),
+        ] {
+            let mut words = vec!["say", "--name", name];
+            words.extend(progress.iter().flat_map(|percent| ["--progress", *percent]));
+            words.extend(["--", text]);
+            let words: Vec<String> = words.into_iter().map(str::to_owned).collect();
+            let there = Command::from_here(&words, Path::new("/")).unwrap();
+            assert!(there.iter().map(String::len).sum::<usize>() < 300);
+            assert_eq!(Command::read(&there), Command::read(&words));
+        }
     }
 }

@@ -109,7 +109,8 @@ impl Presence {
 
     /// When to call [`tick`](Self::tick).
     pub fn due(&self) -> Option<f64> {
-        self.due.map(|(time, _)| time)
+        let due = self.due.map(|(time, _)| time);
+        due.filter(|time| time.is_finite())
     }
 
     /// Says where the pointer is on it, if it is there. While it is `busy` with something,
@@ -189,7 +190,8 @@ impl Presence {
         self.due = None;
     }
 
-    /// Shows a notice for some seconds. Returns whether there is room for it.
+    /// Shows a notice for some seconds, which can be endless. Returns whether there is room
+    /// for it.
     pub fn peek(&mut self, seconds: f64, now: f64) -> bool {
         if self.is_open() {
             return false;

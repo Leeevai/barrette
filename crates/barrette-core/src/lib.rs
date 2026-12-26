@@ -20,6 +20,7 @@ pub mod notes;
 pub mod numbers;
 pub mod paths;
 pub mod region;
+pub mod sayings;
 pub mod settings;
 pub mod shelf;
 pub mod sound;

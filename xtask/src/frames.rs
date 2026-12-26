@@ -7,6 +7,7 @@ use crate::sample;
 use barrette_core::{
     clipboard::ClipContent,
     counters::Command,
+    sayings::Saying,
     settings::{self, Closing, Kind, Opening, Page, Settings, Turning, Visualizer},
     timers::{self, Plan, Timers},
     translate::Question,
@@ -128,6 +129,19 @@ pub(crate) const MOVEMENTS: &[Movement] = &[
         let copied = News::Copied("Meet at the pier at six".into());
         desk.shell.tell(&desk.state, copied, 1.5, desk.now);
     }),
+    movement("a program begins something", 0.7, |desk| {
+        desk.change(|state| say(state, "Building", Some(40.0)));
+    }),
+    movement("it goes on", 0.7, |desk| {
+        say(&mut desk.state, "Building", Some(65.0));
+        desk.shell.refresh(&desk.state, desk.now);
+    }),
+    movement("it is over", 0.7, |desk| {
+        desk.change(|state| say(state, "Built in 2 min", None));
+    }),
+    movement("there is no more to say", 0.7, |desk| {
+        desk.change(|state| state.said = None);
+    }),
     movement("open with waves", 0.7, |desk| {
         desk.state.settings.player.home_visualizer = Visualizer::Wave;
         desk.show(Page::Home);
@@ -153,6 +167,16 @@ pub(crate) const MOVEMENTS: &[Movement] = &[
         desk.turn_by(Turning::Zoom, Page::Clipboard);
     }),
 ];
+
+/// Has another program say something.
+fn say(state: &mut State, text: &str, progress: Option<f32>) {
+    let saying = Saying {
+        text: text.into(),
+        progress,
+        ..Saying::default()
+    };
+    state.said = Some((saying, 0));
+}
 
 /// Paints every movement and prints what its frames took.
 pub fn all() {

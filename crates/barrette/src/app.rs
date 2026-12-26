@@ -17,6 +17,7 @@ use barrette_core::{
     clipboard::{ClipContent, ClipEntry, ClipboardHistory, Push},
     media::{MediaCommand, MediaState, NowPlaying},
     notes::Notes,
+    sayings::{self, Saying, Sayings},
     settings::{Glance, Keep, Metric, Page, Settings, WORKED_ON},
     sound::{self, Sound},
     stats::{BatteryInfo, BatteryState, LowBattery},
@@ -68,6 +69,9 @@ const TIMER_SECONDS: f64 = 8.0;
 const EVENT_SECONDS: f64 = 8.0;
 /// How long a copy is announced, in seconds.
 const COPIED_SECONDS: f64 = 1.5;
+/// The least time between two things that programs say, in seconds. Nobody can read faster,
+/// however often they say something.
+const SAYING: f64 = 0.1;
 /// What the calendar of the system is called among all of them.
 const SYSTEM_CALENDAR: &str = "system";
 /// How much of a copy its announcement shows.
@@ -158,6 +162,10 @@ pub struct App {
     plugged_in: Option<bool>,
     low_battery: LowBattery,
     speakers: sound::Listener,
+    /// Everything that programs say.
+    sayings: Sayings,
+    /// When the interface was told last what that is.
+    said_at: f64,
     /// Where the clipboard history is kept.
     store: Store,
     /// When the clipboard history is to be written, if it changed.
@@ -258,6 +266,8 @@ impl App {
             plugged_in: None,
             low_battery: LowBattery::default(),
             speakers: sound::Listener::default(),
+            sayings: Sayings::default(),
+            said_at: 0.0,
             store: Store::nowhere(),
             clips_save_at: None,
             copies: VecDeque::new(),
@@ -351,6 +361,9 @@ impl App {
 
     fn follow(&mut self, host: &mut dyn Host, paint: bool) {
         let now = host.now();
+        if now >= self.said_at + SAYING {
+            self.pass_on(now);
+        }
         // What it needs depends on whether it is open.
         self.shell.tick(&self.state, now);
         let actions = self.shell.take_actions();
@@ -386,6 +399,10 @@ impl App {
         let goes_on = self.shell.is_closing(now) || self.shell.insists(now);
         let shows = self.shell.is_open() || goes_on;
         self.shell.hide(self.hidden || (covered && !shows));
+        let seen = self.can_say() && self.shell.says() && !self.has_more();
+        if self.sayings.see(seen, now) {
+            self.shell.read_said(sayings::READ, now);
+        }
         self.sync_watching(host);
         if paint {
             let window = self.shell.window(&self.state, now);
@@ -418,6 +435,40 @@ impl App {
         }
         host.take_keys(keyboard);
         host.wake_at(self.next_wake(now));
+    }
+
+    /// Whether what programs say can be seen, or could be if there was something.
+    fn can_say(&self) -> bool {
+        !self.resting && !self.shell.is_hidden() && !self.shell.is_open()
+    }
+
+    /// Whether programs say something else than what the interface knows.
+    fn has_more(&self) -> bool {
+        let known = self.state.said.as_ref();
+        self.sayings.shown() != known.map(|(saying, others)| (saying, *others))
+    }
+
+    /// Tells the interface what programs say now.
+    fn pass_on(&mut self, now: f64) {
+        self.sayings.tick(now);
+        if self.has_more() {
+            let shown = self.sayings.shown();
+            self.state.said = shown.map(|(saying, others)| (saying.clone(), others));
+            self.said_at = now;
+            if self.can_say() {
+                self.shell.refresh(&self.state, now);
+            }
+        }
+    }
+
+    /// Takes in what a program says, which can be much more often than anybody can read it.
+    /// It is only passed on when it is time to, if somebody can see it.
+    fn say(&mut self, host: &mut dyn Host, saying: Saying) {
+        if self.state.settings.panel.announce_messages {
+            let now = host.now();
+            self.sayings.hear(saying, now);
+            host.wake_at(self.next_wake(now));
+        }
     }
 
     /// Tells a screen reader what there is now, if one listens and something is new.
@@ -825,6 +876,10 @@ impl App {
             Action::Close => self.shell.close(&self.state, host.now()),
             Action::Hide => self.asked(host, Request::Hide),
             Action::LookForUpdates => self.look_for_updates(host),
+            Action::PutAway(name) => {
+                self.sayings.put_away(&name);
+                self.pass_on(host.now());
+            }
             Action::Quit => host.quit(),
             Action::Drag(paths) => host.drag(&paths),
             Action::Tap => {
@@ -839,6 +894,10 @@ impl App {
     fn apply_setting(&mut self, host: &mut dyn Host, key: &str) {
         match key {
             "panel.screen" => self.choose_display(host),
+            "panel.announce_messages" => {
+                self.sayings = Sayings::default();
+                self.pass_on(host.now());
+            }
             // It may be about what plays right now.
             "player.ignore_apps" => self.show_playing(),
             "stats.history" => {
@@ -1013,8 +1072,8 @@ impl App {
     }
 
     /// Does what another Barrette was started for, and says what became of it.
-    fn told(&mut self, host: &mut dyn Host, words: &[String], answer: Answer) {
-        let said = match Command::read(words) {
+    fn told(&mut self, host: &mut dyn Host, command: Result<Command, String>, answer: Answer) {
+        let said = match command {
             // There is an answer once somebody has looked at the files.
             Ok(Command::Add(paths)) => return self.shelve(host, paths, Some(answer)),
             Ok(command) => self.obey(host, command),
@@ -1057,7 +1116,7 @@ impl App {
                 return Ok(place.path(&self.folders, &self.state.settings));
             }
             // These were answered before they came here.
-            Command::Add(_) | Command::Help | Command::Version => {}
+            Command::Add(_) | Command::Say(_) | Command::Help | Command::Version => {}
         }
         Ok(String::new())
     }
@@ -1440,6 +1499,8 @@ impl App {
             self.translate_at,
             self.camera_due,
             self.read_at.filter(|_| self.shell.has_untold()),
+            self.sayings.next_end().filter(|_| self.can_say()),
+            (self.can_say() && self.has_more()).then_some(self.said_at + SAYING),
             self.feeds.due().filter(|_| !self.resting).map(at),
             self.updates.due().filter(|_| !self.resting).map(at),
             self.reminder().map(|due| {
@@ -1834,7 +1895,13 @@ impl Handler for App {
                 }
             }
             Message::Asked(request) => self.asked(host, request),
-            Message::Words { words, answer } => self.told(host, &words, answer),
+            Message::Words { words, answer } => match Command::read(&words) {
+                Ok(Command::Say(saying)) => {
+                    answer.give(Ok(String::new()));
+                    return self.say(host, saying);
+                }
+                command => self.told(host, command, answer),
+            },
             Message::System(event) => self.system(host, event),
             Message::Wished(id, wish) => return self.event(host, Event::Wished(id, wish)),
             Message::Listening => {
@@ -1923,6 +1990,8 @@ mod tests {
         },
         time::Duration,
     };
+
+    mod said;
 
     /// A window system that remembers what it was asked.
     #[derive(Default)]

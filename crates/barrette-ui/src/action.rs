@@ -82,6 +82,8 @@ pub enum Action {
     RevealNote(String),
     /// Find out whether there is a newer Barrette.
     LookForUpdates,
+    /// Take away what a program says about something, by its name.
+    PutAway(String),
     /// Close the panel.
     Close,
     /// End the program.

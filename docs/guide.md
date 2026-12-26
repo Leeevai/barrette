@@ -6,6 +6,7 @@ at it.
 
 - [Open, close and move around](#open-close-and-move-around)
 - [The closed shape](#the-closed-shape)
+- [Messages from other programs](#messages-from-other-programs)
 - [The pages](#the-pages)
 - [Settings and themes](#settings-and-themes)
 - [Keys](#keys)
@@ -56,6 +57,42 @@ opens the panel there, or where the pointer went since.
 If the shape is in your way, switch on *Hide when idle*. Then it is only there when it has
 something to show. `barrette hide` and a shortcut of your choice take it off the screen
 altogether.
+
+## Messages from other programs
+
+Any program can show you a message at the notch, or how far it is, with the command
+[`barrette say`](command-line.md#messages). A click takes the message away, and leads somewhere
+if it has a link. While the panel is open, an app fills the screen or the computer is locked,
+messages wait for you.
+
+Hear about a long command as soon as it is over:
+
+```bash
+if make; then barrette say "Built"; else barrette say "The build failed"; fi
+```
+
+Have a script show how far it is. The second line takes the bar away when the script stops
+halfway:
+
+```bash
+#!/bin/bash
+trap 'barrette say --name photos' EXIT
+photos=(~/Pictures/*.jpg)
+for ((i = 0; i < ${#photos[@]}; i++)); do
+  barrette say --name photos --progress $((100 * i / ${#photos[@]})) "Copying photos"
+  cp "${photos[i]}" ~/Backup/
+done
+barrette say --name photos "Copied ${#photos[@]} photos"
+```
+
+Many tools can run a command when something happens, such as when they are done or need an
+answer from you. Give them this one. A click then opens the folder that they work in:
+
+```bash
+barrette say --open . "Your turn"
+```
+
+*Messages from programs* in the settings of the panel turns this off.
 
 ## The pages
 
@@ -323,7 +360,9 @@ and use the keys above. The closed shape is a button called *Barrette*.
   as well. That also goes for sliders and for the position in the track.
 - Lists are there as a whole, also what is out of sight.
 - What comes by itself is said once nothing else is being said: a timer that is over, a new
-  track, what was copied, a low battery, and the first result while you type.
+  track, what was copied, a low battery, and the first result while you type. What another
+  program says is read once, and a bar when it begins and when it is over. The message is a
+  button of its own beside the closed shape.
 
 What does not work, or works in another way:
 
