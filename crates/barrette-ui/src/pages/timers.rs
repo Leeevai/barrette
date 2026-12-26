@@ -42,7 +42,7 @@ pub(crate) enum Mode {
 const MODES: [(Mode, &str, &str); 3] = [
     (Mode::Countdowns, "Countdown", "Timer"),
     (Mode::Stopwatch, "Stopwatch", "Laps"),
-    (Mode::Rounds, "Rounds", "Rounds"),
+    (Mode::Rounds, "Focus", "Focus"),
 ];
 
 /// The least width for their short names.
@@ -766,7 +766,7 @@ fn precise(length: u64, region: Region) -> String {
 
 fn phase_name(phase: Phase) -> &'static str {
     match phase {
-        Phase::Work => "Work",
+        Phase::Work => "Focus",
         Phase::Pause => "Short break",
         Phase::LongPause => "Long break",
     }

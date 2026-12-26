@@ -192,7 +192,7 @@ pub(crate) fn draw(ui: &mut Ui, body: Rect, state: &State, panel: &mut Panel) {
                 Over::Phase { next, .. } => {
                     let more = format::length(plan.length(*next));
                     let (icon, title) = match next {
-                        Phase::Work => ((Icon::Brain, look.accent), "Back to work"),
+                        Phase::Work => ((Icon::Brain, look.accent), "Time to focus"),
                         Phase::Pause => ((Icon::Coffee, look.good), "Time for a break"),
                         Phase::LongPause => ((Icon::Coffee, look.good), "Time for a long break"),
                     };

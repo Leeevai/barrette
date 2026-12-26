@@ -229,9 +229,10 @@ measured while nothing shows it.
 
 ![Timers](images/timers.webp)
 
-Countdowns with a name, a stopwatch with laps, and work in rounds with breaks. What is left
-can be seen beside the closed shape. A countdown that is over comes first, then the one that
-ends next, and what is paused comes last.
+Countdowns with a name, a stopwatch with laps, and *Focus*, which many know as Pomodoro:
+rounds of work with breaks between them. What is left can be seen beside the closed shape. A
+countdown that is over comes first, then the one that ends next, and what is paused comes
+last.
 
 Type how long it takes or until when, and what it is for. While you type, the field says how
 it reads that:
@@ -278,7 +279,7 @@ system settings. On other systems, a server with
 See how you look before a call. The camera turns on when you click, and off as soon as you
 turn to another page or the panel closes. Nothing that it sees is kept or sent.
 
-The buttons on the picture swap left and right, take another camera and turn it off. In the
+The buttons on the picture swap left and right, switch the camera and turn it off. In the
 settings, the picture can be a photo or round, and come closer. *Turn on by itself* saves
 the click.
 

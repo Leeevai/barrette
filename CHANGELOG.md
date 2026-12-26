@@ -24,6 +24,8 @@ Versioning](https://semver.org/).
 - What empties the shelf is right behind the last file, with an ✕ and the word *Clear*,
   instead of a broom at the far end. The button that clears the clipboard history shows a
   bin.
+- *Rounds*, on the page of the timers, is *Focus*, as on phones. It is what many people know
+  as Pomodoro.
 
 ### Fixed
 
