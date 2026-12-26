@@ -270,7 +270,7 @@ fn detail(metric: Metric, state: &State) -> Option<String> {
         }
         Metric::Uptime => {
             let uptime = SignedDuration::from_secs(stats.uptime as i64);
-            let start = state.time.saturating_sub(uptime);
+            let start = state.time_after(-uptime);
             let day = start.date();
             if day == state.time.date() {
                 format!("Since {}", state.clock_at(start))

@@ -31,16 +31,6 @@ pub enum End {
     At(DateTime),
 }
 
-impl End {
-    /// How long it takes until then, in milliseconds.
-    pub fn length(self, now: DateTime) -> u64 {
-        match self {
-            Self::After(length) => length,
-            Self::At(time) => time.duration_since(now).as_millis().max(0) as u64,
-        }
-    }
-}
-
 /// A countdown that somebody typed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Wanted {
@@ -843,18 +833,6 @@ mod tests {
         ] {
             check(text, twelve, "", end);
         }
-    }
-
-    #[test]
-    fn a_time_is_as_far_away_as_clocks_say() {
-        let mut here = here(false);
-        let end = read("at 15:00", here).unwrap().end;
-        assert_eq!(end.length(here.time), 30 * 60_000);
-        here.time = date(2026, 12, 8).at(14, 59, 59, 500_000_000);
-        assert_eq!(end.length(here.time), 500);
-        here.time = date(2026, 12, 8).at(15, 0, 1, 0);
-        assert_eq!(end.length(here.time), 0, "it was typed before");
-        assert_eq!(after(5).length(here.time), 5000);
     }
 
     #[test]

@@ -36,6 +36,9 @@ pub struct State {
     pub unix: u64,
     /// The time that clocks show here.
     pub time: DateTime,
+    /// How many seconds these are ahead at a time in UTC. In many places, that changes
+    /// twice a year.
+    pub offset_at: fn(DateTime) -> i32,
     /// Whether the system writes times like 3:05 PM.
     pub twelve_hours: bool,
     /// How the system writes dates and numbers. [`State::region`] is how Barrette does.
@@ -152,6 +155,7 @@ impl State {
             screen,
             unix: 0,
             time: DateTime::default(),
+            offset_at: |_| 0,
             twelve_hours: false,
             system_region: Region::default(),
             wishes: Wishes::default(),
@@ -239,7 +243,32 @@ impl State {
     /// What clocks will show in some milliseconds.
     pub fn clock_in(&self, milliseconds: u64) -> String {
         let after = SignedDuration::from_millis(milliseconds as i64);
-        self.clock_at(self.time.saturating_add(after))
+        self.clock_at(self.time_after(after))
+    }
+
+    /// What clocks show here after some time, or what they showed before it.
+    pub fn time_after(&self, after: SignedDuration) -> DateTime {
+        self.time.saturating_add(after + self.changed(after))
+    }
+
+    /// How long it takes until clocks show some time here.
+    pub fn time_to(&self, time: DateTime) -> SignedDuration {
+        let shown = time.duration_since(self.time);
+        let left = shown - self.changed(shown);
+        // In spring, there is an hour that no clock shows.
+        if self.time_after(left) == time {
+            left
+        } else {
+            shown
+        }
+    }
+
+    /// By how much clocks here are changed within some time.
+    fn changed(&self, within: SignedDuration) -> SignedDuration {
+        let now = Timestamp::from_millisecond(self.unix as i64).unwrap_or_default();
+        let then = now.saturating_add(within).unwrap_or(now);
+        let [now, then] = [now, then].map(|time| (self.offset_at)(Offset::UTC.to_datetime(time)));
+        SignedDuration::from_secs(i64::from(then) - i64::from(now))
     }
 
     /// What clocks show at some time here.
@@ -267,7 +296,7 @@ impl State {
         const NIGHT: u64 = 12 * 3_600_000;
         let clock = self.clock_in(milliseconds);
         let after = SignedDuration::from_millis(milliseconds as i64);
-        let day = self.time.saturating_add(after).date();
+        let day = self.time_after(after).date();
         match (day - self.time.date()).get_days() {
             0 => clock,
             1 if milliseconds < NIGHT => clock,
@@ -279,9 +308,17 @@ impl State {
         }
     }
 
+    /// How long a countdown takes that somebody typed, in milliseconds.
+    fn length(&self, end: End) -> u64 {
+        match end {
+            End::After(length) => length,
+            End::At(time) => self.time_to(time).as_millis().max(0) as u64,
+        }
+    }
+
     /// What a countdown that somebody typed comes to: how long it takes, and until when.
     pub fn promise(&self, end: End) -> [String; 2] {
-        let left = end.length(self.time);
+        let left = self.length(end);
         // Until a time of the day, seconds only confuse.
         let shown = match end {
             End::At(_) if left > 60_000 => left.div_ceil(60_000) * 60_000,
@@ -307,7 +344,7 @@ impl State {
         if let (true, End::At(time)) = (name.is_empty(), end) {
             name = self.clock_at(time);
         }
-        let length = end.length(self.time);
+        let length = self.length(end);
         timers::Command::Add { name, length }
     }
 
@@ -357,6 +394,7 @@ mod tests {
     use super::*;
     use barrette_core::when;
     use barrette_draw::Size;
+    use jiff::civil::date;
 
     #[test]
     fn local_time_follows_the_offset() {
@@ -424,6 +462,62 @@ mod tests {
         assert_eq!(start("until 15:00"), expected);
         let (name, length) = (String::new(), 60_000);
         assert_eq!(start("1 min"), timers::Command::Add { name, length });
+        let end = when::read("at 15:00", state.here()).unwrap().end;
+        // The same day, at 15:00:01.
+        state.set_time(1_796_742_001_000, 0);
+        assert_eq!(state.length(end), 0, "it was typed before");
+    }
+
+    #[test]
+    fn an_hour_that_clocks_skip_or_show_twice_is_no_time_that_passes() {
+        let screen = Screen {
+            size: Size { w: 100.0, h: 100.0 },
+            scale: 1.0,
+            notch: None,
+        };
+        let mut state = State::new(Settings::default(), screen);
+        state.settings.general.clock = Clock::TwentyFour;
+        // In Paris, summer is from 28 March to 31 October 2027, at 1:00 in UTC.
+        state.offset_at = |utc| {
+            let [from, to] = [date(2027, 3, 28), date(2027, 10, 31)].map(|day| day.at(1, 0, 0, 0));
+            if (from..to).contains(&utc) {
+                7200
+            } else {
+                3600
+            }
+        };
+        let hours = SignedDuration::from_hours;
+        let minutes = SignedDuration::from_mins;
+        // The evening before, at 22:00.
+        state.set_time(1_806_181_200_000, 3600);
+        assert_eq!(state.time, date(2027, 3, 27).at(22, 0, 0, 0));
+        let sunday = |hour, minute| date(2027, 3, 28).at(hour, minute, 0, 0);
+        assert_eq!(state.time_to(sunday(8, 0)), hours(9));
+        assert_eq!(state.time_to(sunday(1, 59)), minutes(239));
+        assert_eq!(state.time_to(sunday(3, 0)), hours(4));
+        assert_eq!(state.time_after(hours(9)), sunday(8, 0));
+        assert_eq!(state.clock_in(9 * 3_600_000), "8:00");
+        // No clock shows 2:30, so this ends half an hour after 3:00.
+        assert_eq!(
+            state.time_after(state.time_to(sunday(2, 30))),
+            sunday(3, 30)
+        );
+        let wanted = when::read("at 8:00", state.here()).unwrap();
+        assert_eq!(state.promise(wanted.end), ["9 h", "until 8:00"]);
+        // The other way around, in autumn.
+        state.set_time(1_824_926_400_000, 7200);
+        assert_eq!(state.time, date(2027, 10, 30).at(22, 0, 0, 0));
+        let sunday = |hour, minute| date(2027, 10, 31).at(hour, minute, 0, 0);
+        assert_eq!(state.time_to(sunday(8, 0)), hours(11));
+        assert_eq!(state.time_to(sunday(2, 30)), minutes(270), "the first one");
+        assert_eq!(state.time_to(sunday(3, 0)), hours(6));
+        assert_eq!(state.time_after(hours(11)), sunday(8, 0));
+        // On Monday at 9:00, that hour is over.
+        state.set_time(1_825_056_000_000, 3600);
+        assert_eq!(
+            state.time_after(hours(-36)),
+            date(2027, 10, 30).at(22, 0, 0, 0)
+        );
     }
 
     #[test]

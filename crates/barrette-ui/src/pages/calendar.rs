@@ -533,7 +533,7 @@ fn draw_event(
         ui.canvas.rounded(row, 9.0, look.fill.faded(lit));
     }
     let mut inside = row.inset_xy(8.0, 0.0);
-    let until = event.start.duration_since(state.time).as_mins();
+    let until = state.time_to(event.start).as_mins();
     let is_on = event.start <= state.time && !event.is_over(state.time);
     if event.is_call() && !event.all_day && (is_on || (0..=SOON).contains(&until)) {
         let width = ui.button_width("Join");
@@ -619,7 +619,7 @@ pub(super) fn when(day: Date, event: &Event, state: &State) -> (String, bool) {
     let midnight = day.at(0, 0, 0, 0);
     let next = midnight.saturating_add(1.day());
     let (start, end) = (state.clock_at(event.start), state.clock_at(event.end));
-    let until = event.start.duration_since(state.time).as_secs();
+    let until = state.time_to(event.start).as_secs();
     if event.start <= state.time && state.time < event.end && midnight <= state.time {
         let ends_here = event.end <= state.time.saturating_add(1.day());
         let text = if ends_here {

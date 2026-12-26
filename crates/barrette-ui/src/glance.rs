@@ -173,7 +173,7 @@ fn item(what: Glance, state: &State, look: &Look, fonts: &mut Fonts) -> Option<I
             let next = events.iter().find(|event| event.start > state.time)?;
             let color = next.color.map(|[r, g, b]| Color::rgb(r, g, b));
             let color = color.map_or(look.accent, |color| look.visible(color));
-            let minutes = (next.start.duration_since(state.time).as_secs() + 59) / 60;
+            let minutes = (state.time_to(next.start).as_secs() + 59) / 60;
             let text = if minutes > 60 {
                 state.clock_at(next.start)
             } else {

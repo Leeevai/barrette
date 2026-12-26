@@ -7,7 +7,7 @@ use barrette_core::{
     settings::{Idle, Page},
 };
 use barrette_draw::{Color, Path, Point, Rect, TextStyle};
-use jiff::ToSpan;
+use jiff::{SignedDuration, ToSpan};
 use std::f32::consts::TAU;
 
 /// Height of the lines about something that comes next, and the space above them.
@@ -87,7 +87,7 @@ pub(crate) fn coming(state: &State) -> Vec<&Event> {
 
 /// The one that matters most: what begins within an hour, or else what goes on now.
 fn first<'a>(events: &[&'a Event], state: &State) -> &'a Event {
-    let hour = state.time.saturating_add(1.hour());
+    let hour = state.time_after(SignedDuration::from_hours(1));
     let near = |event: &&&Event| event.start > state.time && event.start <= hour;
     events.iter().find(near).unwrap_or(&events[0])
 }

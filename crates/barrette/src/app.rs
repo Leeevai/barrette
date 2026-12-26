@@ -30,7 +30,7 @@ use barrette_core::{
 use barrette_draw::{Pixmap, Size};
 use barrette_platform::{
     Answer, Clip, Display, Event, Folders, Found, Frame, Handler, Host, Lens, Line, Message,
-    Request, Said, Seen, Sight, SystemEvent, Wanted,
+    Request, Said, Seen, Sight, SystemEvent, Wanted, offset_at,
 };
 use barrette_ui::{
     Action, Camera, Cover, Forgotten, Keyboard, News, Peek, Screen, Shell, State, View, Wishes,
@@ -255,7 +255,8 @@ impl App {
             scale: 2.0,
             notch: None,
         };
-        let state = State::new(settings, screen);
+        let mut state = State::new(settings, screen);
+        state.offset_at = offset_at;
         Self {
             shell: Shell::new(&state),
             pixels: Pixmap::new(0, 0),
@@ -1503,7 +1504,7 @@ impl App {
             1 => first.title.clone(),
             count => format!("{} and {} more", first.title, count - 1),
         };
-        let left = start.duration_since(time).as_secs().max(0);
+        let left = self.state.time_to(start).as_secs().max(0);
         let news = News::Event {
             title,
             minutes: u32::try_from((left + 59) / 60).unwrap_or(0),
@@ -1569,7 +1570,7 @@ impl App {
             self.feeds.due().filter(|_| !self.resting).map(at),
             self.updates.due().filter(|_| !self.resting).map(at),
             self.reminder().map(|due| {
-                let left = due.duration_since(self.state.time);
+                let left = self.state.time_to(due);
                 now + left.as_secs_f64().max(0.0)
             }),
         ];
