@@ -195,6 +195,24 @@ version writes is a promise to all the others:
 - A name in a file means the same for ever, and so does each of its values. What is to mean
   something else gets a new name.
 
+Times are milliseconds since 1970, and lengths of time milliseconds. These are the files:
+
+| File | What it says |
+| --- | --- |
+| `settings.json` | `{"version", section: {name: value}}` with only what was changed. [Settings](settings.md) has all names and values |
+| `timers.json` | `{"countdowns": [{"id", "name", "length", "watch", "over"}], "stopwatch": {"watch", "laps"}, "rounds": {"phase", "watch", "done"}, "next_id"}`. A `watch` is `{"since", "before"}`: since when it runs, or `null`, and what had passed before |
+| `counters.json` | `{"list": [{"id", "name", "what"}], "next_id"}`. A `what` is `{"tally": {"count", "goal", "unit", "step", "daily", "streak", "day"}}`, `{"date": {"once": "2027-03-01"}}` or `{"date": {"yearly": [3, 1]}}` |
+| `launcher.json` | `{path: [score, time]}` for what was opened with the launcher |
+| `shelf.json` | `[path]`, the oldest first |
+| `clipboard/forever.json`, or `boot-` with the name of this start of the computer | `{"entries": [{"id", "content", "created", "lastUsed", "pinned", "secret", "sourceApp", "preview"}], "next_id", "max_entries"}`, the newest first. The `content` has a `kind`: `text` with `text` and `styles`, `image` with `width`, `height`, `size`, `path`, `thumbnail` and `digest`, or `files` with `paths` |
+| `clipboard/*.png`, `*.thumb.png` | A copied picture and its small copy, named by its digest |
+| `clipboard/*.styles` | `[[type, text]]`, the formatting of a text. Each character is one byte |
+| `notes/` | One Markdown or text file for each note, and nothing else |
+| `lock` | Nothing. It is locked while a Barrette may write |
+| `newest` in the cache | When GitHub was asked and which version is the newest: `1798243200000 1.0.0` |
+| `calendars/*.ics` in the cache | Calendars from the web as they came |
+| `~/.config/autostart/` on Linux | An entry that starts Barrette with the session. macOS and Windows keep that in lists of their own |
+
 A command such as `barrette next` is handed to the Barrette that runs already, through a
 socket in a folder that only you can open, or a named pipe on Windows that only you can use.
 What programs say with `barrette say` can come thousands of times in a second. The interface
