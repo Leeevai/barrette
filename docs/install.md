@@ -32,6 +32,9 @@ that mark. This command does not leave one, so macOS does not ask. The checksum 
 the same release as the file. It finds a download that is broken, but not a release that
 somebody else has taken over. Read the script first if you want to know what it does.
 
+Barrette is not in Homebrew, which leaves that mark as browsers do. After every update, macOS
+would refuse to open Barrette until you allow the new version by hand.
+
 ### By hand
 
 1. Open the `.dmg` file and drag Barrette into *Applications*.
