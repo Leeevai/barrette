@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: Barrette version
-      description: What `barrette version` says, or the menu of its icon
-      placeholder: "0.1.0"
+      description: It is below the general settings, and `barrette version` says it
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: dropdown
