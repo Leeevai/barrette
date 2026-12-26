@@ -6,6 +6,8 @@ use windows::core::{PCWSTR, w};
 
 /// Where the name of the session is.
 const FOLDER: PCWSTR = w!("Software\\Barrette\\Session");
+/// Where it was until version 0.3.1, when the program was called Oriel.
+const FORMER: PCWSTR = w!("Software\\Oriel\\Session");
 const NAME: PCWSTR = w!("Name");
 
 /// A name for this session.
@@ -14,31 +16,54 @@ const NAME: PCWSTR = w!("Name");
 /// people shut it down: it only sleeps then, so that it starts faster. A note that
 /// is gone when they log off is what comes closest to a restart.
 pub(crate) fn name() -> String {
-    find().unwrap_or_else(|error| {
+    find(FOLDER, FORMER).unwrap_or_else(|error| {
         eprintln!("barrette: cannot name this session: {error}");
         "unknown".into()
     })
 }
 
-fn find() -> windows::core::Result<String> {
-    if let Some(name) = registry::text(FOLDER, NAME) {
+fn find(folder: PCWSTR, former: PCWSTR) -> windows::core::Result<String> {
+    if let Some(name) = registry::text(folder, NAME) {
         return Ok(name);
     }
-    registry::make_for_now(FOLDER)?;
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    let name = since.unwrap_or_default().as_nanos().to_string();
-    registry::set_text(FOLDER, NAME, &name)?;
+    registry::make_for_now(folder)?;
+    // The session goes on when the program gets another name in it.
+    let name = registry::text(former, NAME).unwrap_or_else(|| {
+        let since = SystemTime::now().duration_since(UNIX_EPOCH);
+        since.unwrap_or_default().as_nanos().to_string()
+    });
+    registry::set_text(folder, NAME, &name)?;
     Ok(name)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteTreeW};
 
     #[test]
     fn a_session_keeps_its_name() {
-        let name = find().unwrap();
+        let name = find(FOLDER, FORMER).unwrap();
         assert!(!name.is_empty());
-        assert_eq!(find(), Ok(name));
+        assert_eq!(find(FOLDER, FORMER), Ok(name));
+    }
+
+    #[test]
+    fn it_also_keeps_it_when_the_program_gets_another_one() {
+        let (now, before) = (
+            w!("Software\\Barrette test session"),
+            w!("Software\\Barrette test session before"),
+        );
+        registry::make_for_now(before).unwrap();
+        registry::set_text(before, NAME, "17").unwrap();
+        assert_eq!(find(now, before).as_deref(), Ok("17"));
+        // From then on, only the new place counts.
+        registry::set_text(before, NAME, "18").unwrap();
+        assert_eq!(find(now, before).as_deref(), Ok("17"));
+        for folder in [now, before] {
+            unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, folder) }
+                .ok()
+                .unwrap();
+        }
     }
 }
