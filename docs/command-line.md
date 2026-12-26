@@ -9,7 +9,7 @@ use it.
 | `barrette toggle` | Open the panel, or close it |
 | `barrette show [PAGE]` | Open the panel, on a page such as `clipboard`, `stats` or `settings` |
 | `barrette hide` | Hide Barrette, or show it again |
-| `barrette quit` | Quit Barrette |
+| `barrette quit` | Quit Barrette, and wait until it is gone |
 | `barrette play`, `pause`, `play-pause` | Resume what plays, pause it, or switch between the two |
 | `barrette next`, `previous` | Go to another track |
 | `barrette say TEXT` | [Show a message](#messages), or how far something is |

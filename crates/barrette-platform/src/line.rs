@@ -25,6 +25,8 @@ pub(crate) const WAIT: Duration = Duration::from_secs(12);
 const PAUSES: (Duration, Duration) = (Duration::from_millis(20), Duration::from_secs(60));
 /// Nobody asks for something longer than this, in bytes.
 const LONGEST: u64 = 4 << 20;
+/// What ends the program.
+const QUIT: &str = "quit";
 
 /// What became of something that was asked for: what there is to say about it, or
 /// why it could not be done.
@@ -37,12 +39,22 @@ pub fn ask(folders: &Folders, words: &[String]) -> io::Result<Said> {
 
 /// Asks the program with this name.
 pub(crate) fn say(name: &str, folders: &Folders, words: &[String]) -> io::Result<Said> {
-    let mut stream = connect(name, &folders.runtime)?;
+    talk(connect(name, &folders.runtime)?, words)
+}
+
+/// Says something, and returns what comes back.
+fn talk(mut stream: impl Read + Write, words: &[String]) -> io::Result<Said> {
     let mut question = serde_json::to_vec(words)?;
     question.push(b'\n');
     stream.write_all(&question)?;
     let mut answer = String::new();
-    BufReader::new(stream.take(LONGEST)).read_line(&mut answer)?;
+    let mut stream = BufReader::new(stream.take(LONGEST));
+    stream.read_line(&mut answer)?;
+    if words == [QUIT] {
+        // The other end is open until the program is gone, and whatever comes next may need
+        // that, such as an update.
+        io::copy(&mut stream, &mut io::sink()).ok();
+    }
     // One that was asked to quit may be gone before it can say so.
     if answer.is_empty() {
         return Ok(Ok(answer));
@@ -171,14 +183,21 @@ fn answer(stream: impl Read + Write, proxy: &Proxy) -> io::Result<()> {
     if question.is_empty() {
         return Ok(());
     }
-    let words = serde_json::from_str(&question)?;
+    let words: Vec<String> = serde_json::from_str(&question)?;
+    let quits = words == [QUIT];
     let (answer, arrives) = Answer::new();
     proxy.send(Message::Words { words, answer });
     let said = arrives.recv_timeout(PATIENCE);
     let said = said.unwrap_or_else(|_| Err("Barrette is busy and did not answer".into()));
+    let ends = quits && said.is_ok();
     let mut said = serde_json::to_vec(&said)?;
     said.push(b'\n');
-    stream.get_mut().write_all(&said)
+    stream.get_mut().write_all(&said)?;
+    if ends {
+        // The end of the program closes the stream. Usually, it does not take this long.
+        thread::sleep(PATIENCE);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -203,6 +222,46 @@ mod tests {
         assert_eq!(said, Ok("here".into()));
         drop(line);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// The other end, which has an answer and closes the stream after it.
+    struct Other {
+        says: io::Cursor<Vec<u8>>,
+        was_closed: bool,
+    }
+
+    impl Read for &mut Other {
+        fn read(&mut self, to: &mut [u8]) -> io::Result<usize> {
+            let count = self.says.read(to)?;
+            self.was_closed |= count == 0;
+            Ok(count)
+        }
+    }
+
+    impl Write for &mut Other {
+        fn write(&mut self, from: &[u8]) -> io::Result<usize> {
+            Ok(from.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn only_who_asks_it_to_quit_waits_until_it_is_gone() {
+        for (words, waits) in [("quit", true), ("next", false)] {
+            let mut other = Other {
+                says: io::Cursor::new(b"{\"Ok\":\"\"}\n".to_vec()),
+                was_closed: false,
+            };
+            let said = talk(&mut other, &[words.to_owned()]).unwrap();
+            assert_eq!(
+                (said, other.was_closed),
+                (Ok(String::new()), waits),
+                "{words}"
+            );
+        }
     }
 
     #[test]

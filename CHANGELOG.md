@@ -49,6 +49,8 @@ Versioning](https://semver.org/).
   with the arrow that resets it.
 - `barrette help` uses the same words as other commands: *Resume*, *Quit*, *Reset* and
   *Show*.
+- `barrette quit` waits until Barrette is really gone, so that a script can go on with an
+  update.
 
 ### Fixed
 
