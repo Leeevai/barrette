@@ -105,8 +105,12 @@ impl Store {
     }
 
     /// Has this one begin where another ends, as they have the same folder.
-    pub fn after(self, other: &Self) -> Self {
-        if let Some(file) = other.file.clone() {
+    pub fn after(mut self, other: &Self) -> Self {
+        let path = |store: &Self| store.file.as_ref().map(|file| file.path().to_owned());
+        if path(&self) == path(other) {
+            // It is known already whether there is something in it that nobody could read.
+            (self.file, self.unread) = (other.file.clone(), other.unread);
+        } else if let Some(file) = other.file.clone() {
             // What was still to be written there goes into the file of this one.
             let path = file.path().to_owned();
             other.disk.change_first(&path, move || file.put_aside());
@@ -834,6 +838,19 @@ mod tests {
         store.tidy(history.iter());
         let aside = "forever.json.broken";
         assert_eq!(fs::read_to_string(folder.join(aside)).unwrap(), broken);
+        assert_eq!(names(&folder, "0").len(), 3);
+
+        // Somebody sets how it is kept to what it was, while the disk is busy.
+        files::write(&folder.join(FOREVER), "[").unwrap();
+        let mut store = Store::open(&folder, Keep::Forever, &[]);
+        store.load();
+        let go = store.hold();
+        let mut store = Store::open(&folder, Keep::Forever, &[]).after(&store);
+        store.save(&history);
+        store.tidy(history.iter());
+        go.send(()).unwrap();
+        store.finish();
+        assert_eq!(names(&folder, "f").len(), 3);
         assert_eq!(names(&folder, "0").len(), 3);
 
         // It may say whatever somebody wants to be gone.
