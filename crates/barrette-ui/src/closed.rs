@@ -248,17 +248,19 @@ pub(crate) fn has_music(state: &State) -> bool {
 
 /// The size of the closed shape, and how far its middle is beside that of the empty one.
 pub(crate) fn size(state: &State, place: &Place, glances: &Glances) -> (Size, f32) {
-    let fit = Fit::new(state, place, glances);
-    let (left, right) = fit.sides;
-    if fit.content.is_empty()
-        && glances.is_clock()
-        && state.settings.panel.hide_idle
-        && place.notch.is_none()
-    {
+    let is_idle = Fit::new(state, place, glances).content.is_empty() && glances.is_clock();
+    if is_idle && state.settings.panel.hide_idle && place.notch.is_none() {
         // A strip stays, to have something to point at.
         let (w, h) = (place.idle.w, STRIP);
         return (Size { w, h }, 0.0);
     }
+    whole_size(state, place, glances)
+}
+
+/// The same, if it does not hide.
+pub(crate) fn whole_size(state: &State, place: &Place, glances: &Glances) -> (Size, f32) {
+    let fit = Fit::new(state, place, glances);
+    let (left, right) = fit.sides;
     let (w, h) = (place.idle.w, place.idle.h);
     if place.notch.is_none() {
         let one = left == 0.0 || right == 0.0;

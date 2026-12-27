@@ -50,6 +50,8 @@ Versioning](https://semver.org/).
   *colour*, and the settings find *Fahrenheit*, which one of them can be. A search for
   *theme* in the settings shows the themes, and one for *reset* shows all that you changed,
   with the arrow that resets it.
+- While you change the size or the place of the closed shape, you see all of it, even if it
+  hides when idle. Before, there was only a thin strip to look at.
 - `barrette help` uses the same words as other commands: *Resume*, *Quit*, *Reset* and
   *Show*.
 - `barrette quit` waits until Barrette is really gone, so that a script can go on with an

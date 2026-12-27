@@ -137,6 +137,13 @@ impl Panel {
             .is_some_and(|trial| trial.shows.is_some())
     }
 
+    /// Whether somebody changes what the closed shape looks like. It does not hide meanwhile.
+    pub(super) fn tries_shape(&self) -> bool {
+        self.trial.as_ref().is_some_and(|trial| {
+            trial.shows == Some(Stage::Closed) && trial.row.key != "panel.hide_idle"
+        })
+    }
+
     /// How wide the page of the settings was, while that is out of sight.
     pub(super) fn page_before(&self) -> Option<f32> {
         let trial = self.trial.as_ref()?;

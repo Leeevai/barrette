@@ -159,6 +159,9 @@ impl Panel {
     fn closed_size(&self, state: &State) -> (Size, f32) {
         match self.stage() {
             Stage::Peek => news::size(state, &self.place, &self.glances, self.news.as_ref()),
+            Stage::Closed if self.tries_shape() => {
+                closed::whole_size(state, &self.place, &self.glances)
+            }
             Stage::Closed | Stage::Open => closed::size(state, &self.place, &self.glances),
         }
     }

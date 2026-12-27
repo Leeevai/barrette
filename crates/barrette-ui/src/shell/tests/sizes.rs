@@ -151,6 +151,20 @@ fn the_closed_shape_can_be_seen_while_its_width_changes() {
 }
 
 #[test]
+fn a_shape_that_hides_can_be_seen_while_it_changes() {
+    let mut desk = desk(|state| state.settings.panel.hide_idle = true);
+    let height = |desk: &Desk| desk.shell.panel.body(desk.now).h;
+    let at = desk.find("panel.idle_height");
+    desk.press(at);
+    desk.wait(1.0);
+    assert_eq!(height(&desk), desk.state.settings.panel.idle_height);
+    desk.let_go();
+    desk.shell.close(&desk.state, desk.now);
+    desk.skip(3.0);
+    assert!(height(&desk) < 10.0, "it hides again");
+}
+
+#[test]
 fn the_first_page_can_be_seen_while_the_width_changes() {
     let mut desk = desk(|_| {});
     let at = desk.find("panel.width");
