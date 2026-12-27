@@ -139,7 +139,7 @@ impl Command {
         matches!(self, Self::Start { .. } | Self::Set(..) | Self::Theme(_))
     }
 
-    /// Does it without an Barrette that runs, as far as that is possible. One that writes needs
+    /// Does it without a Barrette that runs, as far as that is possible. One that writes needs
     /// the lock.
     pub fn alone(self, folders: &Folders) -> Result<String, String> {
         let file = folders.settings_file();
@@ -172,7 +172,7 @@ impl Command {
         Ok(String::new())
     }
 
-    /// The same words for an Barrette that was started in another folder. That one cannot wait
+    /// The same words for a Barrette that was started in another folder. That one cannot wait
     /// for a disk, so whether there is something to open is found out here.
     pub fn from_here(words: &[String], folder: &Path) -> Result<Vec<String>, String> {
         let full = |path: &str| {
