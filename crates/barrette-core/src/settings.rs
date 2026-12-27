@@ -554,15 +554,27 @@ impl Settings {
     }
 
     /// Whether this can be a settings file of this program, and not one of another that has
-    /// the same name.
+    /// the same name. A mistake in it does not matter.
     pub fn are_own(text: &str) -> bool {
         let known = |name: &str| {
             let mut sections = entries().filter_map(|entry| entry.key.split_once('.'));
             name == "version" || sections.any(|(section, _)| section == name)
         };
-        let file = parse(text).ok();
-        let file = file.as_ref().and_then(Value::as_object);
-        file.is_some_and(|file| file.keys().all(|name| known(name)))
+        if let Ok(file) = parse(text) {
+            let file = file.as_object();
+            return file.is_some_and(|file| file.keys().all(|name| known(name)));
+        }
+        // Whatever has something else in it is a section, and has a name in quotes.
+        let name = |before: &str| {
+            let name = before.trim_end().strip_suffix(':')?.trim_end();
+            Some(name.strip_suffix('"')?.rsplit('"').next()?.to_owned())
+        };
+        let parts: Vec<&str> = text.split('{').collect();
+        let sections: Vec<String> = parts[..parts.len() - 1]
+            .iter()
+            .filter_map(|part| name(part))
+            .collect();
+        !sections.is_empty() && sections.iter().all(|name| known(name))
     }
 
     /// Writes a settings file, with what somebody changed and the version that wrote it.
@@ -1584,8 +1596,14 @@ mod tests {
         assert!(settings.set("panel.width", &json!(612)));
         assert!(Settings::are_own(&settings.to_json()));
         assert!(Settings::are_own("{}"), "nobody has changed anything");
+        let whole = settings.to_json();
+        for mistake in [whole.replace("612", "612,,"), whole.replace("612", "")] {
+            assert!(parse(&mistake).is_err() && Settings::are_own(&mistake));
+        }
         for other in [
             r#"{"version": "2.0", "windowBounds": {"x": 1}}"#,
+            r#"{"panel": {"x": 1}, "windowBounds": {"x": 1,,}}"#,
+            r#"{"name": "a {title}",,}"#,
             r#"["panel"]"#,
             "{\"panel\"",
             "",

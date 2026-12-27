@@ -118,6 +118,16 @@ mod tests {
         assert!(!take_over(&from, &to));
         assert!(from.data.join("notes/a.md").exists() && !to.data.exists());
 
+        // It is ours, but has a mistake that somebody can repair at the new place.
+        let mistake = r#"{"version": "0.3.1", "panel": {"width": 612,,}}"#;
+        files::write(&from.settings_file(), mistake).unwrap();
+        assert!(take_over(&from, &to));
+        assert_eq!(text(&to.settings_file()), mistake);
+        assert!(to.data.join("notes/a.md").exists());
+        fs::remove_dir_all(&to.settings).unwrap();
+        fs::remove_dir_all(&to.data).unwrap();
+        files::write(&from.data.join("notes/a.md"), "a note").unwrap();
+
         // Both have something in the same folders.
         files::write(&from.settings_file(), "{}").unwrap();
         files::write(&from.data.join("theirs.db"), "x").unwrap();
