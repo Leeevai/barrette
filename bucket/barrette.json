@@ -1,19 +1,19 @@
 {
-    "version": "0.4.0",
+    "version": "1.0.0",
     "description": "Panel for music, files, copies and more at the top of the screen",
     "homepage": "https://github.com/Leeevai/barrette",
     "license": "MIT",
     "notes": "To update it later: barrette quit; scoop update barrette; barrette",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Leeevai/barrette/releases/download/v0.4.0/Barrette-0.4.0-windows-x64.zip",
-            "hash": "7f38c869c67435b4d2c924a349213da015479728a2d83c21c20f0a554d0c7d30",
-            "extract_dir": "Barrette-0.4.0-windows-x64"
+            "url": "https://github.com/Leeevai/barrette/releases/download/v1.0.0/Barrette-1.0.0-windows-x64.zip",
+            "hash": "3efe1f3a82a40eadefb0a72c22db57f5fc4e68c5b6187b3c8feb15e6726d4555",
+            "extract_dir": "Barrette-1.0.0-windows-x64"
         },
         "arm64": {
-            "url": "https://github.com/Leeevai/barrette/releases/download/v0.4.0/Barrette-0.4.0-windows-arm64.zip",
-            "hash": "169a9a9aed8b20cfe7be452644c8050893ea26a6653dc35d1e87fa9d8b1ceff2",
-            "extract_dir": "Barrette-0.4.0-windows-arm64"
+            "url": "https://github.com/Leeevai/barrette/releases/download/v1.0.0/Barrette-1.0.0-windows-arm64.zip",
+            "hash": "a439e11f454770ea3ecac123cde0ab9d84c6e8a1a1126595a9ac01d0b32527ea",
+            "extract_dir": "Barrette-1.0.0-windows-arm64"
         }
     },
     "bin": "bin\\barrette.cmd",
