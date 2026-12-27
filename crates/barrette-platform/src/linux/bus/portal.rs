@@ -159,15 +159,11 @@ async fn register(
 ) -> zbus::Result<()> {
     // Desktops only trust programs that they know. This tells them which one it is.
     let registry = Some("org.freedesktop.host.portal.Registry");
-    conn.call_method(
-        Some(PORTAL),
-        PATH,
-        registry,
-        "Register",
-        &(ID, Options::new()),
-    )
-    .await
-    .ok();
+    let about = &(ID, Options::new());
+    let introduce = || conn.call_method(Some(PORTAL), PATH, registry, "Register", about);
+    // The bus hands all questions to a portal that starts late. This one can be asked twice.
+    // A second session with the same name fails, so that has to wait for an answer.
+    insist(introduce).await.ok();
     let pressed = MatchRule::builder()
         .msg_type(Signal)
         .interface(SHORTCUTS)
