@@ -75,11 +75,18 @@ impl Folder {
                         || last == Some(files::digest(found.as_bytes()))
                         || found == text
                 };
-                let kept = keep_other(&path, is_known);
-                match kept.and_then(|kept| files::write(&path, &text).map(|()| kept)) {
+                let kept = keep_other(&path, is_known).and_then(|kept| {
+                    let done = files::write(&path, &text);
+                    if let (Err(_), Some(copy)) = (&done, &kept) {
+                        // It is still in its own place, and there is one more try.
+                        fs::remove_file(copy).ok();
+                    }
+                    done.map(|()| kept)
+                });
+                match kept {
                     Ok(kept) => {
                         lock(&written).insert(file.clone(), files::digest(text.as_bytes()));
-                        if kept {
+                        if kept.is_some() {
                             proxy.send(Message::NoteKept);
                         }
                     }
@@ -140,12 +147,12 @@ fn text_of(path: &Path) -> io::Result<String> {
 }
 
 /// Makes a note of its own out of what another program wrote into `path`, before something
-/// else is written there. That is anything that is not `known`. Returns whether there was
-/// something.
-fn keep_other(path: &Path, is_known: impl Fn(&str) -> bool) -> io::Result<bool> {
+/// else is written there. That is anything that is not `known`. Returns where it is, if there
+/// was something.
+fn keep_other(path: &Path, is_known: impl Fn(&str) -> bool) -> io::Result<Option<PathBuf>> {
     match text_of(path) {
-        Ok(text) if is_known(&text) => return Ok(false),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Ok(text) if is_known(&text) => return Ok(None),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) if error.kind() != io::ErrorKind::InvalidData => return Err(error),
         _ => {}
     }
@@ -159,8 +166,12 @@ fn keep_other(path: &Path, is_known: impl Fn(&str) -> bool) -> io::Result<bool> 
     });
     let mut places = names.map(|name| path.with_file_name(name));
     let free = places.find(|place| !place.exists()).unwrap_or_default();
-    fs::copy(path, free)?;
-    Ok(true)
+    if let Err(error) = fs::copy(path, &free) {
+        // A part of it is of no use.
+        fs::remove_file(&free).ok();
+        return Err(error);
+    }
+    Ok(Some(free))
 }
 
 fn read(folder: &Path) -> Vec<Note> {
@@ -276,6 +287,34 @@ mod tests {
         assert_eq!(says("a (other version 2).md"), b"from the phone again");
         assert_eq!(says("a (other version 3).md"), [0xff, 0xfe]);
         assert_eq!(fs::read_dir(&path).unwrap().count(), 4);
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn there_is_one_copy_of_it_however_many_tries_it_takes() {
+        let (folder, proxy, said) = folder("copies");
+        let path = folder.path.clone();
+        fs::create_dir(&path).unwrap();
+        let file = path.join("a.md");
+        fs::write(&file, "from a phone").unwrap();
+        // Something is where the new text goes first, so that it cannot be written.
+        let blocked = path.join("a.md.new");
+        fs::create_dir(&blocked).unwrap();
+        let mut notes = Notes::default();
+        notes.write("a.md", "typed".into(), 5);
+        for _ in 0..3 {
+            folder.save(&mut notes, &proxy);
+            folder.finish();
+            assert!(matches!(said.try_recv(), Ok(Message::NotesLost)));
+            assert!(folder.take_back(&mut notes));
+            assert_eq!(fs::read_dir(&path).unwrap().count(), 2);
+        }
+        fs::remove_dir(&blocked).unwrap();
+        folder.save(&mut notes, &proxy);
+        assert!(matches!(said.try_recv(), Ok(Message::NoteKept)));
+        assert_eq!(fs::read_to_string(&file).unwrap(), "typed");
+        let copy = path.join("a (other version).md");
+        assert_eq!(fs::read_to_string(copy).unwrap(), "from a phone");
         fs::remove_dir_all(path).unwrap();
     }
 

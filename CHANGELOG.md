@@ -96,6 +96,8 @@ Versioning](https://semver.org/).
   all the others. *Clear* removes what you cannot see of it, too.
 - With a mistake in the settings file, a history that is kept *Until deleted* and files on a
   long shelf stay. Barrette started with the defaults then, and those kept less.
+- When another program has changed a note, too, there is one copy of what it wrote, however
+  long the disk is full. Before, there was one more every 30 seconds.
 - Changing how long the history is kept, while Barrette does not run, does not cost the
   history. While it runs, that does not cost a picture any more that was copied right
   before.
