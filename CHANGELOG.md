@@ -139,8 +139,8 @@ Versioning](https://semver.org/).
   first hours there could be missing.
 - When the connection breaks while the command that installs Barrette is loaded, nothing is
   done. Before, the half that had arrived could end Barrette without starting a new one.
-- On Linux, the command that installs Barrette ends the one that runs and starts the new
-  one, as it does on a Mac. Before, the old one went on until you quit it.
+- On Linux, the command that installs Barrette ends the one that runs, or an Oriel, and
+  starts the new one, as it does on a Mac. Before, the old one went on until you quit it.
 - The command that installs Barrette does not put a second one beside a package. It says how
   to update that instead.
 - On Linux, `./install.sh remove` also takes away what starts Barrette at login.
