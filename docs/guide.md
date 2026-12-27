@@ -65,7 +65,7 @@ notch. `barrette hide` and a shortcut of your choice take the shape off the scre
 Any program can show you a message at the notch, or how far it is, with the command
 [`barrette say`](command-line.md#messages). A click takes the message away, and leads somewhere
 if it has a link. While the panel is open, an app fills the screen or the computer is locked,
-messages wait for you.
+messages wait for you, and of those without a name only the last one.
 
 Hear about a long command as soon as it is over:
 
@@ -276,8 +276,8 @@ settings has.
 ![Translations](images/translate.webp)
 
 Type or paste a text, or translate what you copied last with a shortcut. From macOS 26 on,
-the system translates, and nothing leaves your Mac. Languages have to be loaded once in the
-system settings. On other systems, a server with
+the system translates, and nothing leaves your Mac. Languages have to be downloaded once in
+the system settings. On other systems, a server with
 [LibreTranslate](https://libretranslate.com) does it. Enter its address in the settings.
 
 ### Mirror

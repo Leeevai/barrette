@@ -52,8 +52,9 @@ What cannot be done changes nothing. The command then says why on the error outp
 - **A click** takes a message away, and goes to the link or file if it has one. If it was a
   bar, only its last message comes back. Links have to begin with `https://` or `http://`,
   files have to exist, and nothing opens without a click.
-- **Nobody misses anything:** while the panel is open, an app fills the screen, Barrette is
-  hidden or the computer is locked, messages wait. Other notices, such as a low battery, go
+- **Messages wait** while the panel is open, an app fills the screen, Barrette is hidden or the
+  computer is locked. Give those a name that somebody has to see: without one, only the last
+  is there afterwards, and with names the last 20. Other notices, such as a low battery, go
   before them.
 
 Words that begin with `--` are options. Put `--` before a text that you do not know, as in

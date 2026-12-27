@@ -176,7 +176,7 @@ is broken, but not a repository that somebody else has taken over.
 Barrette does not check for new versions by itself. There are two ways to hear of them:
 
 - *Updates*, below the general settings, asks GitHub once.
-- *Daily update check*, one of these settings, asks once a day. It is off at first.
+- *Check for updates daily*, one of these settings, asks once a day. It is off at first.
 
 When there is one, a dot is on the gear at the top of the panel, and the settings have a
 link to what is new. Where one command updates Barrette, it is there to be copied. For

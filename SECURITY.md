@@ -35,7 +35,7 @@ unless you want that. It connects to others only for these things, and always th
 | Calendar links | You added one. It is read again every 30 minutes |
 | A translation server | You entered its address. It gets the texts that you translate |
 | Artwork | On Linux, when a player gives a link instead of a picture |
-| The number of the newest version | You clicked on *Updates*, or switched *Daily update check* on. That is off at first, and asks once a day |
+| The number of the newest version | You clicked on *Updates*, or switched *Check for updates daily* on. That is off at first, and asks once a day |
 
 To find the newest version, it asks GitHub where [this
 link](https://github.com/Leeevai/barrette/releases/latest) leads. The question is the same from
@@ -43,7 +43,7 @@ everybody. It says that Barrette asks, and nothing about you, your computer or t
 you have. As every website does, GitHub sees the internet address that the question comes
 from. Barrette reads the number in the answer. It downloads and installs nothing.
 
-Websites, searches and calls open in your browser. On macOS, the system may load languages
+Websites, searches and calls open in your browser. On macOS, the system may download languages
 when you ask it to.
 
 ## What Barrette can do
