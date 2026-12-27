@@ -2,12 +2,14 @@
 # Prints what the page of a release says, such as: packaging/notes.sh 1.2.3
 # First comes which file is for whom, and then what the changelog says about the version.
 #
-# Release pages break lines where the text does, so every paragraph comes in one line.
+# Release pages break lines where the text does, so every paragraph comes in one line. Links
+# to files of the project need all of their address there.
 # If the changelog says nothing about it, this fails.
 set -eu
 cd "$(dirname "$0")/.."
 
-page="https://github.com/Leeevai/barrette/blob/v$1/docs/install.md"
+files="https://github.com/Leeevai/barrette/blob/v$1"
+page="$files/docs/install.md"
 cat << FILES
 - **[Mac]($page#macos):** \`Barrette-$1-macos.dmg\`, or [one command]($page#with-one-command)
 - **[Windows]($page#windows):** \`Barrette-$1-windows-x64.zip\` for most computers, \`arm64\` for those with a Snapdragon
@@ -15,8 +17,12 @@ cat << FILES
 
 FILES
 
-awk -v version="$1" '
-    function flush() { if (line != "") print line; line = "" }
+awk -v version="$1" -v files="$files" '
+    function flush() {
+        gsub(/\]\(docs\//, "](" files "/docs/", line)
+        if (line != "") print line
+        line = ""
+    }
     /^## / { on = index($0, "[" version "]"); next }
     !on || /^\[[^]]*\]: / { next }
     /^$/ { flush(); if (some) print ""; next }
