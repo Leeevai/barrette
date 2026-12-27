@@ -9,11 +9,11 @@ that was measured, and what keeps it low.
 | --- | --- | --- | --- |
 | Closed, nothing plays | 0.03% | 0.00% | 0.00% |
 | Closed, music plays | 0.6 to 0.8% | 0.3% | 0.1 to 0.2% |
-| The home page, music plays | 0.9 to 1.4% | 0.3 to 0.4% | 0.2 to 0.5% |
-| The stats page, music plays | 2.1 to 3.3% | 1.0 to 1.1% | 0.8 to 2.4% |
+| The home page, music plays | 1.0 to 1.7% | 0.4% | 0.3 to 0.6% |
+| The stats page, music plays | 1.9 to 3.2% | 1.3% | 0.9 to 3.2% |
 | Memory after the start | 7 to 8 MB | 2 MB | 9 to 10 MB |
-| Memory with the home page open | 11 to 14 MB | 10 MB | 14 to 16 MB |
-| Memory after much use, closed | 12 to 13 MB | 6 to 10 MB | 18 to 19 MB |
+| Memory with the home page open | 11 to 14 MB | 10 MB | 14 to 17 MB |
+| Memory after much use, closed | 12 to 14 MB | 6 to 12 MB | 18 to 20 MB |
 
 The mirror needs more, since every picture of the camera is a new one: between 1 and 17%
 while it is on, and nothing once it is off. Cameras that send JPEG pictures need the most.
@@ -22,10 +22,10 @@ The shares are of one processor core, over 10 to 30 seconds. A computer with ten
 thousand percent. Memory is what the *Activity Monitor* and the *Task Manager* show, and on
 Linux the proportional share (`Pss`), which also counts what is only read from files.
 
-Except for the mirror, these are from version 0.3.0 with its default settings, in virtual
+Except for the mirror, these are from version 1.0.0 with its default settings, in virtual
 machines of GitHub: macOS 15 and 26, Windows Server 2025, and Ubuntu with X11. The higher
 numbers for Linux are from a screen with twice the usual sharpness. In the same machines,
-version 0.2.2 needed as much processor time, and 1 to 2 MB more memory on macOS. Whenever
+version 0.4.0 needed as much processor time, and up to 1 MB less memory on Linux. Whenever
 something moves, the system also has a little work to bring it to the display, which is not
 in these numbers.
 
@@ -57,16 +57,18 @@ about 4 MB more, which are not in the numbers above, and ends when Barrette does
 
 ## How long a frame takes
 
-The time to paint one frame, on an Apple M4 at twice the usual sharpness, 660 points wide:
+The time to paint one frame of version 1.0.0, on an Apple M4 at twice the usual sharpness, with
+the default width of 540 points:
 
 | Movement | On average | The slowest |
 | --- | --- | --- |
-| The panel opens | 1.4 ms | 2.9 ms |
-| It closes | 0.4 ms | 2.8 ms |
-| Turning to another page | 1.3 to 2.3 ms | 3.7 ms |
-| Scrolling the clipboard history | 1.2 ms | 1.4 ms |
-| Another track, with new artwork | 1.1 ms | 2.2 ms |
-| Another track while it is closed | below 0.1 ms | 0.7 ms |
+| The panel opens | 1.3 ms | 2.5 ms |
+| It closes | 0.3 ms | 2.0 ms |
+| Turning to another page | 1.1 to 2.1 ms | 2.6 ms |
+| The panel gets wider or narrower, while you change that | 1.5 ms | 3.2 ms |
+| Scrolling the clipboard history | 0.8 ms | 1.0 ms |
+| Another track, with new artwork | 1.0 ms | 1.7 ms |
+| Another track while it is closed | below 0.1 ms | 0.3 ms |
 | The progress of a track, on the home page | below 0.1 ms, three times a second | 0.1 ms |
 
 A display with 120 frames in a second needs a new one every 8.3 ms, one with 60 every 16.7
