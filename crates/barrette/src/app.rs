@@ -426,7 +426,7 @@ impl App {
         if !self.shell.previews() {
             self.state.peek = None;
         }
-        let covered = self.fullscreen && self.state.settings.panel.hide_fullscreen;
+        let covered = self.is_covered();
         let goes_on = self.shell.is_closing(now) || self.shell.insists(now);
         let shows = self.shell.is_open() || goes_on;
         self.shell.hide(self.hidden || (covered && !shows));
@@ -473,18 +473,27 @@ impl App {
         !self.resting && !self.shell.is_hidden() && !self.shell.is_open()
     }
 
+    /// Whether an application fills the screen, and only the panel may be in front of it.
+    fn is_covered(&self) -> bool {
+        self.fullscreen && self.state.settings.panel.hide_fullscreen
+    }
+
+    /// What programs say, unless the closed shape is not to be seen.
+    fn said(&self) -> Option<(&Saying, usize)> {
+        self.sayings.shown().filter(|_| !self.is_covered())
+    }
+
     /// Whether programs say something else than what the interface knows.
     fn has_more(&self) -> bool {
         let known = self.state.said.as_ref();
-        self.sayings.shown() != known.map(|(saying, others)| (saying, *others))
+        self.said() != known.map(|(saying, others)| (saying, *others))
     }
 
     /// Tells the interface what programs say now.
     fn pass_on(&mut self, now: f64) {
         self.sayings.tick(now);
         if self.has_more() {
-            let shown = self.sayings.shown();
-            self.state.said = shown.map(|(saying, others)| (saying.clone(), others));
+            self.state.said = self.said().map(|(saying, others)| (saying.clone(), others));
             self.said_at = now;
             if self.can_say() {
                 self.shell.refresh(&self.state, now);

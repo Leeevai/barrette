@@ -161,6 +161,25 @@ fn it_waits_until_somebody_can_see_it() {
 }
 
 #[test]
+fn it_is_not_in_front_of_what_fills_the_screen() {
+    let (mut app, mut host, folder) = start("say-covered");
+    pass(&mut app, &mut host, 1.0);
+    app.message(&mut host, Message::System(SystemEvent::FullScreen(true)));
+    app.message(&mut host, Message::Asked(Request::Toggle));
+    pass(&mut app, &mut host, 1.0);
+    say(&mut app, &mut host, &["Tests passed"]);
+    app.message(&mut host, Message::Asked(Request::Toggle));
+    for _ in 0..40 {
+        pass(&mut app, &mut host, 0.05);
+        assert_eq!(shown(&app), "", "the panel only closes");
+    }
+    app.message(&mut host, Message::System(SystemEvent::FullScreen(false)));
+    pass(&mut app, &mut host, READ - 0.5);
+    assert_eq!(shown(&app), "Tests passed", "it has all its time");
+    fs::remove_dir_all(folder).ok();
+}
+
+#[test]
 fn a_notice_goes_on_where_it_was_interrupted() {
     let (mut app, mut host, folder) = start("say-interrupted");
     say(&mut app, &mut host, &["Tests passed"]);
