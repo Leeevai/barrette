@@ -1,10 +1,19 @@
 # Changelog
 
-What is new in every version of Barrette, which was called Oriel until 0.3.1. The format is that of [Keep a
-Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic
-Versioning](https://semver.org/).
+What is new in every version of Barrette, which was called Oriel until 0.3.1. The format is
+that of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-26
+
+The first stable version. Any program can show a message at the notch now, Scoop installs
+Barrette on Windows, and buttons and settings have the names that you know from other apps.
+Most of the work went into what you only notice when it is missing: your settings, notes,
+shelf and clipboard history stay whole when the disk is full, the power fails or another
+version has written them, and Barrette goes on when something around it hangs or starts
+again.
 
 ### Added
 
@@ -655,7 +664,8 @@ Wayland or X11.
 - **Commands**, such as `oriel toggle` and `oriel timer tea 4 min`, for scripts and for the
   shortcuts of a desktop.
 
-[Unreleased]: https://github.com/Leeevai/barrette/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Leeevai/barrette/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Leeevai/barrette/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/Leeevai/barrette/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/Leeevai/barrette/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Leeevai/barrette/compare/v0.2.2...v0.3.0
