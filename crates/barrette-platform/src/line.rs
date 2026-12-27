@@ -20,6 +20,8 @@ const PATIENCE: Duration = Duration::from_secs(5);
 pub(crate) const TURN: Duration = Duration::from_secs(3);
 /// How long they wait for an answer. Somebody else may have had their turn before.
 pub(crate) const WAIT: Duration = Duration::from_secs(12);
+/// How many times that long the program may take to end, since it still writes what changed.
+const ENDS: u32 = 5;
 /// How long to wait after somebody could not be heard, at first and at most. If it
 /// happens again and again, the wait gets longer each time.
 const PAUSES: (Duration, Duration) = (Duration::from_millis(20), Duration::from_secs(60));
@@ -50,16 +52,30 @@ fn talk(mut stream: impl Read + Write, words: &[String]) -> io::Result<Said> {
     let mut answer = String::new();
     let mut stream = BufReader::new(stream.take(LONGEST));
     stream.read_line(&mut answer)?;
-    if words == [QUIT] {
-        // The other end is open until the program is gone, and whatever comes next may need
-        // that, such as an update.
-        io::copy(&mut stream, &mut io::sink()).ok();
+    let quits = words == [QUIT];
+    // The other end is open until the program is gone, and whatever comes next may need that,
+    // such as an update.
+    if quits && !closes(&mut stream) {
+        return Ok(Err("it is about to end, but a disk does not answer".into()));
     }
-    // One that was asked to quit may be gone before it can say so.
-    if answer.is_empty() {
-        return Ok(Ok(answer));
+    match answer.is_empty() {
+        // It was gone before it could say so.
+        true if quits => Ok(Ok(answer)),
+        // It was about to end, and has done nothing any more.
+        true => Err(io::ErrorKind::UnexpectedEof.into()),
+        false => Ok(serde_json::from_str(&answer)?),
     }
-    Ok(serde_json::from_str(&answer)?)
+}
+
+/// Waits until the other end closes a stream, for some time. Returns whether it did.
+fn closes(stream: &mut impl Read) -> bool {
+    (0..ENDS).any(|_| match io::copy(stream, &mut io::sink()) {
+        Err(error) => !matches!(
+            error.kind(),
+            io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+        ),
+        Ok(_) => true,
+    })
 }
 
 /// Reaches the program with this name, if it runs.
@@ -194,8 +210,10 @@ fn answer(stream: impl Read + Write, proxy: &Proxy) -> io::Result<()> {
     said.push(b'\n');
     stream.get_mut().write_all(&said)?;
     if ends {
-        // The end of the program closes the stream. Usually, it does not take this long.
-        thread::sleep(PATIENCE);
+        // The end of the program closes the stream.
+        loop {
+            thread::park();
+        }
     }
     Ok(())
 }
@@ -262,6 +280,39 @@ mod tests {
                 "{words}"
             );
         }
+    }
+
+    #[test]
+    fn one_that_ends_without_an_answer_has_only_done_what_ends_it() {
+        for (words, done) in [("quit", true), ("next", false)] {
+            let mut other = Other {
+                says: io::Cursor::default(),
+                was_closed: false,
+            };
+            let said = talk(&mut other, &[words.to_owned()]);
+            assert_eq!(said.ok(), done.then(|| Ok(String::new())), "{words}");
+        }
+    }
+
+    /// The other end of one that takes a while to go.
+    struct Slow(u32);
+
+    impl Read for Slow {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            let left = self.0;
+            self.0 = left.saturating_sub(1);
+            match left {
+                0 => Ok(0),
+                _ if left % 2 == 0 => Err(io::ErrorKind::TimedOut.into()),
+                _ => Err(io::ErrorKind::WouldBlock.into()),
+            }
+        }
+    }
+
+    #[test]
+    fn one_that_still_writes_is_waited_for_but_not_for_ever() {
+        assert!(closes(&mut Slow(0)) && closes(&mut Slow(ENDS - 1)));
+        assert!(!closes(&mut Slow(ENDS)));
     }
 
     #[test]
