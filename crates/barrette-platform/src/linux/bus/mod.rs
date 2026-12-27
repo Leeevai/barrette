@@ -178,7 +178,10 @@ async fn work(
     while let Ok(order) = orders.recv().await {
         // Nothing here waits for other programs. One that is frozen would hold up everything.
         match order {
-            Order::WatchMedia { on: false, .. } => plays = None,
+            Order::WatchMedia { on: false, .. } => {
+                plays = None;
+                players.forget();
+            }
             Order::WatchMedia { on: true, trace } => {
                 if plays.is_none() {
                     let watch = players.clone().watch(proxy.clone(), trace);

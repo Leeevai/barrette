@@ -112,7 +112,7 @@ impl Players {
         let (found, inbox) = mpmc::unbounded();
         let mut news = select(news, inbox.clone());
 
-        lock(&self.known).clear();
+        self.forget();
         for (name, owner) in self.running().await? {
             self.appeared(name, owner, &found);
         }
@@ -164,6 +164,13 @@ impl Players {
             }
         }
         Ok(())
+    }
+
+    /// Asks no player for anything any more.
+    pub fn forget(&self) {
+        let known = std::mem::take(&mut *lock(&self.known));
+        // Their tasks end with them.
+        drop(known);
     }
 
     /// The player that matters: one that plays, or else the one used last.
