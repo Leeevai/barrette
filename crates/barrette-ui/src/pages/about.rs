@@ -93,8 +93,8 @@ fn buttons(ui: &mut Ui, mut line: Rect, state: &State, panel: &mut Panel) {
     if state.versions.newer.is_none() {
         let link = format!("{PLACE}/releases/tag/v{VERSION}");
         items.push(Item {
-            label: "News",
-            width: ui.button_width("News"),
+            label: "What’s new",
+            width: ui.button_width("What’s new"),
             icon: Icon::Info,
             tip: "What is new in this version",
             action: Action::OpenLink(link),
