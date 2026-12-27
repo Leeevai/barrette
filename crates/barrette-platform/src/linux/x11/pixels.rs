@@ -149,6 +149,16 @@ impl Pixels {
         }
     }
 
+    /// The parts of the last frame that are more solid than not.
+    pub fn solid(&mut self) -> Vec<Rectangle> {
+        let (columns, rows) = self.size;
+        let memory = match &mut self.held {
+            Held::Own(memory) => memory.as_mut_slice(),
+            Held::Shared(_, memory) => memory.pixels(),
+        };
+        solid(&memory[..columns * rows], columns)
+    }
+
     /// The server has read a frame.
     pub fn done(&mut self) {
         self.read = (self.read + 1).min(self.sent);
@@ -197,12 +207,12 @@ fn share(link: &Link, room: usize) -> Option<Held> {
 
 /// The parts of a picture that are more solid than not, as rectangles. It is
 /// what remains of a window where nothing can be seen through.
-pub(crate) fn solid(pixels: &Pixmap) -> Vec<Rectangle> {
+pub(crate) fn solid(pixels: &[u32], columns: usize) -> Vec<Rectangle> {
     let mut areas: Vec<Rectangle> = Vec::new();
     let mut above = 0..0;
-    for y in 0..pixels.height() {
+    for (y, row) in pixels.chunks_exact(columns.max(1)).enumerate() {
         let start = areas.len();
-        let mut row = pixels.row(y).iter().map(|pixel| pixel >> 24 >= 0x80);
+        let mut row = row.iter().map(|pixel| pixel >> 24 >= 0x80);
         let mut x = 0;
         while let Some(skipped) = row.by_ref().position(|solid| solid) {
             let left = x + skipped;
@@ -248,7 +258,7 @@ mod tests {
             o, o, o, o, o,
             o, o, o, o, x,
         ];
-        let areas = solid(&Pixmap::from_pixels(5, 6, pixels));
+        let areas = solid(&pixels, 5);
         let areas: Vec<_> = areas
             .iter()
             .map(|area| (area.x, area.y, area.width, area.height))
@@ -262,6 +272,6 @@ mod tests {
             (4, 5, 1, 1),
         ];
         assert_eq!(areas, expected);
-        assert!(solid(&Pixmap::new(3, 3)).is_empty());
+        assert!(solid(&[0; 9], 3).is_empty() && solid(&[], 0).is_empty());
     }
 }

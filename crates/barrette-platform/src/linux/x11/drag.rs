@@ -336,7 +336,7 @@ fn picture(link: &Link, count: usize, scale: f32) -> Option<Window> {
     let (set, input, outline) = (shape::SO::SET, shape::SK::INPUT, shape::SK::BOUNDING);
     conn.shape_rectangles(set, input, order, window, 0, 0, &[])
         .ok();
-    let solid = pixels::solid(&pixels);
+    let solid = pixels::solid(pixels.pixels(), pixels.width());
     conn.shape_rectangles(set, outline, order, window, 0, 0, &solid)
         .ok();
     conn.map_window(window).ok();

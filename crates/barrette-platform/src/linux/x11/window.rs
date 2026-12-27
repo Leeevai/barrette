@@ -1,6 +1,6 @@
 //! The one window: a panel above all others, which no window manager touches.
 
-use super::{link::Link, pixels, pixels::Pixels, screens::Place};
+use super::{link::Link, pixels::Pixels, screens::Place};
 use crate::Frame;
 use barrette_draw::PxRect;
 use x11rb::{
@@ -174,7 +174,7 @@ impl Panel {
             }
         });
         let fresh = self.pixels.fill(link, pixels, changed);
-        let solid = (!self.composited && !fresh.is_empty()).then(|| pixels::solid(pixels));
+        let solid = (!self.composited && !fresh.is_empty()).then(|| self.pixels.solid());
         let set = |how, body: Option<[Rectangle; 2]>| {
             if let Some(body) = body {
                 self.shape(link, how, shape::SK::INPUT, &body);
@@ -252,11 +252,15 @@ impl Panel {
             return;
         }
         self.composited = owner != x11rb::NONE;
+        let (set, kind) = (shape::SO::SET, shape::SK::BOUNDING);
         if self.composited {
-            let (set, kind) = (shape::SO::SET, shape::SK::BOUNDING);
             link.conn
                 .shape_mask(set, kind, self.id, 0, 0, x11rb::NONE)
                 .ok();
+        } else {
+            // What nobody sees through any more would be black.
+            let solid = self.pixels.solid();
+            self.shape(link, set, kind, &solid);
         }
     }
 }
