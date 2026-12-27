@@ -41,6 +41,8 @@ const PATIENCE: Duration = Duration::from_secs(2);
 /// Players say several things in a row when something changes. One look is enough
 /// for all of them.
 const SETTLE: Duration = Duration::from_millis(15);
+/// How often to see whether the service of the system is still the same one, as nobody says so.
+const CHECK: Duration = Duration::from_secs(5 * 60);
 /// Artwork with more bytes than this is not read.
 const LARGEST: u64 = 32 << 20;
 
@@ -260,14 +262,9 @@ impl Listener {
         self.find()?;
         self.look(None, true, proxy)?;
         loop {
-            let said = match self.story.due() {
-                Some(time) => {
-                    let wait = Duration::from_millis(time.saturating_sub(unix()));
-                    heard.recv_timeout(wait)
-                }
-                None => heard.recv().map_err(|_| RecvTimeoutError::Disconnected),
-            };
-            match said {
+            let due = self.story.due();
+            let wait = due.map(|time| Duration::from_millis(time.saturating_sub(unix())));
+            match heard.recv_timeout(wait.unwrap_or(CHECK).min(CHECK)) {
                 Ok(said) => {
                     if !self.hear(said, heard, proxy)? {
                         return Ok(());
